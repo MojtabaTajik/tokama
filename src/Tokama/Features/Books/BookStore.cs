@@ -39,10 +39,8 @@ public sealed class BookStore(TokamaDbContext db, BookPieces pieces, TimeProvide
         !await db.NotificationSettings.AnyAsync(s => s.UserId == userId && !s.DigestReady, ct);
 
     /// <summary>The time zone of the reader's schedule, as the digests use it; UTC without one.</summary>
-    public async Task<string> ZoneAsync(long userId, CancellationToken ct) =>
+    public async Task<string> ZoneAsync(CancellationToken ct) =>
         await db.Schedules
-            .Where(s => db.Profiles.Any(p => p.Id == s.ProfileId && p.UserId == userId))
-            .OrderBy(s => s.ProfileId)
             .Select(s => s.TimeZone)
             .FirstOrDefaultAsync(ct) ?? "UTC";
 
@@ -57,7 +55,7 @@ public sealed class BookStore(TokamaDbContext db, BookPieces pieces, TimeProvide
     {
         await AddRowAsync(userId, ct);
         var row = await db.BookSettings.AsNoTracking().SingleAsync(s => s.UserId == userId, ct);
-        DateTimeOffset? next = NextTime(row, await ZoneAsync(userId, ct));
+        DateTimeOffset? next = NextTime(row, await ZoneAsync(ct));
         DateTimeOffset? now = time.GetUtcNow();
         await db.BookSettings.Where(s => s.UserId == userId && !s.Enabled).ExecuteUpdateAsync(
             update => update
@@ -89,7 +87,7 @@ public sealed class BookStore(TokamaDbContext db, BookPieces pieces, TimeProvide
         }
 
         (row.DayOfWeek, row.LocalTime) = (day, localTime);
-        DateTimeOffset? next = NextTime(row, await ZoneAsync(userId, ct));
+        DateTimeOffset? next = NextTime(row, await ZoneAsync(ct));
         return await db.BookSettings.Where(s => s.UserId == userId && s.Enabled).ExecuteUpdateAsync(
             update => update
                 .SetProperty(s => s.DayOfWeek, day)
@@ -164,11 +162,10 @@ public sealed class BookStore(TokamaDbContext db, BookPieces pieces, TimeProvide
             await db.Database.ExecuteSqlAsync(
                 $"""
                 INSERT INTO book_exclusions (user_id, kind, source_id)
-                SELECT o.user_id, 'pick', p.id
+                SELECT {userId}, 'pick', p.id
                 FROM saves s
                 JOIN items i ON i.canonical_url = s.canonical_url
                 JOIN picks p ON p.item_id = i.id
-                JOIN profiles o ON o.id = p.profile_id AND o.user_id = {userId}
                 WHERE s.id = {saveId}
                 ON CONFLICT DO NOTHING
                 """,
@@ -187,12 +184,11 @@ public sealed class BookStore(TokamaDbContext db, BookPieces pieces, TimeProvide
             await db.Database.ExecuteSqlAsync(
                 $"""
                 INSERT INTO book_exclusions (user_id, kind, source_id)
-                SELECT o.user_id, 'pick', p.id
+                SELECT {userId}, 'pick', p.id
                 FROM picks used
                 JOIN items u ON u.id = used.item_id
                 JOIN items i ON i.canonical_url = u.canonical_url
                 JOIN picks p ON p.item_id = i.id
-                JOIN profiles o ON o.id = p.profile_id AND o.user_id = {userId}
                 WHERE used.id = {pickId}
                 ON CONFLICT DO NOTHING
                 """,

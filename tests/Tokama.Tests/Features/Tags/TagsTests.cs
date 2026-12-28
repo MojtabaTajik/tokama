@@ -296,9 +296,8 @@ public sealed class TagsTests(TestDb db) : IClassFixture<TestDb>
     private async Task<long[]> WindowFeedsAsync()
     {
         await using var context = db.NewContext();
-        var profileId = await context.Profiles.Where(p => p.UserId == _reader).Select(p => p.Id).SingleAsync(Ct);
         var store = new DigestStore(context, TimeProvider.System, NullLogger<DigestStore>.Instance);
-        var window = new Tokama.Shared.Data.Entities.Digest { ProfileId = profileId, WindowStart = _now.AddDays(-1), WindowEnd = _now.AddDays(1) };
+        var window = new Tokama.Shared.Data.Entities.Digest { WindowStart = _now.AddDays(-1), WindowEnd = _now.AddDays(1) };
         return Sorted([.. (await store.CandidatesAsync(window, 0, 100, Ct)).Items.Select(c => c.FeedId).Distinct()]);
     }
 }

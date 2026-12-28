@@ -23,13 +23,13 @@ public sealed class FeedStore(TokamaDbContext db, TimeProvider time, IOptions<Fe
 
     /// <summary>
     /// The followed feeds in the order <see cref="FeedRowText.Sort"/> gives. Posts are facts of the shared
-    /// feed. Ranked and picked come only from the digests of <paramref name="profileId"/>, the user's own profile.
+    /// feed. Ranked and picked come from the digests.
     /// </summary>
-    public async Task<IReadOnlyList<FeedRow>> ListAsync(long profileId, bool busiestFirst, CancellationToken ct)
+    public async Task<IReadOnlyList<FeedRow>> ListAsync(bool busiestFirst, CancellationToken ct)
     {
         var now = time.GetUtcNow();
         var since = now - FeedRowText.Window;
-        var digests = db.Digests.Where(d => d.ProfileId == profileId && d.Status == DigestStatus.Ok && d.StartedAt >= since);
+        var digests = db.Digests.Where(d => d.Status == DigestStatus.Ok && d.StartedAt >= since);
 
         // Ranked and picked are each read once for all feeds: a subquery per feed reads the same rows again for each.
         var ranked =
@@ -42,7 +42,6 @@ public sealed class FeedStore(TokamaDbContext db, TimeProvider time, IOptions<Fe
             from p in db.Picks
             join d in digests on p.DigestId equals d.Id
             join i in db.Items on p.ItemId equals (long?)i.Id
-            where p.ProfileId == profileId
             group p by i.FeedId into g
             select new { FeedId = g.Key, Count = g.Count() };
 

@@ -31,14 +31,10 @@ internal static class DigestPageReviewData
 
         await using var db = new TestContexts(connectionString).CreateDbContext();
         var ct = CancellationToken.None;
-        const long userId = TestOwner.Id;
-
-        var profileId = await db.Profiles.Where(p => p.UserId == userId).Select(p => p.Id).SingleAsync(ct);
         await db.Subscriptions.ExecuteDeleteAsync(ct);
-        await db.Schedules.Where(s => s.ProfileId == profileId).ExecuteDeleteAsync(ct);
+        await db.Schedules.ExecuteDeleteAsync(ct);
         db.Schedules.Add(new Schedule
         {
-            ProfileId = profileId,
             TimeZone = "Europe/Amsterdam",
             Days = [1, 2, 3, 4, 5, 6, 7],
             Times = [new TimeOnly(7, 0)],
@@ -101,7 +97,6 @@ internal static class DigestPageReviewData
 
         DigestRow Digest(DateTimeOffset started, DigestStatus status = DigestStatus.Ok, string? kind = null) => new()
         {
-            ProfileId = profileId,
             Status = status,
             ErrorKind = kind,
             Trigger = DigestTrigger.Schedule,
@@ -115,7 +110,6 @@ internal static class DigestPageReviewData
         Pick Pick(DigestRow digest, int rank, string tab, string source, string title) => new()
         {
             DigestId = digest.Id,
-            ProfileId = profileId,
             Rank = (short)rank,
             Tab = tab,
             Rule = "Home energy",

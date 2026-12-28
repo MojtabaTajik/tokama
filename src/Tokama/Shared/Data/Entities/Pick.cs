@@ -13,8 +13,6 @@ public sealed class Pick
 
     public long DigestId { get; set; }
 
-    public long ProfileId { get; set; }
-
     public long? ItemId { get; set; }
 
     /// <summary>1-based order of the answer.</summary>
@@ -68,11 +66,9 @@ internal sealed class PickConfiguration : IEntityTypeConfiguration<Pick>
     {
         builder.ToTable("picks");
         builder.HasOne<Digest>().WithMany().HasForeignKey(x => x.DigestId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne<Profile>().WithMany().HasForeignKey(x => x.ProfileId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Item>().WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.SetNull);
-        builder.HasIndex(x => x.ItemId);
+        builder.HasIndex(x => x.ItemId).IsUnique(); // an item is picked once; a pruned one leaves null, which never collides
         builder.HasIndex(x => new { x.DigestId, x.Rank }).IsUnique();
-        builder.HasIndex(x => new { x.ProfileId, x.ItemId }).IsUnique();
         builder.ComplexCollection(x => x.AlsoCovered, t =>
         {
             t.ToJson();

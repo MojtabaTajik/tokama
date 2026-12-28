@@ -14,7 +14,7 @@ using Tokama.Shared.Secrets;
 namespace Tokama.Features.Digests.Run;
 
 /// <summary>
-/// One claimed profile: checks what a digest needs, ranks the window and saves the result. Scoped, one per run.
+/// One claimed schedule: checks what a digest needs, ranks the window and saves the result. Scoped, one per run.
 /// Every way out except shutdown ends the digest row and advances the schedule.
 /// </summary>
 internal sealed class DigestRun(
@@ -45,43 +45,34 @@ internal sealed class DigestRun(
     public async Task RunAsync(WorkClaim claim, CancellationToken stopping)
     {
         var started = time.GetTimestamp();
-        var profileId = claim.Id;
-        long userId = 0;
         Digest? digest = null;
         try
         {
-            if (await store.UserIdAsync(profileId, stopping) is not { } owner)
+            if (await store.StartAsync(claim, stopping) is not { } run)
             {
-                return; // the account was deleted after the claim
-            }
-
-            userId = owner;
-            if (await store.StartAsync(userId, claim, stopping) is not { } run)
-            {
-                logger.LeaseLost(userId, profileId, 0);
+                logger.LeaseLost(0);
                 return;
             }
 
             digest = run.Digest;
-            var ids = new RunIds(userId, profileId, digest.Id);
             if (digest.Status == DigestStatus.Skipped)
             {
-                logger.Skipped(userId, profileId, digest.Id, DigestErrorKinds.RunLimit);
+                logger.Skipped(digest.Id, DigestErrorKinds.RunLimit);
                 return;
             }
 
             if (digest.Status == DigestStatus.Failed)
             {
-                logger.StoppedAfterAbandoned(userId, profileId, digest.Id);
+                logger.StoppedAfterAbandoned(digest.Id);
                 return;
             }
 
             var (trigger, hours) = (digest.Trigger.ToString(), Math.Round((digest.WindowEnd - digest.WindowStart).TotalHours, 1));
-            logger.Started(userId, profileId, digest.Id, trigger, hours);
-            var built = await BuildAsync(ids, digest, run.Schedule.TimeZone, stopping);
+            logger.Started(digest.Id, trigger, hours);
+            var built = await BuildAsync(digest, run.Schedule.TimeZone, stopping);
             try
             {
-                await FinishAsync(claim, ids, digest, built, started, stopping);
+                await FinishAsync(claim, digest, built, started, stopping);
             }
 #pragma warning disable CA1031 // Whatever failed, a paid result is worth one more save.
             catch (Exception ex) when (ex is not OperationCanceledException || !stopping.IsCancellationRequested)
@@ -90,18 +81,18 @@ internal sealed class DigestRun(
                 // The model call is long, so the pooled connection may have died meanwhile. The lease check in the
                 // save keeps a second attempt from saving twice.
                 var failure = ex.GetType().Name;
-                logger.SaveRetried(userId, profileId, digest.Id, failure);
-                await FinishAsync(claim, ids, digest, built, started, stopping);
+                logger.SaveRetried(digest.Id, failure);
+                await FinishAsync(claim, digest, built, started, stopping);
             }
         }
 #pragma warning disable CA1031 // A failure of any kind must still end the digest and advance the schedule.
         catch (Exception ex) when (ex is not OperationCanceledException || !stopping.IsCancellationRequested)
 #pragma warning restore CA1031
         {
-            Crashed(userId, profileId, digest?.Id ?? 0, ex);
+            Crashed(digest?.Id ?? 0, ex);
             if (digest is null)
             {
-                return; // nothing was started: the lease runs out and the profile is claimed again
+                return; // nothing was started: the lease runs out and the schedule is claimed again
             }
 
             // What the run had worked out stays (provider, model, counts, usage); what it had picked does not.
@@ -109,19 +100,18 @@ internal sealed class DigestRun(
             digest.Tabs = [];
             try
             {
-                await FinishAsync(
-                    claim, new RunIds(userId, profileId, digest.Id), digest, Fail(DigestErrorKinds.InternalError), started, stopping);
+                await FinishAsync(claim, digest, Fail(DigestErrorKinds.InternalError), started, stopping);
             }
 #pragma warning disable CA1031 // The lease expiry and the stop rule cover a finish that cannot be saved.
             catch (Exception again) when (again is not OperationCanceledException || !stopping.IsCancellationRequested)
 #pragma warning restore CA1031
             {
-                Crashed(userId, profileId, digest.Id, again);
+                Crashed(digest.Id, again);
             }
         }
     }
 
-    private async Task<Built> BuildAsync(RunIds ids, Digest digest, string timeZone, CancellationToken stopping)
+    private async Task<Built> BuildAsync(Digest digest, string timeZone, CancellationToken stopping)
     {
         ResolvedApiKey? key;
         try
@@ -181,7 +171,7 @@ internal sealed class DigestRun(
         using var budget = new CancellationTokenSource(DigestRunner.Budget, time);
         _calls = new ProviderCall(
             provider, apiKeys, providerOptions.Get(provider.Id).Timeout, time, time.GetUtcNow() + DigestRunner.Budget,
-            logger, ids, usages => store.SaveUsageAsync(ids, digest, usages, _model), budget.Token);
+            logger, digest.Id, usages => store.SaveUsageAsync(digest, usages, _model), budget.Token);
         var complete = _calls.Attempt(key);
 
         var (sent, input, outcome) = await RankAsync(selection);
@@ -199,7 +189,7 @@ internal sealed class DigestRun(
             return Fail(DigestErrorKinds.WindowTooLarge);
         }
 
-        LogRounds(ids, outcome);
+        LogRounds(digest.Id, outcome);
         return outcome.Final is { } final
             ? Save(digest, interests, sent, input, final, outcome.Rounds)
             : Fail(outcome.Error!, outcome.Rounds.Count);
@@ -258,7 +248,6 @@ internal sealed class DigestRun(
                 return new Pick
                 {
                     DigestId = digest.Id,
-                    ProfileId = digest.ProfileId,
                     ItemId = item.Id,
                     Rank = (short)pick.Rank,
                     Tab = pick.Tab,
@@ -328,7 +317,7 @@ internal sealed class DigestRun(
     };
 
     private async Task FinishAsync(
-        WorkClaim claim, RunIds ids, Digest digest, Built built, long started, CancellationToken stopping)
+        WorkClaim claim, Digest digest, Built built, long started, CancellationToken stopping)
     {
         digest.Status = built.Status;
         digest.ErrorKind = built.ErrorKind;
@@ -336,29 +325,29 @@ internal sealed class DigestRun(
         DigestStore.SetUsage(digest, _calls?.Usages ?? [], _model);
 
         if (!await store.FinishAsync(
-                ids.UserId, claim, digest, built.Picks ?? [], built.Items ?? [], built.Rejections ?? [], stopping))
+                claim, digest, built.Picks ?? [], built.Items ?? [], built.Rejections ?? [], stopping))
         {
-            logger.LeaseLost(ids.UserId, ids.ProfileId, ids.DigestId);
+            logger.LeaseLost(digest.Id);
             return;
         }
 
         if (built.Status == DigestStatus.Skipped)
         {
-            logger.Skipped(ids.UserId, ids.ProfileId, ids.DigestId, built.ErrorKind!);
+            logger.Skipped(digest.Id, built.ErrorKind!);
         }
         else if (built.Status == DigestStatus.Failed)
         {
-            logger.Failed(ids.UserId, ids.ProfileId, ids.DigestId, built.ErrorKind!);
+            logger.Failed(digest.Id, built.ErrorKind!);
         }
 
         var (status, picks) = (built.Status.ToString(), built.Picks?.Count ?? 0);
         var elapsedMs = (long)time.GetElapsedTime(started).TotalMilliseconds;
         logger.Finished(
-            ids.UserId, ids.ProfileId, ids.DigestId, status, built.ErrorKind, digest.ItemsConsidered, picks, built.Rounds,
+            digest.Id, status, built.ErrorKind, digest.ItemsConsidered, picks, built.Rounds,
             digest.InputTokens, digest.OutputTokens, digest.CostUsd, elapsedMs);
     }
 
-    private void LogRounds(RunIds ids, RankingOutcome outcome)
+    private void LogRounds(long digestId, RankingOutcome outcome)
     {
         for (var i = 0; i < outcome.Rounds.Count; i++)
         {
@@ -368,17 +357,17 @@ internal sealed class DigestRun(
                 // A repair round is made for the rejections of the round before it that won.
                 var before = outcome.Rounds.Take(i).Last(r => r.Result is not null).Result!.Rejections;
                 var rejected = Counts(before.Select(r => r.Kind));
-                logger.RepairRound(ids.UserId, ids.ProfileId, ids.DigestId, round.Round, rejected);
+                logger.RepairRound(digestId, round.Round, rejected);
                 if (round.Error is { } error)
                 {
-                    logger.RepairStopped(ids.UserId, ids.ProfileId, ids.DigestId, round.Round, error);
+                    logger.RepairStopped(digestId, round.Round, error);
                 }
             }
 
             if (round.Result is { Warnings.Count: > 0 } result)
             {
                 var warnings = Counts(result.Warnings.Select(w => w.Kind));
-                logger.WarningsSkipped(ids.UserId, ids.ProfileId, ids.DigestId, warnings);
+                logger.WarningsSkipped(digestId, warnings);
             }
         }
     }
@@ -386,10 +375,10 @@ internal sealed class DigestRun(
     private static string Counts(IEnumerable<string> kinds) =>
         string.Join(' ', kinds.GroupBy(k => k).Select(g => string.Create(CultureInfo.InvariantCulture, $"{g.Key}={g.Count()}")));
 
-    private void Crashed(long userId, long profileId, long digestId, Exception ex)
+    private void Crashed(long digestId, Exception ex)
     {
         var failure = ex.InnerException is null ? ex.GetType().Name : $"{ex.GetType().Name} ({ex.InnerException.GetType().Name})";
         var stack = ex.InnerException?.StackTrace + ex.StackTrace;
-        logger.RunCrashed(userId, profileId, digestId, failure, stack);
+        logger.RunCrashed(digestId, failure, stack);
     }
 }

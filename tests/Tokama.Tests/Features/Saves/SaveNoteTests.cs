@@ -61,7 +61,7 @@ public sealed class SaveNoteTests(PostgresFixture postgres) : DigestTestBase(pos
             case "an overdue schedule whose lease has ended":
                 await DueInAsync(world, TimeSpan.FromMinutes(-1));
                 var lease = DigestHarness.Now.AddMinutes(state.EndsWith("going on", StringComparison.Ordinal) ? 10 : -1);
-                await world.SqlAsync($"UPDATE schedules SET locked_until = {lease} WHERE profile_id = {world.ProfileId}");
+                await world.SqlAsync($"UPDATE schedules SET locked_until = {lease}");
                 break;
             case "archived, with an ok digest after the save":
             case "moved back from the archive":
@@ -615,7 +615,7 @@ public sealed class SaveNoteTests(PostgresFixture postgres) : DigestTestBase(pos
     }
 
     private static Task DueInAsync(DigestWorld world, TimeSpan wait) =>
-        world.SqlAsync($"UPDATE schedules SET next_due_at = {DigestHarness.Now + wait} WHERE profile_id = {world.ProfileId}");
+        world.SqlAsync($"UPDATE schedules SET next_due_at = {DigestHarness.Now + wait}");
 
     private async Task<long> SaveAsync(
         DigestWorld world, string? text = _text, string title = "Smaller pools", SaveKind kind = SaveKind.Page,

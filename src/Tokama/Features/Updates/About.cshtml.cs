@@ -2,7 +2,6 @@ using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using Tokama.Shared.Auth;
 using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
 using Tokama.Shared.Scheduling;
@@ -25,7 +24,7 @@ public enum UpdateCard
     NotAskedYet,
 }
 
-public sealed class AboutModel(TokamaDbContext db, ICurrentUser currentUser, AppVersion running, TimeProvider time) : PageModel
+public sealed class AboutModel(TokamaDbContext db, AppVersion running, TimeProvider time) : PageModel
 {
     internal const string Route = "/settings/about";
 
@@ -67,8 +66,7 @@ public sealed class AboutModel(TokamaDbContext db, ICurrentUser currentUser, App
     public async Task OnGetAsync(CancellationToken ct)
     {
         State = await db.UpdateStates.AsNoTracking().SingleAsync(ct);
-        var profileId = await ProfileLookup.DefaultIdAsync(db, currentUser, ct);
-        var zone = await db.Schedules.Where(s => s.ProfileId == profileId).Select(s => s.TimeZone).SingleOrDefaultAsync(ct);
+        var zone = await db.Schedules.Select(s => s.TimeZone).SingleOrDefaultAsync(ct);
 
         Newer = NewerVersion.In(State, running);
         Card = !State.CheckEnabled ? UpdateCard.Off

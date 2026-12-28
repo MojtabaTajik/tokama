@@ -67,13 +67,13 @@ public sealed class DigestPageStateTests(TestDb db) : IClassFixture<TestDb>
                 break;
             case "first run asked 30 seconds ago":
             case "run asked after a good digest":
-                await reader.SqlAsync($"UPDATE schedules SET run_now_at = {Now.AddSeconds(-30)} WHERE profile_id = {reader.ProfileId}");
+                await reader.SqlAsync($"UPDATE schedules SET run_now_at = {Now.AddSeconds(-30)}");
                 break;
             case "run asked five minutes ago":
-                await reader.SqlAsync($"UPDATE schedules SET run_now_at = {Now.AddMinutes(-5)} WHERE profile_id = {reader.ProfileId}");
+                await reader.SqlAsync($"UPDATE schedules SET run_now_at = {Now.AddMinutes(-5)}");
                 break;
             default:
-                await reader.SqlAsync($"UPDATE schedules SET next_due_at = {Now.AddMinutes(-1)} WHERE profile_id = {reader.ProfileId}");
+                await reader.SqlAsync($"UPDATE schedules SET next_due_at = {Now.AddMinutes(-1)}");
                 break;
         }
 
@@ -96,7 +96,7 @@ public sealed class DigestPageStateTests(TestDb db) : IClassFixture<TestDb>
         await reader.PickAsync(await reader.DigestAsync(), 1, "This morning");
         await reader.ReadyAsync();
         await reader.SqlAsync(
-            $"UPDATE schedules SET run_now_at = {Now.AddMinutes(-5).AddSeconds(-1)} WHERE profile_id = {reader.ProfileId}");
+            $"UPDATE schedules SET run_now_at = {Now.AddMinutes(-5).AddSeconds(-1)}");
 
         var page = await reader.GetAsync("/today?wait=480");
 

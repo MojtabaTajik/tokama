@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Http;
@@ -44,6 +45,9 @@ internal sealed class DigestHarness : IDisposable
 
     public IServiceProvider Services => _host.Services;
 
+    /// <summary>The host as an app, for a test that asks it over HTTP: it maps nothing until the test says so.</summary>
+    public WebApplication App => (WebApplication)_host;
+
     public static DigestHarness Create(
         TestDb db, IEnumerable<StubStep> steps, IReadOnlyDictionary<string, string?>? settings = null, FakeTimeProvider? clock = null,
         Action<IServiceCollection>? services = null)
@@ -63,13 +67,7 @@ internal sealed class DigestHarness : IDisposable
     }
 
     /// <summary>One poll of the worker: claims what is due and runs it to the end.</summary>
-    public async Task<int> RunAsync()
-    {
-        var runner = Services.GetRequiredService<DigestRunner>();
-        var claimed = await runner.RunDueAsync(TestContext.Current.CancellationToken);
-        await runner.DrainAsync();
-        return claimed;
-    }
+    public Task<int> RunAsync() => Services.GetRequiredService<DigestRunner>().RunDueAsync(TestContext.Current.CancellationToken);
 
     /// <summary>The user message of request <paramref name="index"/>.</summary>
     public string UserMessage(int index)

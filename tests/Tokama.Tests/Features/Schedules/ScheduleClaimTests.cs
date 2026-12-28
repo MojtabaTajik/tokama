@@ -7,7 +7,7 @@ namespace Tokama.Tests.Features.Schedules;
 /// <summary>A saved schedule is claimable by Digests, with the claim and the lease that Digests uses. Its own class, so its own database.</summary>
 public sealed class ScheduleClaimTests(TestDb db) : IClassFixture<TestDb>
 {
-    private static readonly ClaimSpec _spec = new("schedules", "profile_id", "next_due_at", "locked_until");
+    private static readonly ClaimSpec _spec = new("schedules", "id", "next_due_at", "locked_until");
 
     [Fact]
     public async Task A_saved_schedule_is_claimed_once_when_it_is_due()
@@ -23,7 +23,7 @@ public sealed class ScheduleClaimTests(TestDb db) : IClassFixture<TestDb>
         clock.SetUtcNow(new DateTimeOffset(2026, 12, 22, 6, 0, 0, TimeSpan.Zero));
         var claims = await claimer.ClaimAsync(_spec, 10, TimeSpan.FromMinutes(20), ct);
 
-        Assert.Equal([s.ProfileId], claims.Select(c => c.Id));
+        Assert.Equal([1L], claims.Select(c => c.Id));
         Assert.Empty(await claimer.ClaimAsync(_spec, 10, TimeSpan.FromMinutes(20), ct));
     }
 }

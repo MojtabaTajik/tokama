@@ -259,7 +259,6 @@ public sealed partial class AboutPageTests(TestDb db) : IClassFixture<TestDb>, I
             await using var context = db.NewContext();
             context.Schedules.Add(new Schedule
             {
-                ProfileId = TestOwner.ProfileId,
                 TimeZone = zone,
                 Days = [1],
                 Times = [new TimeOnly(7, 0)],

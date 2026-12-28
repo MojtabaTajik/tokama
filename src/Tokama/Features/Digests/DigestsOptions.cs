@@ -8,9 +8,6 @@ namespace Tokama.Features.Digests;
 /// <summary>The <c>Digests</c> section. The caps default in <see cref="WindowCaps"/>.</summary>
 internal sealed record DigestsOptions
 {
-    /// <summary>The most runs at once: profiles claimed and run side by side.</summary>
-    public int Parallelism { get; set; } = 4;
-
     public WindowCaps Caps { get; set; } = new();
 }
 
@@ -18,8 +15,6 @@ internal sealed class DigestsOptionsValidator(
     IEnumerable<AiProviderRegistration> providers, IOptionsMonitor<AiProviderOptions> providerOptions)
     : IValidateOptions<DigestsOptions>
 {
-    private const int _maxParallelism = 8; // each run holds its window in memory and takes database connections
-
     // The Anthropic adapter refuses MaxOutputTokens above Timeout seconds * 1000 / 30, and one call must leave room in
     // the run's budget.
     private static readonly TimeSpan _minTimeout = TimeSpan.FromMinutes(8);
@@ -29,7 +24,6 @@ internal sealed class DigestsOptionsValidator(
     {
         var caps = options.Caps;
         var failures = new List<string>();
-        Range("Digests:Parallelism", options.Parallelism, 1, _maxParallelism);
         Range("Digests:Caps:MaxItems", caps.MaxItems, 1, 2_000);
         Range("Digests:Caps:MaxPerFeed", caps.MaxPerFeed, 1, 1_000);
         Range("Digests:Caps:ExcerptChars", caps.ExcerptChars, 100, 10_000);

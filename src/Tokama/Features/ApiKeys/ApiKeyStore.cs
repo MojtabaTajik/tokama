@@ -11,8 +11,8 @@ public sealed record ApiKeyRow(
 
 /// <param name="Key">The row, or null.</param>
 /// <param name="LastUsed">When the newest successful digest finished, among digests that started after this key was saved.</param>
-/// <param name="TimeZone">The schedule's IANA zone, or null when the user has no schedule.</param>
-/// <param name="SpentThisMonth">What every digest of the user's profiles cost that started in this UTC month.</param>
+/// <param name="TimeZone">The schedule's IANA zone, or null without a schedule.</param>
+/// <param name="SpentThisMonth">What every digest cost that started in this UTC month.</param>
 /// <param name="SpentLastMonth">The same for the month before.</param>
 public sealed record ApiKeyPageData(
     ApiKeyRow? Key, DateTimeOffset? LastUsed, string? TimeZone, decimal SpentThisMonth, decimal SpentLastMonth);
@@ -20,7 +20,7 @@ public sealed record ApiKeyPageData(
 /// <summary>Web side of the slice: reads what the page shows, saves and deletes the one row.</summary>
 public sealed class ApiKeyStore(TokamaDbContext db, TimeProvider time)
 {
-    public async Task<ApiKeyPageData> ReadAsync(long userId, long profileId, CancellationToken ct)
+    public async Task<ApiKeyPageData> ReadAsync(CancellationToken ct)
     {
         var key = await db.ApiKeys.AsNoTracking()
             .Select(k => new ApiKeyRow(k.Model, k.Last4, k.Status, k.InvalidReason, k.CheckedAt, k.UpdatedAt))
@@ -32,8 +32,7 @@ public sealed class ApiKeyStore(TokamaDbContext db, TimeProvider time)
         {
             var checkedAt = key.CheckedAt;
             lastUsed = await db.Digests.AsNoTracking()
-                .Where(d => db.Profiles.Any(p => p.Id == d.ProfileId && p.UserId == userId)
-                    && d.Status == DigestStatus.Ok && d.FinishedAt != null && d.StartedAt >= checkedAt)
+                .Where(d => d.Status == DigestStatus.Ok && d.FinishedAt != null && d.StartedAt >= checkedAt)
                 .MaxAsync(d => d.FinishedAt, ct);
 
             // Every status: a failed or abandoned run was billed too.
@@ -41,7 +40,7 @@ public sealed class ApiKeyStore(TokamaDbContext db, TimeProvider time)
             var monthStart = new DateTimeOffset(now.UtcDateTime.Year, now.UtcDateTime.Month, 1, 0, 0, 0, TimeSpan.Zero);
             var before = monthStart.AddMonths(-1);
             var spent = await db.Digests.AsNoTracking()
-                .Where(d => db.Profiles.Any(p => p.Id == d.ProfileId && p.UserId == userId) && d.StartedAt >= before)
+                .Where(d => d.StartedAt >= before)
                 .GroupBy(d => d.StartedAt >= monthStart)
                 .Select(g => new { Current = g.Key, Sum = g.Sum(d => d.CostUsd) })
                 .ToListAsync(ct);
@@ -50,7 +49,6 @@ public sealed class ApiKeyStore(TokamaDbContext db, TimeProvider time)
         }
 
         var timeZone = await db.Schedules.AsNoTracking()
-            .Where(s => s.ProfileId == profileId)
             .Select(s => s.TimeZone)
             .SingleOrDefaultAsync(ct);
 

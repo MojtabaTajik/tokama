@@ -2,8 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
 using Tokama.Shared.Ai;
-using Tokama.Shared.Auth;
-using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
 using Tokama.Shared.Scheduling;
 using Tokama.Shared.Secrets;
@@ -51,8 +49,6 @@ public sealed partial class IndexModel(
     ApiKeyStore store,
     AiRegistry registry,
     ISecretProtector secrets,
-    TokamaDbContext db,
-    ICurrentUser user,
     TimeProvider time,
     ILogger<IndexModel> logger) : PageModel
 {
@@ -174,8 +170,7 @@ public sealed partial class IndexModel(
         }
 
         Now = time.GetUtcNow();
-        var profileId = await ProfileLookup.DefaultIdAsync(db, user, ct);
-        Data = await store.ReadAsync(user.UserId, profileId, ct);
+        Data = await store.ReadAsync(ct);
         SelectedModelId = Data.Key is { } row && Models.Any(m => m.Id == row.Model) ? row.Model : DefaultModelId;
         return true;
     }

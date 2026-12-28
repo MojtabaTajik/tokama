@@ -21,16 +21,13 @@ internal sealed class DigestPageSeed
 
     private readonly TestDb _db;
 
-    private DigestPageSeed(TestDb db, long userId, long profileId)
+    private DigestPageSeed(TestDb db, long userId)
     {
         _db = db;
         UserId = userId;
-        ProfileId = profileId;
     }
 
     public long UserId { get; }
-
-    public long ProfileId { get; }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -38,12 +35,11 @@ internal sealed class DigestPageSeed
     public static async Task<DigestPageSeed> CreateAsync(TestDb db, bool schedule = true)
     {
         await using var context = db.NewContext();
-        var (userId, profileId) = (TestOwner.Id, TestOwner.ProfileId);
+        var userId = TestOwner.Id;
         if (schedule)
         {
             context.Schedules.Add(new Schedule
             {
-                ProfileId = profileId,
                 TimeZone = "Europe/Amsterdam",
                 Days = [1, 2, 3, 4, 5, 6, 7],
                 Times = [new TimeOnly(7, 0)],
@@ -53,7 +49,7 @@ internal sealed class DigestPageSeed
             await context.SaveChangesAsync(Ct);
         }
 
-        return new DigestPageSeed(db, userId, profileId);
+        return new DigestPageSeed(db, userId);
     }
 
     private static readonly byte[] _oneByte = [1];
@@ -145,7 +141,6 @@ internal sealed class DigestPageSeed
         await using var context = _db.NewContext();
         var digest = new DigestRow
         {
-            ProfileId = ProfileId,
             Status = status,
             ErrorKind = errorKind,
             Trigger = DigestTrigger.Schedule,
@@ -170,7 +165,6 @@ internal sealed class DigestPageSeed
         var pick = new Pick
         {
             DigestId = digestId,
-            ProfileId = ProfileId,
             Rank = (short)rank,
             Tab = "home",
             Rule = "Home energy",

@@ -4,16 +4,16 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Tokama.Shared.Data.Entities;
 
 /// <summary>
-/// Owner: Schedules. Other writers: Digests writes <c>next_due_at</c>, <c>locked_until</c> and <c>run_now_at</c>.
+/// Owner: Schedules. One row, or none while no schedule is saved. Other writers: Digests writes <c>next_due_at</c>, <c>locked_until</c> and <c>run_now_at</c>.
 /// <para>
-/// <c>next_due_at</c> is a UTC instant: the earliest time this profile's next digest may start. A row is due when
-/// <c>next_due_at &lt;= now</c>. A profile with no row gets no digests.
+/// <c>next_due_at</c> is a UTC instant: the earliest time the next digest may start. A row is due when
+/// <c>next_due_at &lt;= now</c>. With no row there are no digests.
 /// </para>
 /// <list type="bullet">
 /// <item><b>Schedules</b> writes <c>time_zone</c>, <c>days</c>, <c>times</c>, <c>next_due_at</c> and <c>updated_at</c>,
 /// and never <c>locked_until</c> or <c>run_now_at</c>. A save sets <c>next_due_at</c> to <c>ScheduleMath.NextDue</c> after now, except that a
 /// row already due keeps its time, so a save never cancels a run that is due or under way.</item>
-/// <item><b>Claim (Digests):</b> <c>WorkClaimer.ClaimAsync(new ClaimSpec("schedules", "profile_id", "next_due_at",
+/// <item><b>Claim (Digests):</b> <c>WorkClaimer.ClaimAsync(new ClaimSpec("schedules", "id", "next_due_at",
 /// "locked_until"), n, RunLease, ct)</c>. The oldest due rows go first.</item>
 /// <item><b>Advance (Digests):</b> at the end of every run (ok, failed or skipped), in the run's final transaction, read
 /// <c>time_zone, days, times</c> under a row lock where <c>locked_until = @leaseUntil</c> (0 rows: the lease is lost,
@@ -34,7 +34,7 @@ public sealed class Schedule
     /// </summary>
     public static readonly TimeSpan RunLease = TimeSpan.FromMinutes(20);
 
-    public long ProfileId { get; set; }
+    public short Id { get; set; } = 1;
 
     /// <summary>An IANA time zone id.</summary>
     public string TimeZone { get; set; } = "";
@@ -58,10 +58,9 @@ internal sealed class ScheduleConfiguration : IEntityTypeConfiguration<Schedule>
 {
     public void Configure(EntityTypeBuilder<Schedule> builder)
     {
-        builder.ToTable("schedules");
-        builder.HasKey(x => x.ProfileId);
-        builder.Property(x => x.ProfileId).ValueGeneratedNever();
-        builder.HasOne<Profile>().WithOne().HasForeignKey<Schedule>(x => x.ProfileId).OnDelete(DeleteBehavior.Cascade);
+        builder.ToTable("schedules", table => table.HasCheckConstraint("ck_schedules_one_row", "id = 1"));
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
         builder.HasIndex(x => x.NextDueAt);
     }
 }

@@ -23,16 +23,13 @@ internal sealed class DigestWorld
 
     private readonly TestDb _db;
 
-    private DigestWorld(TestDb db, long userId, long profileId)
+    private DigestWorld(TestDb db, long userId)
     {
         _db = db;
         UserId = userId;
-        ProfileId = profileId;
     }
 
     public long UserId { get; }
-
-    public long ProfileId { get; }
 
     public long FeedA { get; private set; }
 
@@ -42,17 +39,16 @@ internal sealed class DigestWorld
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    /// <summary>For a user and profile that the test made another way, without a schedule or any other row.</summary>
-    public static DigestWorld For(TestDb db, long userId, long profileId) => new(db, userId, profileId);
+    /// <summary>For a user that the test made another way, without a schedule or any other row.</summary>
+    public static DigestWorld For(TestDb db, long userId) => new(db, userId);
 
     public static async Task<DigestWorld> CreateAsync(TestDb db, string name = "reader", bool interests = true, bool feeds = true, bool key = true)
     {
         await using var context = db.NewContext();
-        var (userId, profileId) = (TestOwner.Id, TestOwner.ProfileId);
-        var world = new DigestWorld(db, userId, profileId);
+        var userId = TestOwner.Id;
+        var world = new DigestWorld(db, userId);
         context.Schedules.Add(new Schedule
         {
-            ProfileId = profileId,
             TimeZone = "Europe/Amsterdam",
             Days = [1, 2, 3, 4, 5, 6, 7],
             Times = [new TimeOnly(7, 0)],
@@ -150,7 +146,6 @@ internal sealed class DigestWorld
         await using var context = _db.NewContext();
         var digest = new DigestRow
         {
-            ProfileId = ProfileId,
             Status = status,
             ErrorKind = errorKind,
             Trigger = DigestTrigger.Schedule,
@@ -165,7 +160,6 @@ internal sealed class DigestWorld
         for (var i = 0; i < picks.Length; i++)
         {
             picks[i].DigestId = digest.Id;
-            picks[i].ProfileId = ProfileId;
             picks[i].Rank = (short)(i + 1);
             context.Picks.Add(picks[i]);
         }
@@ -185,10 +179,10 @@ internal sealed class DigestWorld
     public async Task<List<DigestRow>> DigestsAsync()
     {
         await using var context = _db.NewContext();
-        return await context.Digests.AsNoTracking().Where(d => d.ProfileId == ProfileId).OrderBy(d => d.Id).ToListAsync(Ct);
+        return await context.Digests.AsNoTracking().OrderBy(d => d.Id).ToListAsync(Ct);
     }
 
-    /// <summary>The newest digest of this profile.</summary>
+    /// <summary>The newest digest.</summary>
     public async Task<DigestRow> DigestAsync() => (await DigestsAsync())[^1];
 
     public async Task<List<Pick>> PicksAsync(long digestId)
@@ -213,14 +207,14 @@ internal sealed class DigestWorld
     public async Task<Schedule> ScheduleAsync()
     {
         await using var context = _db.NewContext();
-        return await context.Schedules.AsNoTracking().SingleAsync(s => s.ProfileId == ProfileId, Ct);
+        return await context.Schedules.AsNoTracking().SingleAsync(Ct);
     }
 
     /// <summary>A change that SQL would have to write differently for each database: times, arrays.</summary>
     public async Task EditScheduleAsync(Action<Schedule> change)
     {
         await using var context = _db.NewContext();
-        change(await context.Schedules.SingleAsync(s => s.ProfileId == ProfileId, Ct));
+        change(await context.Schedules.SingleAsync(Ct));
         await context.SaveChangesAsync(Ct);
     }
 

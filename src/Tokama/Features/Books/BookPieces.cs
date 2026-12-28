@@ -121,7 +121,7 @@ public sealed class BookPieces(TokamaDbContext db)
             from r in db.PickStates
             join p in db.Picks on r.PickId equals p.Id
             join i in db.Items on p.ItemId equals i.Id
-            where db.Profiles.Any(o => o.Id == p.ProfileId && o.UserId == userId) && i.CanonicalUrl != null
+            where i.CanonicalUrl != null
                 && (r.Rating == PickRating.NotInterested || (r.Rating == PickRating.WorthIt && r.RatedAt <= at))
             select i.CanonicalUrl;
 
@@ -197,7 +197,7 @@ public sealed class BookPieces(TokamaDbContext db)
         return
             from p in db.Picks
             join i in db.Items on p.ItemId equals i.Id
-            where db.Profiles.Any(o => o.Id == p.ProfileId && o.UserId == userId) && !gone.Contains(p.Id)
+            where !gone.Contains(p.Id)
                 && (i.CanonicalUrl == null || (!saved.Contains(i.CanonicalUrl) && !goneAddresses.Contains(i.CanonicalUrl)))
             select new FreePick { Pick = p, Item = i };
     }
@@ -218,7 +218,6 @@ public sealed class BookPieces(TokamaDbContext db)
             from p in db.Picks
             join i in db.Items on p.ItemId equals i.Id
             where pickIds.Contains(p.Id) && !gone.Contains(p.Id)
-                && db.Profiles.Any(o => o.Id == p.ProfileId && o.UserId == userId)
                 && (i.CanonicalUrl == null
                     || (!goneSaveAddresses.Contains(i.CanonicalUrl) && !goneAddresses.Contains(i.CanonicalUrl)))
             select p.Id).ToListAsync(ct);

@@ -25,11 +25,9 @@ public sealed class OnboardingStripTests(TestDb db) : IClassFixture<TestDb>
         await using var factory = new TokamaWebFactory(db.ConnectionString, signIn: TestSignIn.Cookie, clockStart: Now);
         using var browser = factory.CreateSignInClient();
         await using var context = db.NewContext();
-        var (userId, profileId) = (TestOwner.Id, TestOwner.ProfileId);
-        // The schedule that every new profile gets.
+        // The schedule that setup makes.
         context.Schedules.Add(new Schedule
         {
-            ProfileId = profileId,
             TimeZone = "UTC",
             Days = [1, 2, 3, 4, 5, 6, 7],
             Times = [new(7, 0)],

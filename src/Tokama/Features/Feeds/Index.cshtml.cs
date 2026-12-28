@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Options;
-using Tokama.Shared.Auth;
-using Tokama.Shared.Data;
 
 namespace Tokama.Features.Feeds;
 
@@ -17,7 +15,7 @@ public enum FeedNotice
 }
 
 public sealed class IndexModel(
-    ICurrentUser user, TokamaDbContext db, FeedStore store, AddFeedFlow flow, UndoTokens undo, TimeProvider time,
+    FeedStore store, AddFeedFlow flow, UndoTokens undo, TimeProvider time,
     IOptions<FeedsOptions> options)
     : PageModel
 {
@@ -180,8 +178,7 @@ public sealed class IndexModel(
         Count = await store.CountAsync(ct);
         if (Count > 0 && Several is null)
         {
-            var profileId = await ProfileLookup.DefaultIdAsync(db, user, ct);
-            Rows = await store.ListAsync(profileId, BusiestFirst, ct);
+            Rows = await store.ListAsync(BusiestFirst, ct);
         }
     }
 

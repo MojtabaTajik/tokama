@@ -855,12 +855,10 @@ public sealed partial class InterestsPageTests(TestDb db) : IClassFixture<TestDb
     [Fact]
     public async Task The_saved_line_names_no_time_even_with_a_schedule()
     {
-        var profileId = TestOwner.ProfileId;
         await using (var context = db.NewContext())
         {
             context.Schedules.Add(new Schedule
             {
-                ProfileId = profileId,
                 TimeZone = "Europe/Amsterdam",
                 Days = [1, 2, 3, 4, 5, 6, 7],
                 Times = [new TimeOnly(7, 0)],

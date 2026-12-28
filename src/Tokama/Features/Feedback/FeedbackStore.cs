@@ -11,15 +11,15 @@ internal enum FeedbackResult
     Invalid,
 }
 
-/// <summary>Writes one answer: its event and the state it leads to, in one transaction. Every id is checked against the profile.</summary>
+/// <summary>Writes one answer: its event and the state it leads to, in one transaction. Every id is checked against the rows.</summary>
 internal sealed class FeedbackStore(TokamaDbContext db, TimeProvider time)
 {
     public async Task<FeedbackResult> PickAsync(
-        long profileId, long pickId, FeedbackAction action, RatingReason? reason, CancellationToken ct)
+        long pickId, FeedbackAction action, RatingReason? reason, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var digestId = await db.Picks
-            .Where(p => p.Id == pickId && p.ProfileId == profileId)
+            .Where(p => p.Id == pickId)
             .Select(p => (long?)p.DigestId)
             .SingleOrDefaultAsync(ct);
         if (digestId is null)
@@ -76,7 +76,6 @@ internal sealed class FeedbackStore(TokamaDbContext db, TimeProvider time)
 
         db.FeedbackEvents.Add(new FeedbackEvent
         {
-            ProfileId = profileId,
             DigestId = digestId.Value,
             PickId = pickId,
             Action = action,
@@ -89,13 +88,12 @@ internal sealed class FeedbackStore(TokamaDbContext db, TimeProvider time)
     }
 
     public async Task<FeedbackResult> MissAsync(
-        long profileId, long digestId, long itemId, FeedbackAction action, CancellationToken ct)
+        long digestId, long itemId, FeedbackAction action, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         // Locked: pruning cannot delete the row between this check and the insert.
-        var sent = db.DigestItems.Where(i => i.DigestId == digestId && i.ItemId == itemId
-            && db.Digests.Any(d => d.Id == i.DigestId && d.ProfileId == profileId));
+        var sent = db.DigestItems.Where(i => i.DigestId == digestId && i.ItemId == itemId);
         if (await sent.ExecuteUpdateAsync(set => set.SetProperty(i => i.Score, i => i.Score), ct) == 0)
         {
             return FeedbackResult.NotFound;
@@ -119,7 +117,6 @@ internal sealed class FeedbackStore(TokamaDbContext db, TimeProvider time)
 
         db.FeedbackEvents.Add(new FeedbackEvent
         {
-            ProfileId = profileId,
             DigestId = digestId,
             ItemId = itemId,
             Action = action,

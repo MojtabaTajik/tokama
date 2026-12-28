@@ -27,7 +27,7 @@ public sealed partial class ApiKeysPageTests(TestDb db) : IClassFixture<TestDb>
     public async Task A_valid_key_is_saved_encrypted_and_the_page_confirms_it()
     {
         var userId = TestOwner.Id;
-        await ApiKeyRows.SeedScheduleAsync(db, userId, "Europe/Amsterdam", new DateTimeOffset(2026, 12, 22, 6, 0, 0, TimeSpan.Zero));
+        await ApiKeyRows.SeedScheduleAsync(db, "Europe/Amsterdam", new DateTimeOffset(2026, 12, 22, 6, 0, 0, TimeSpan.Zero));
         await using var web = ApiKeyWebHarness.Create(db, [StubStep.Respond("keycheck-ok")]);
         using var client = web.Client(userId, follow: false);
 
@@ -64,7 +64,7 @@ public sealed partial class ApiKeysPageTests(TestDb db) : IClassFixture<TestDb>
         await ApiKeyRows.SeedAsync(db, _old);
         var december = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
         Task SeedAsync(DigestStatus status, DateTimeOffset started, decimal cost) =>
-            ApiKeyRows.SeedDigestAsync(db, userId, status, started, started, cost);
+            ApiKeyRows.SeedDigestAsync(db, status, started, started, cost);
         await SeedAsync(DigestStatus.Ok, december, 1.00m);
         await SeedAsync(DigestStatus.Failed, december.AddDays(3), 0.20m);
         await SeedAsync(DigestStatus.Skipped, december.AddDays(4), 0.03m);
@@ -210,15 +210,15 @@ public sealed partial class ApiKeysPageTests(TestDb db) : IClassFixture<TestDb>
         var checkedAt = new DateTimeOffset(2026, 12, 21, 5, 0, 0, TimeSpan.Zero);
         var userId = TestOwner.Id;
         await ApiKeyRows.SeedAsync(db, _old, checkedAt: checkedAt);
-        await ApiKeyRows.SeedScheduleAsync(db, userId, "Europe/Amsterdam", ApiKeyRows.Noon.AddDays(1));
-        await ApiKeyRows.SeedDigestAsync(db, userId, DigestStatus.Ok, checkedAt.AddHours(-1), checkedAt.AddHours(-1).AddMinutes(5));
-        await ApiKeyRows.SeedDigestAsync(db, userId, DigestStatus.Failed, checkedAt.AddMinutes(30), checkedAt.AddMinutes(35));
+        await ApiKeyRows.SeedScheduleAsync(db, "Europe/Amsterdam", ApiKeyRows.Noon.AddDays(1));
+        await ApiKeyRows.SeedDigestAsync(db, DigestStatus.Ok, checkedAt.AddHours(-1), checkedAt.AddHours(-1).AddMinutes(5));
+        await ApiKeyRows.SeedDigestAsync(db, DigestStatus.Failed, checkedAt.AddMinutes(30), checkedAt.AddMinutes(35));
         await using var web = ApiKeyWebHarness.Create(db, [StubStep.Respond("keycheck-ok")]);
         using var client = web.Client(userId);
 
         // A digest before the key was checked and a failed one are no use of it; a successful one after it is.
         var unused = await TextAsync(client, _page);
-        await ApiKeyRows.SeedDigestAsync(db, userId, DigestStatus.Ok, checkedAt.AddHours(1), checkedAt.AddHours(1).AddMinutes(2));
+        await ApiKeyRows.SeedDigestAsync(db, DigestStatus.Ok, checkedAt.AddHours(1), checkedAt.AddHours(1).AddMinutes(2));
         var used = await TextAsync(client, _page);
 
         Assert.Contains("Last used today at 07:02, for your digest.", used, StringComparison.Ordinal);

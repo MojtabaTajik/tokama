@@ -195,7 +195,7 @@ public sealed class IndexModel(
         if (row is { Enabled: true })
         {
             On = true;
-            Zone = await store.ZoneAsync(userId, ct);
+            Zone = await store.ZoneAsync(ct);
             var next = store.NextTime(row, Zone);
             var book = await pieces.NextAsync(userId, minimum, next, now, ct);
             (NextBook, SoFar) = (BookWords.BookTime(next, Zone), BookWords.Next(book, minimum).Card);

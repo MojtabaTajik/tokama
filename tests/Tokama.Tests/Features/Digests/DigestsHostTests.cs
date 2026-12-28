@@ -17,8 +17,6 @@ public sealed class DigestsHostTests(PostgresFixture postgres) : DigestTestBase(
     }
 
     [Theory]
-    [InlineData("Digests:Parallelism", "0", "Digests:Parallelism")]
-    [InlineData("Digests:Parallelism", "9", "Digests:Parallelism")]
     [InlineData("Digests:Caps:ExcerptMinChars", "2000", "Digests:Caps:ExcerptMinChars")]
     [InlineData("Ai:Providers:anthropic:Timeout", "00:07:59", "Ai:Providers:anthropic:Timeout")]
     [InlineData("Ai:Providers:anthropic:Timeout", "00:10:01", "Ai:Providers:anthropic:Timeout")]

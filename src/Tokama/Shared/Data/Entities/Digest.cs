@@ -16,8 +16,6 @@ public sealed class Digest
 
     public long Id { get; set; }
 
-    public long ProfileId { get; set; }
-
     public DigestStatus Status { get; set; }
 
     public DigestTrigger Trigger { get; set; }
@@ -85,8 +83,7 @@ internal sealed class DigestConfiguration : IEntityTypeConfiguration<Digest>
     public void Configure(EntityTypeBuilder<Digest> builder)
     {
         builder.ToTable("digests");
-        builder.HasOne<Profile>().WithMany().HasForeignKey(x => x.ProfileId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasIndex(x => new { x.ProfileId, x.StartedAt });
+        builder.HasIndex(x => x.StartedAt);
         builder.Property(x => x.CostUsd).HasPrecision(12, 6);
         builder.ComplexCollection(x => x.Tabs, t =>
         {

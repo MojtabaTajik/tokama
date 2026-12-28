@@ -46,9 +46,9 @@ public sealed class SavedLibrary(TokamaDbContext db, TimeProvider time, NoteBudg
     /// start of that one; the 7 days before it when there is none before. <c>UnderDigest</c> says that the page shows an
     /// ok digest, so every one of these saves has its note or gets it now.
     /// </summary>
-    public async Task<(IReadOnlyList<SavedRow> Rows, bool UnderDigest)> TodayAsync(long profileId, CancellationToken ct)
+    public async Task<(IReadOnlyList<SavedRow> Rows, bool UnderDigest)> TodayAsync(CancellationToken ct)
     {
-        var runs = db.Digests.Where(d => d.ProfileId == profileId).OrderByDescending(d => d.StartedAt).ThenByDescending(d => d.Id);
+        var runs = db.Digests.OrderByDescending(d => d.StartedAt).ThenByDescending(d => d.Id);
         var ok = await runs.Where(d => d.Status == DigestStatus.Ok).Select(d => d.StartedAt).Take(2).ToListAsync(ct);
         // The page shows the newest ok digest; without any, the newest run.
         var shown = ok.Count > 0 ? ok[0] : await runs.Select(d => (DateTimeOffset?)d.StartedAt).FirstOrDefaultAsync(ct);

@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Tokama.Shared.Auth;
-using Tokama.Shared.Data;
 using Tokama.Shared.Web;
 
 namespace Tokama.Features.Feedback;
@@ -15,8 +14,7 @@ internal static class FeedbackEndpoint
         endpoints.MapPost("/api/feedback", HandleAsync).RequireAntiforgery().WithMetadata(new RequestSizeLimitAttribute(1024));
 
     private static async Task<IResult> HandleAsync(
-        FeedbackRequest body, HttpContext context, ICurrentUser user, TokamaDbContext db, FeedbackStore store,
-        CancellationToken ct)
+        FeedbackRequest body, HttpContext context, FeedbackStore store, CancellationToken ct)
     {
         // No comparison of Origin with the request's own address: behind a TLS proxy the two differ.
         var request = context.Request;
@@ -28,11 +26,11 @@ internal static class FeedbackEndpoint
         FeedbackResult result;
         if (body.ForPick() is { } pick)
         {
-            result = await store.PickAsync(await ProfileLookup.DefaultIdAsync(db, user, ct), pick.PickId, pick.Action, pick.Reason, ct);
+            result = await store.PickAsync(pick.PickId, pick.Action, pick.Reason, ct);
         }
         else if (body.ForMiss() is { } miss)
         {
-            result = await store.MissAsync(await ProfileLookup.DefaultIdAsync(db, user, ct), miss.DigestId, miss.ItemId, miss.Action, ct);
+            result = await store.MissAsync(miss.DigestId, miss.ItemId, miss.Action, ct);
         }
         else
         {

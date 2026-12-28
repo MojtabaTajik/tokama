@@ -26,31 +26,29 @@ public sealed class SchemaRulesTests(TestDb db) : IClassFixture<TestDb>
     }
 
     [Fact]
-    public async Task Second_pick_of_the_same_item_for_the_same_profile_fails()
+    public async Task Second_pick_of_the_same_item_fails()
     {
         await using var context = db.NewContext();
-        var profileId = TestOwner.ProfileId;
         var item = await AddItemAsync(context);
-        var d1 = await AddDigestAsync(context, profileId);
-        var d2 = await AddDigestAsync(context, profileId);
-        context.Picks.Add(NewPick(d1.Id, profileId, item.Id, 1));
+        var d1 = await AddDigestAsync(context);
+        var d2 = await AddDigestAsync(context);
+        context.Picks.Add(NewPick(d1.Id, item.Id, 1));
         await context.SaveChangesAsync(Ct);
 
         await using var second = db.NewContext();
-        second.Picks.Add(NewPick(d2.Id, profileId, item.Id, 1));
+        second.Picks.Add(NewPick(d2.Id, item.Id, 1));
 
         var ex = await Assert.ThrowsAsync<DbUpdateException>(() => second.SaveChangesAsync(Ct));
-        AssertUnique(ex.InnerException, "ix_picks_profile_id_item_id");
+        AssertUnique(ex.InnerException, "ix_picks_item_id");
     }
 
     [Fact]
     public async Task Picks_whose_item_was_pruned_do_not_collide()
     {
         await using var context = db.NewContext();
-        var profileId = TestOwner.ProfileId;
-        var digest = await AddDigestAsync(context, profileId);
+        var digest = await AddDigestAsync(context);
 
-        context.Picks.AddRange(NewPick(digest.Id, profileId, null, 1), NewPick(digest.Id, profileId, null, 2));
+        context.Picks.AddRange(NewPick(digest.Id, null, 1), NewPick(digest.Id, null, 2));
         await context.SaveChangesAsync(Ct);
 
         await using var read = db.NewContext();
@@ -101,10 +99,8 @@ public sealed class SchemaRulesTests(TestDb db) : IClassFixture<TestDb>
         long pickId, digestId;
         await using (var context = db.NewContext())
         {
-            var profileId = TestOwner.ProfileId;
             var digest = new DigestEntity
             {
-                ProfileId = profileId,
                 Status = DigestStatus.Ok,
                 Trigger = DigestTrigger.Schedule,
                 WindowStart = _now,
@@ -114,7 +110,7 @@ public sealed class SchemaRulesTests(TestDb db) : IClassFixture<TestDb>
             };
             context.Digests.Add(digest);
             await context.SaveChangesAsync(Ct);
-            var pick = NewPick(digest.Id, profileId, null, 1);
+            var pick = NewPick(digest.Id, null, 1);
             pick.AlsoCovered = [new AlsoCoveredLink("Site", "Same story", "https://example.com/same")];
             context.Picks.Add(pick);
             await context.SaveChangesAsync(Ct);
@@ -162,10 +158,9 @@ public sealed class SchemaRulesTests(TestDb db) : IClassFixture<TestDb>
         Assert.Equal(constraint, pg.ConstraintName);
     }
 
-    private static Pick NewPick(long digestId, long profileId, long? itemId, short rank) => new()
+    private static Pick NewPick(long digestId, long? itemId, short rank) => new()
     {
         DigestId = digestId,
-        ProfileId = profileId,
         ItemId = itemId,
         Rank = rank,
         Tab = "other",
@@ -208,11 +203,10 @@ public sealed class SchemaRulesTests(TestDb db) : IClassFixture<TestDb>
         return item;
     }
 
-    private static async Task<DigestEntity> AddDigestAsync(TokamaDbContext context, long profileId)
+    private static async Task<DigestEntity> AddDigestAsync(TokamaDbContext context)
     {
         var digest = new DigestEntity
         {
-            ProfileId = profileId,
             Status = DigestStatus.Ok,
             Trigger = DigestTrigger.Schedule,
             WindowStart = _now,

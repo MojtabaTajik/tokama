@@ -17,8 +17,7 @@ public sealed class IndexModel(
 
     public async Task OnGetAsync(string? wait, CancellationToken ct)
     {
-        var profileId = await ProfileLookup.DefaultIdAsync(db, currentUser, ct);
-        var view = await TodayQuery.LoadAsync(db, profileId, clock.GetUtcNow(), ct);
+        var view = await TodayQuery.LoadAsync(db, clock.GetUtcNow(), ct);
         // Not registered while the weekly book is switched off.
         var book = books.SingleOrDefault();
         long[] shown = [.. view.Picks.Select(p => p.PickId), .. view.Earlier.Select(r => r.PickId)];

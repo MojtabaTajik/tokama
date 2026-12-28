@@ -32,7 +32,7 @@ public sealed class NextBookModel(ICurrentUser user, BookStore store, BookPieces
         }
 
         var now = time.GetUtcNow();
-        var zone = await store.ZoneAsync(userId, ct);
+        var zone = await store.ZoneAsync(ct);
         var next = store.NextTime(row, zone);
         var book = await pieces.NextAsync(userId, row.Minimum, next, now, ct);
         var all = book.All;

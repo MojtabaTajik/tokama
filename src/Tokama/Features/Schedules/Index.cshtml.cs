@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
-using Tokama.Shared.Auth;
-using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
 using Tokama.Shared.Scheduling;
 
@@ -13,7 +11,7 @@ namespace Tokama.Features.Schedules;
 /// The server is the only validator (the form has <c>novalidate</c>), so each message is the board's.
 /// </summary>
 public sealed class IndexModel(
-    TokamaDbContext db, ICurrentUser currentUser, ScheduleStore store, TimeProvider time, ILogger<IndexModel> logger) : PageModel
+    ScheduleStore store, TimeProvider time, ILogger<IndexModel> logger) : PageModel
 {
     private const string _route = "/settings/schedule";
     private static readonly TimeSpan _savedNoticeLife = TimeSpan.FromMinutes(5);
@@ -82,10 +80,9 @@ public sealed class IndexModel(
 
     public async Task OnGetAsync(string? saved, CancellationToken ct)
     {
-        var profileId = await ProfileLookup.DefaultIdAsync(db, currentUser, ct);
         var now = time.GetUtcNow();
-        var row = await store.GetAsync(profileId, ct);
-        await ShowCostAsync(profileId, row, ct);
+        var row = await store.GetAsync(ct);
+        await ShowCostAsync(row, ct);
 
         if (row is null)
         {
@@ -104,14 +101,13 @@ public sealed class IndexModel(
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
-        var profileId = await ProfileLookup.DefaultIdAsync(db, currentUser, ct);
         if (!ModelState.IsValid || (Days ?? []).Any(d => d is < 1 or > 7))
         {
             return BadRequest();
         }
 
         // The saved schedule, never the one in the form.
-        await ShowCostAsync(profileId, await store.GetAsync(profileId, ct), ct);
+        await ShowCostAsync(await store.GetAsync(ct), ct);
 
         var days = (Days ?? []).Distinct().Order().ToList();
         var times = (Times ?? []).Select(t => t ?? "").ToList();
@@ -127,7 +123,7 @@ public sealed class IndexModel(
 
             SetForm(preset.Days, preset.Times.Select(ScheduleRules.Format), zone);
             Focus = $"preset-{preset.Key}";
-            await ShowUnsavedAsync(profileId, ct);
+            await ShowUnsavedAsync(ct);
             return Page();
         }
 
@@ -140,7 +136,7 @@ public sealed class IndexModel(
             }
 
             SetForm(days, times, zone);
-            await ShowUnsavedAsync(profileId, ct);
+            await ShowUnsavedAsync(ct);
             return Page();
         }
 
@@ -154,7 +150,7 @@ public sealed class IndexModel(
             times.RemoveAt(index);
             SetForm(days, times, zone);
             Focus = "add";
-            await ShowUnsavedAsync(profileId, ct);
+            await ShowUnsavedAsync(ct);
             return Page();
         }
 
@@ -166,20 +162,14 @@ public sealed class IndexModel(
             return Page();
         }
 
-        var result = await store.SaveAsync(profileId, check.Values!, ct);
-        if (result.OverDailyCap)
-        {
-            ShowFailure(null, ScheduleRules.TooManyTimes, null, new HashSet<int>());
-            return Page();
-        }
-
-        SchedulesLog.Saved(logger, currentUser.UserId, profileId, result.NextDueAt);
+        var due = await store.SaveAsync(check.Values!, ct);
+        SchedulesLog.Saved(logger, due);
         return LocalRedirect($"{_route}?saved=1");
     }
 
-    private async Task ShowCostAsync(long profileId, Schedule? saved, CancellationToken ct) =>
+    private async Task ShowCostAsync(Schedule? saved, CancellationToken ct) =>
         CostText = ScheduleCost.Text(
-            await store.RecentCostsAsync(profileId, ct),
+            await store.RecentCostsAsync(ct),
             saved is null ? null : ScheduleCost.RunsAMonth(saved.Days.Length, saved.Times.Length));
 
     private void SetForm(IEnumerable<int> days, IEnumerable<string> times, string zone)
@@ -209,7 +199,7 @@ public sealed class IndexModel(
     }
 
     /// <summary>The box for a form that was not saved: the saved line when the form equals the row, else what Save would do. None while the form is invalid.</summary>
-    private async Task ShowUnsavedAsync(long profileId, CancellationToken ct)
+    private async Task ShowUnsavedAsync(CancellationToken ct)
     {
         var check = ScheduleRules.Check(_days, [.. _times], ShownZone);
         if (check.Values is not { } values)
@@ -218,7 +208,7 @@ public sealed class IndexModel(
         }
 
         var now = time.GetUtcNow();
-        var row = await store.GetAsync(profileId, ct);
+        var row = await store.GetAsync(ct);
         if (row is not null && row.TimeZone == values.TimeZone && row.Days.SequenceEqual(values.Days) && row.Times.SequenceEqual(values.Times))
         {
             ShowSavedBox(row, now);

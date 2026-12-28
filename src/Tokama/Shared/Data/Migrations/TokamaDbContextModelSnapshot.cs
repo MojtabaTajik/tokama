@@ -519,10 +519,6 @@ namespace Tokama.Shared.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("output_tokens");
 
-                    b.Property<long>("ProfileId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("profile_id");
-
                     b.Property<string>("Provider")
                         .HasColumnType("text")
                         .HasColumnName("provider");
@@ -569,8 +565,8 @@ namespace Tokama.Shared.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_digests");
 
-                    b.HasIndex("ProfileId", "StartedAt")
-                        .HasDatabaseName("ix_digests_profile_id_started_at");
+                    b.HasIndex("StartedAt")
+                        .HasDatabaseName("ix_digests_started_at");
 
                     b.ToTable("digests", (string)null);
                 });
@@ -814,10 +810,6 @@ namespace Tokama.Shared.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("pick_id");
 
-                    b.Property<long>("ProfileId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("profile_id");
-
                     b.Property<string>("Reason")
                         .HasColumnType("text")
                         .HasColumnName("reason");
@@ -825,14 +817,14 @@ namespace Tokama.Shared.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_feedback_events");
 
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_feedback_events_created_at");
+
                     b.HasIndex("DigestId")
                         .HasDatabaseName("ix_feedback_events_digest_id");
 
                     b.HasIndex("PickId")
                         .HasDatabaseName("ix_feedback_events_pick_id");
-
-                    b.HasIndex("ProfileId", "CreatedAt")
-                        .HasDatabaseName("ix_feedback_events_profile_id_created_at");
 
                     b.ToTable("feedback_events", (string)null);
                 });
@@ -1238,10 +1230,6 @@ namespace Tokama.Shared.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("item_id");
 
-                    b.Property<long>("ProfileId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("profile_id");
-
                     b.Property<DateTimeOffset>("PublishedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("published_at");
@@ -1314,15 +1302,12 @@ namespace Tokama.Shared.Data.Migrations
                         .HasName("pk_picks");
 
                     b.HasIndex("ItemId")
+                        .IsUnique()
                         .HasDatabaseName("ix_picks_item_id");
 
                     b.HasIndex("DigestId", "Rank")
                         .IsUnique()
                         .HasDatabaseName("ix_picks_digest_id_rank");
-
-                    b.HasIndex("ProfileId", "ItemId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_picks_profile_id_item_id");
 
                     b.ToTable("picks", (string)null);
                 });
@@ -1587,9 +1572,9 @@ namespace Tokama.Shared.Data.Migrations
 
             modelBuilder.Entity("Tokama.Shared.Data.Entities.Schedule", b =>
                 {
-                    b.Property<long>("ProfileId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("profile_id");
+                    b.Property<short>("Id")
+                        .HasColumnType("smallint")
+                        .HasColumnName("id");
 
                     b.PrimitiveCollection<int[]>("Days")
                         .IsRequired()
@@ -1622,13 +1607,16 @@ namespace Tokama.Shared.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
-                    b.HasKey("ProfileId")
+                    b.HasKey("Id")
                         .HasName("pk_schedules");
 
                     b.HasIndex("NextDueAt")
                         .HasDatabaseName("ix_schedules_next_due_at");
 
-                    b.ToTable("schedules", (string)null);
+                    b.ToTable("schedules", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_schedules_one_row", "id = 1");
+                        });
                 });
 
             modelBuilder.Entity("Tokama.Shared.Data.Entities.Subscription", b =>
@@ -1797,16 +1785,6 @@ namespace Tokama.Shared.Data.Migrations
                         .HasConstraintName("fk_book_sources_books_book_id");
                 });
 
-            modelBuilder.Entity("Tokama.Shared.Data.Entities.Digest", b =>
-                {
-                    b.HasOne("Tokama.Shared.Data.Entities.Profile", null)
-                        .WithMany()
-                        .HasForeignKey("ProfileId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_digests_profiles_profile_id");
-                });
-
             modelBuilder.Entity("Tokama.Shared.Data.Entities.DigestItem", b =>
                 {
                     b.HasOne("Tokama.Shared.Data.Entities.Digest", null)
@@ -1858,13 +1836,6 @@ namespace Tokama.Shared.Data.Migrations
                         .HasForeignKey("PickId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .HasConstraintName("fk_feedback_events_picks_pick_id");
-
-                    b.HasOne("Tokama.Shared.Data.Entities.Profile", null)
-                        .WithMany()
-                        .HasForeignKey("ProfileId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_feedback_events_profiles_profile_id");
                 });
 
             modelBuilder.Entity("Tokama.Shared.Data.Entities.Item", b =>
@@ -1943,13 +1914,6 @@ namespace Tokama.Shared.Data.Migrations
                         .HasForeignKey("ItemId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_picks_items_item_id");
-
-                    b.HasOne("Tokama.Shared.Data.Entities.Profile", null)
-                        .WithMany()
-                        .HasForeignKey("ProfileId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_picks_profiles_profile_id");
                 });
 
             modelBuilder.Entity("Tokama.Shared.Data.Entities.PickState", b =>
@@ -1990,16 +1954,6 @@ namespace Tokama.Shared.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_save_texts_saves_save_id");
-                });
-
-            modelBuilder.Entity("Tokama.Shared.Data.Entities.Schedule", b =>
-                {
-                    b.HasOne("Tokama.Shared.Data.Entities.Profile", null)
-                        .WithOne()
-                        .HasForeignKey("Tokama.Shared.Data.Entities.Schedule", "ProfileId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_schedules_profiles_profile_id");
                 });
 
             modelBuilder.Entity("Tokama.Shared.Data.Entities.Subscription", b =>

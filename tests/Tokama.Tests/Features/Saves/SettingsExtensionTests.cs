@@ -269,7 +269,6 @@ public sealed partial class SettingsExtensionTests(TestDb db) : IClassFixture<Te
             {
                 context.Schedules.Add(new Schedule
                 {
-                    ProfileId = TestOwner.ProfileId,
                     TimeZone = zone,
                     Days = [1],
                     Times = [new TimeOnly(7, 0)],

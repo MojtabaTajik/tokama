@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Tokama.Shared.Data.Entities;
 using Tokama.Tests.Infrastructure;
 using static Tokama.Tests.Features.Schedules.ScheduleHtml;
@@ -8,11 +9,13 @@ namespace Tokama.Tests.Features.Schedules;
 
 public sealed class SchedulePageTests(TestDb db) : IClassFixture<TestDb>
 {
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
     private const string _amsterdam = "Europe/Amsterdam";
     private const string _saved = "/settings/schedule?saved=1";
 
     [Fact]
-    public async Task A_profile_without_a_row_gets_the_form_with_the_morning_default_and_nothing_is_written()
+    public async Task A_reader_without_a_row_gets_the_form_with_the_morning_default_and_nothing_is_written()
     {
         await using var s = await ScheduleSession.StartAsync(db);
 
@@ -37,12 +40,11 @@ public sealed class SchedulePageTests(TestDb db) : IClassFixture<TestDb>
     {
         await using var s = await ScheduleSession.StartAsync(db);
         var now = s.Factory.Clock.GetUtcNow();
-        async Task SeedAsync(long profileId, DigestStatus status, int hoursAgo, decimal cost)
+        async Task SeedAsync(DigestStatus status, int hoursAgo, decimal cost)
         {
             await using var context = db.NewContext();
             context.Digests.Add(new Tokama.Shared.Data.Entities.Digest
             {
-                ProfileId = profileId,
                 Status = status,
                 Trigger = DigestTrigger.Schedule,
                 WindowStart = now.AddHours(-hoursAgo - 1),
@@ -57,11 +59,11 @@ public sealed class SchedulePageTests(TestDb db) : IClassFixture<TestDb>
 
         for (var i = 1; i <= 10; i++)
         {
-            await SeedAsync(s.ProfileId, DigestStatus.Ok, i, 0.10m);
+            await SeedAsync(DigestStatus.Ok, i, 0.10m);
         }
 
-        await SeedAsync(s.ProfileId, DigestStatus.Ok, 11, 40m); // the eleventh
-        await SeedAsync(s.ProfileId, DigestStatus.Failed, 1, 40m);
+        await SeedAsync(DigestStatus.Ok, 11, 40m); // the eleventh
+        await SeedAsync(DigestStatus.Failed, 1, 40m);
         const string each = "Your last 10 digests cost about $0.10 each.";
         Assert.Equal(each, CostText(await s.GetHtmlAsync())); // no saved schedule yet
 
@@ -325,6 +327,36 @@ public sealed class SchedulePageTests(TestDb db) : IClassFixture<TestDb>
         var html = await s.GetHtmlAsync("/settings/schedule?saved=1");
 
         Assert.DoesNotContain("Saved.", html, StringComparison.Ordinal);
+    }
+
+    // A third writer holds the row's key, so both saves find no row and both insert: one of them is refused.
+    [Fact]
+    public async Task Two_first_saves_at_once_leave_one_row()
+    {
+        await using var s = await ScheduleSession.StartAsync(db);
+        await s.GetHtmlAsync(); // sets the antiforgery cookie, so that the two posts share one
+        Task<string>[] saves;
+        await using (var holder = db.NewContext())
+        await using (var held = await holder.Database.BeginTransactionAsync(Ct))
+        {
+            holder.Schedules.Add(new Schedule { TimeZone = _amsterdam, Days = [1], Times = [new(7, 0)] });
+            await holder.SaveChangesAsync(Ct);
+            saves = [s.SaveAsync("1234567", ["08:00"], _amsterdam), s.SaveAsync("1234567", ["09:00"], _amsterdam)];
+            await using var context = db.NewContext();
+            var started = TimeProvider.System.GetTimestamp();
+            while (await context.Database
+                       .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'")
+                       .SingleAsync(Ct) < 2)
+            {
+                Assert.True(TimeProvider.System.GetElapsedTime(started) < TimeSpan.FromSeconds(30), "The two saves never waited.");
+                await Task.Delay(20, Ct);
+            }
+
+            await held.RollbackAsync(Ct);
+        }
+
+        Assert.Equal([_saved, _saved], await Task.WhenAll(saves));
+        Assert.Single((await s.RowAsync())!.Times);
     }
 
     [Fact]

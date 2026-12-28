@@ -14,7 +14,7 @@ internal sealed class ProviderCall(
     TimeProvider time,
     DateTimeOffset deadline,
     ILogger logger,
-    RunIds run,
+    long digestId,
     Func<IReadOnlyList<AiUsage>, Task> answered,
     CancellationToken budget)
 {
@@ -63,7 +63,7 @@ internal sealed class ProviderCall(
                 {
                     _retryUsed = true;
                     var (failure, seconds) = (e.GetType().Name, wait.TotalSeconds);
-                    logger.Retrying(run.UserId, run.ProfileId, run.DigestId, failure, seconds);
+                    logger.Retrying(digestId, failure, seconds);
                     await Task.Delay(wait, time, linked.Token);
                 }
             }

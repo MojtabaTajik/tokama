@@ -106,7 +106,6 @@ public sealed class DigestRunTests(PostgresFixture postgres) : DigestTestBase(po
         var runner = harness.Services.GetRequiredService<DigestRunner>();
 
         await runner.RunDueAsync(shutdown.Token);
-        await runner.DrainAsync();
         harness.Clock.Advance(TimeSpan.FromMinutes(21));
         await harness.RunAsync();
 
@@ -138,7 +137,6 @@ public sealed class DigestRunTests(PostgresFixture postgres) : DigestTestBase(po
         var runner = harness.Services.GetRequiredService<DigestRunner>();
 
         await runner.RunDueAsync(shutdown.Token);
-        await runner.DrainAsync();
         harness.Clock.Advance(TimeSpan.FromMinutes(21));
         await harness.RunAsync();
 

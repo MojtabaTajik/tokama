@@ -13,7 +13,7 @@ using Tokama.Shared.Web;
 namespace Tokama.Features.Digests.RunNow;
 
 /// <summary>
-/// <c>POST /digests/run-now</c>: asks for a run of the signed-in user's schedule now. It is a form post, so
+/// <c>POST /digests/run-now</c>: asks for a run of the schedule now. It is a form post, so
 /// an outcome is a 303 to a page that can show it, but a press that comes too soon after the page was drawn is a 204.
 /// </summary>
 internal static class RunNowEndpoint
@@ -24,16 +24,13 @@ internal static class RunNowEndpoint
         endpoints.MapPost("/digests/run-now", HandleAsync).RequireAntiforgery();
 
     private static async Task<IResult> HandleAsync(
-        [FromForm] string? drawn, HttpContext context, ICurrentUser user, TokamaDbContext db, TimeProvider time, ILogger<DigestsFeature> logger,
+        [FromForm] string? drawn, HttpContext context, TokamaDbContext db, TimeProvider time, ILogger<DigestsFeature> logger,
         CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var profileId = await ProfileLookup.DefaultIdAsync(db, user, ct);
-        var userId = user.UserId;
-
         IResult Answer(string outcome, string location)
         {
-            logger.RunNow(userId, profileId, outcome);
+            logger.RunNow(outcome);
             context.Response.Headers.Location = location;
             return Results.StatusCode(StatusCodes.Status303SeeOther);
         }
@@ -43,7 +40,7 @@ internal static class RunNowEndpoint
         var waited = PageTime.Waited(time, drawn, PageTime.DoubleTap);
         if (waited == false)
         {
-            logger.RunNow(userId, profileId, "too_soon");
+            logger.RunNow("too_soon");
             return Results.NoContent();
         }
 
@@ -54,7 +51,7 @@ internal static class RunNowEndpoint
         }
 
         // Locked: a run cannot start, and no second request can pass, until this one is decided.
-        var mine = db.Schedules.Where(s => s.ProfileId == profileId);
+        var mine = db.Schedules;
         await mine.ExecuteUpdateAsync(set => set.SetProperty(s => s.LockedUntil, s => s.LockedUntil), ct);
         var schedules = await mine.AsNoTracking().ToListAsync(ct);
         if (schedules.Count == 0)
@@ -62,19 +59,15 @@ internal static class RunNowEndpoint
             return Answer("no_schedule", "/settings/schedule");
         }
 
-        // Every limit counts per user, across profiles.
         var now = time.GetUtcNow();
         // A row older than the lease was left by a dead worker, and only the next claim marks it.
         var alive = now - Schedule.RunLease;
-        if (await db.Digests.AnyAsync(
-            d => d.Status == DigestStatus.Running && d.StartedAt >= alive
-                && db.Profiles.Any(p => p.Id == d.ProfileId && p.UserId == userId),
-            ct))
+        if (await db.Digests.AnyAsync(d => d.Status == DigestStatus.Running && d.StartedAt >= alive, ct))
         {
             return Answer("running", "/today");
         }
 
-        var counted = RunLimit.Counted(db, userId, now);
+        var counted = RunLimit.Counted(db, now);
         var byHand = counted.Where(d => d.Trigger == DigestTrigger.Manual);
         // The latest of the waits; Max passes over a null.
         DateTimeOffset?[] free =
@@ -90,7 +83,7 @@ internal static class RunNowEndpoint
         }
 
         // An overdue row keeps its place in the queue.
-        await db.Schedules.Where(s => s.ProfileId == profileId).ExecuteUpdateAsync(
+        await db.Schedules.ExecuteUpdateAsync(
             set => set
                 .SetProperty(s => s.NextDueAt, s => s.NextDueAt <= now ? s.NextDueAt : now)
                 .SetProperty(s => s.RunNowAt, now),

@@ -16,7 +16,7 @@ internal sealed record ScheduleCheck(
 /// <summary>The rules for a schedule form. Pure: the server's answer, with no database and no clock.</summary>
 internal static class ScheduleRules
 {
-    /// <summary>At most this many digests a day. The same cap counts across a user's profiles (<c>ScheduleStore</c>).</summary>
+    /// <summary>At most this many digests a day.</summary>
     public const int MaxTimesPerDay = 4;
 
     public const int MinMinutesApart = 60;

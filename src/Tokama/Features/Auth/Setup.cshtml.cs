@@ -137,13 +137,11 @@ public sealed class SetupModel(
             created = true;
         }
 
-        var profileId = await db.Profiles.Where(p => p.UserId == userId).OrderBy(p => p.Id).Select(p => p.Id).FirstAsync(ct);
-        if (AsksSchedule && !await db.Schedules.AnyAsync(s => s.ProfileId == profileId, ct))
+        if (AsksSchedule)
         {
             foreach (var first in firstSchedules)
             {
-                await first.CreateAsync(profileId, zone!, at, ct);
-                created = true;
+                created |= await first.CreateAsync(zone!, at, ct);
             }
         }
         // End of the bridge.

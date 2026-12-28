@@ -79,7 +79,7 @@ public sealed class ApiKeySourceTests(TestDb db) : IClassFixture<TestDb>
     {
         var userId = TestOwner.Id;
         await ApiKeyRows.SeedAsync(db, _keyA);
-        await ApiKeyRows.SeedScheduleAsync(db, userId, "Europe/Amsterdam", ApiKeyRows.Noon.AddDays(1));
+        await ApiKeyRows.SeedScheduleAsync(db, "Europe/Amsterdam", ApiKeyRows.Noon.AddDays(1));
         var clock = new FakeTimeProvider(_digestNow);
         using var digest = Digest(clock, db);
         await using var web = ApiKeyWebHarness.Create(db, [StubStep.Respond("keycheck-ok")]);
@@ -130,7 +130,7 @@ public sealed class ApiKeySourceTests(TestDb db) : IClassFixture<TestDb>
     {
         var userId = TestOwner.Id;
         await ApiKeyRows.SeedAsync(db, _keyA);
-        await ApiKeyRows.SeedScheduleAsync(db, userId, "Europe/Amsterdam", ApiKeyRows.Noon.AddDays(1));
+        await ApiKeyRows.SeedScheduleAsync(db, "Europe/Amsterdam", ApiKeyRows.Noon.AddDays(1));
         await ApiKeyRows.CorruptAsync(db);
         using var digest = Digest(new FakeTimeProvider(_digestNow), db);
         await using var web = ApiKeyWebHarness.Create(db, [StubStep.Respond("keycheck-ok")]);

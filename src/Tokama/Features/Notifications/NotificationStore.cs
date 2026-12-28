@@ -20,7 +20,7 @@ internal sealed class NotificationStore(
     /// <summary>
     /// Writes a row for each email that is due, about a digest or a book of the last 24 hours. Nothing is due without a mail
     /// account, or for what finished before it was connected. A row that exists is left as it is.
-    /// The queries read a few of each profile's newest digests through the (profile_id, started_at) index, never all of
+    /// The queries read a few of the newest digests through the started_at index, never all of
     /// them: a pass runs every 30 seconds and digests are not pruned.
     /// </summary>
     public async Task AddDueAsync(CancellationToken ct)
@@ -56,19 +56,18 @@ internal sealed class NotificationStore(
             """,
             ct);
 
-    // Only a profile's newest ok digest: all of these emails link to the same page.
+    // Only the newest ok digest: all of these emails link to the same page.
     private Task<int> AddReadyAsync(DateTimeOffset now, DateTimeOffset since, CancellationToken ct) =>
         db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO notifications (user_id, kind, digest_id, status, attempts, next_attempt_at, created_at)
             SELECT u.id, 'digest_ready', d.id, 'pending', 0, {now}, {now}
-            FROM profiles p
-            JOIN users u ON u.id = p.user_id AND u.status = 'active'
+            FROM users u
             LEFT JOIN notification_settings s ON s.user_id = u.id
             JOIN digests d ON d.id = (
-              SELECT x.id FROM digests x WHERE x.profile_id = p.id AND x.status = 'ok'
+              SELECT x.id FROM digests x WHERE x.status = 'ok'
               ORDER BY x.started_at DESC, x.id DESC LIMIT 1)
-            WHERE d.finished_at >= {since} AND s.digest_ready IS NOT FALSE
+            WHERE u.status = 'active' AND d.finished_at >= {since} AND s.digest_ready IS NOT FALSE
               -- A digest that picked nothing sends no email: there is nothing to read.
               AND EXISTS (SELECT 1 FROM picks k WHERE k.digest_id = d.id)
             ON CONFLICT DO NOTHING
@@ -85,8 +84,8 @@ internal sealed class NotificationStore(
             FROM api_keys a
             CROSS JOIN users u
             JOIN digests newest ON newest.id = (
-              SELECT x.id FROM digests x JOIN profiles p ON p.id = x.profile_id
-              WHERE p.user_id = u.id AND x.finished_at IS NOT NULL
+              SELECT x.id FROM digests x
+              WHERE x.finished_at IS NOT NULL
               ORDER BY x.started_at DESC, x.id DESC LIMIT 1)
             WHERE u.status = 'active' AND a.status = 'invalid' AND newest.finished_at >= {since}
               AND NOT EXISTS (
@@ -106,13 +105,13 @@ internal sealed class NotificationStore(
             SELECT u.id, 'digest_failed', newest.id, 'pending', 0, {now}, {now}
             FROM users u
             JOIN digests newest ON newest.id = (
-              SELECT x.id FROM digests x JOIN profiles p ON p.id = x.profile_id
-              WHERE p.user_id = u.id AND x.finished_at IS NOT NULL AND x.status <> 'skipped'
+              SELECT x.id FROM digests x
+              WHERE x.finished_at IS NOT NULL AND x.status <> 'skipped'
               ORDER BY x.started_at DESC, x.id DESC LIMIT 1)
             WHERE u.status = 'active' AND newest.finished_at >= {since}
               AND (SELECT count(*) FROM (
-                     SELECT x.status FROM digests x JOIN profiles p ON p.id = x.profile_id
-                     WHERE p.user_id = u.id AND x.finished_at IS NOT NULL AND x.status <> 'skipped'
+                     SELECT x.status FROM digests x
+                     WHERE x.finished_at IS NOT NULL AND x.status <> 'skipped'
                      ORDER BY x.started_at DESC, x.id DESC LIMIT 3) last_three
                    WHERE last_three.status = 'failed') = 3
               -- That user gets the key email.
@@ -122,8 +121,8 @@ internal sealed class NotificationStore(
                 SELECT 1 FROM notifications n
                 WHERE n.user_id = u.id AND n.kind = 'digest_failed' AND n.status IN ('pending', 'sent')
                   AND NOT EXISTS (
-                    SELECT 1 FROM digests d JOIN profiles p ON p.id = d.profile_id
-                    WHERE p.user_id = u.id AND d.status = 'ok' AND d.finished_at >= n.created_at))
+                    SELECT 1 FROM digests d
+                    WHERE d.status = 'ok' AND d.finished_at >= n.created_at))
             ON CONFLICT DO NOTHING
             """,
             ct);
@@ -142,7 +141,7 @@ internal sealed class NotificationStore(
             NotificationKind.DigestReady => user.AnyAsync(
                 u => !db.NotificationSettings.Any(s => s.UserId == userId && !s.DigestReady)
                     && db.Digests.Any(d => d.Id == digestId && !db.Digests.Any(n =>
-                        n.ProfileId == d.ProfileId && n.Status == DigestStatus.Ok
+                        n.Status == DigestStatus.Ok
                         && (n.StartedAt > d.StartedAt || (n.StartedAt == d.StartedAt && n.Id > d.Id)))),
                 ct),
             NotificationKind.BookReady => user.AnyAsync(
@@ -151,10 +150,7 @@ internal sealed class NotificationStore(
             NotificationKind.KeyInvalid => user.AnyAsync(
                 u => db.ApiKeys.Any(k => k.Status == ApiKeyStatus.Invalid && k.CheckedAt <= createdAt), ct),
             _ => user.AnyAsync(
-                u => !(from digest in db.Digests
-                       join profile in db.Profiles on digest.ProfileId equals profile.Id
-                       where profile.UserId == userId && digest.Status == DigestStatus.Ok && digest.FinishedAt > createdAt
-                       select digest.Id).Any(),
+                u => !db.Digests.Any(digest => digest.Status == DigestStatus.Ok && digest.FinishedAt > createdAt),
                 ct),
         };
     }

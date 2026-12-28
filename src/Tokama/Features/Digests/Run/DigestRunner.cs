@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
 using Tokama.Shared.Hosting;
@@ -8,11 +7,12 @@ using Tokama.Shared.Hosting;
 namespace Tokama.Features.Digests.Run;
 
 /// <summary>
-/// Claims due schedules and keeps up to <c>Parallelism</c> runs going. A run that ends frees its place for the next
-/// claim, so a slow one holds back nobody. One caller at a time: the worker's loop.
+/// Claims the due schedule and runs it to the end, as the book worker does with a book. A run that never ends makes
+/// <c>DigestWorker</c> late on <c>/health</c> after <see cref="WorkerPulse"/>'s allowance, and a restart clears it: the
+/// lease has ended by then, so the next claim marks the row abandoned and runs again.
 /// </summary>
 internal sealed class DigestRunner(
-    IServiceScopeFactory scopes, WorkClaimer claimer, IOptions<DigestsOptions> options, ILogger<DigestRunner> logger)
+    IServiceScopeFactory scopes, WorkClaimer claimer, ILogger<DigestRunner> logger)
 {
     /// <summary>
     /// The most one run spends on the provider, waits included. Shorter than <see cref="Schedule.RunLease"/>, so a live
@@ -20,41 +20,26 @@ internal sealed class DigestRunner(
     /// </summary>
     public static readonly TimeSpan Budget = TimeSpan.FromMinutes(15);
 
-    private static readonly ClaimSpec _claim = new("schedules", "profile_id", "next_due_at", "locked_until");
+    private static readonly ClaimSpec _claim = new("schedules", "id", "next_due_at", "locked_until");
 
-    private readonly WorkPlaces _places = new();
-
-    /// <summary>Claims as many due profiles as there are free places and starts their runs. It does not wait for them.</summary>
-    /// <returns>The number of profiles claimed.</returns>
+    /// <summary>Claims the schedule when it is due and no run is under way, and runs it.</summary>
+    /// <returns>1 when a run was claimed, else 0.</returns>
     public async Task<int> RunDueAsync(CancellationToken stopping)
     {
-        var free = _places.Free(options.Value.Parallelism);
-        if (free <= 0)
-        {
-            return 0;
-        }
-
-        var claims = await claimer.ClaimAsync(_claim, free, Schedule.RunLease, stopping);
+        var claims = await claimer.ClaimAsync(_claim, 1, Schedule.RunLease, stopping);
         foreach (var claim in claims)
         {
-            _places.Start(() => RunOneAsync(claim, stopping));
+            await RunOneAsync(claim, stopping);
         }
 
         return claims.Count;
     }
 
-    /// <inheritdoc cref="WorkPlaces.WaitAsync"/>
-    public Task<bool> WaitForRunAsync(TimeSpan atMost, TimeProvider time, CancellationToken stopping) =>
-        _places.WaitAsync(atMost, time, stopping);
-
-    /// <summary>Ends when every run started so far has ended. It never fails.</summary>
-    public Task DrainAsync() => _places.DrainAsync();
-
     private async Task RunOneAsync(WorkClaim claim, CancellationToken stopping)
     {
         try
         {
-            // A scope each: two runs never share a DbContext.
+            // Its own scope: the catch below then logs no more than the type and the stack of what escapes the run.
             await using var scope = scopes.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<DigestRun>().RunAsync(claim, stopping);
         }
@@ -67,7 +52,7 @@ internal sealed class DigestRunner(
 #pragma warning restore CA1031
         {
             var failure = ex.GetType().Name;
-            logger.RunCrashed(0, claim.Id, 0, failure, ex.StackTrace);
+            logger.RunCrashed(0, failure, ex.StackTrace);
         }
     }
 }

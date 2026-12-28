@@ -12,12 +12,12 @@ public sealed record SetupState(bool HasFeeds, bool HasInterests, ApiKeyStatus? 
 {
     public bool HasKey => Key == ApiKeyStatus.Valid;
 
-    public static async Task<SetupState> ReadAsync(TokamaDbContext db, long profileId, CancellationToken ct)
+    public static async Task<SetupState> ReadAsync(TokamaDbContext db, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(db);
-        var row = await db.Profiles.AsNoTracking()
-            .Where(p => p.Id == profileId)
-            .Select(p => new
+        // One query, on the one row that is always there.
+        var row = await db.Accounts.AsNoTracking()
+            .Select(a => new
             {
                 HasFeeds = db.Subscriptions.Any(),
                 Interests = db.Interests

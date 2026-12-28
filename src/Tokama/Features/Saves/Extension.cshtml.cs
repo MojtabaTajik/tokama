@@ -15,7 +15,7 @@ namespace Tokama.Features.Saves;
 /// <c>/settings/extension</c>: connect a browser and remove one. The connection text (this Tokama's address, <c>#</c> and
 /// the code) is in the answer to the POST that made the code and nowhere else: no redirect, TempData, cookie or URL carries it, and nothing a request sends is bound to it.
 /// </summary>
-public sealed class ExtensionModel(ICurrentUser user, ExtensionTokens tokens, TokamaDbContext db, IOptions<SavesOptions> options, TimeProvider time)
+public sealed class ExtensionModel(ExtensionTokens tokens, TokamaDbContext db, IOptions<SavesOptions> options, TimeProvider time)
     : PageModel
 {
     private const string _route = "/settings/extension";
@@ -104,8 +104,7 @@ public sealed class ExtensionModel(ICurrentUser user, ExtensionTokens tokens, To
         Browsers = await tokens.ListAsync(ct);
         if (Browsers.Any(browser => browser.Unused))
         {
-            var profileId = await ProfileLookup.DefaultIdAsync(db, user, ct);
-            _zone = await db.Schedules.AsNoTracking().Where(s => s.ProfileId == profileId).Select(s => s.TimeZone).SingleOrDefaultAsync(ct);
+            _zone = await db.Schedules.AsNoTracking().Select(s => s.TimeZone).SingleOrDefaultAsync(ct);
         }
     }
 }

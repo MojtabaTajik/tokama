@@ -59,7 +59,7 @@ public sealed class RunNowTests(PostgresFixture postgres) : DigestTestBase(postg
     private async Task<DigestWorld> WorldAsync(string name = "reader", DateTimeOffset? nextDueAt = null)
     {
         var world = await DigestWorld.CreateAsync(Db, name, feeds: false, key: false);
-        await world.SqlAsync($"UPDATE schedules SET next_due_at = {nextDueAt ?? _now.AddHours(5)} WHERE profile_id = {world.ProfileId}");
+        await world.SqlAsync($"UPDATE schedules SET next_due_at = {nextDueAt ?? _now.AddHours(5)}");
         return world;
     }
 
@@ -242,7 +242,7 @@ public sealed class RunNowTests(PostgresFixture postgres) : DigestTestBase(postg
     public async Task Without_a_schedule_the_user_is_sent_to_set_one()
     {
         var world = await WorldAsync();
-        await world.SqlAsync($"DELETE FROM schedules WHERE profile_id = {world.ProfileId}");
+        await world.SqlAsync($"DELETE FROM schedules");
         await using var factory = new TokamaWebFactory(Db.ConnectionString, clockStart: _now);
 
         AssertRedirect("/settings/schedule", await PostAsync(factory, world.UserId));

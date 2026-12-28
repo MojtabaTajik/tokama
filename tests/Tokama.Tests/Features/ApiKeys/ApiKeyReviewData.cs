@@ -29,15 +29,12 @@ internal static class ApiKeyReviewData
         await using var db = new TokamaDbContext(
             new DbContextOptionsBuilder<TokamaDbContext>().UseNpgsql(connectionString).UseSnakeCaseNamingConvention().Options);
 
-        var user = await db.Users.SingleAsync();
-        var profile = await db.Profiles.Where(p => p.UserId == user.Id).SingleAsync();
         if (state != "none")
         {
-            if (!await db.Schedules.AnyAsync(s => s.ProfileId == profile.Id)) // InterestsReviewData may have added it
+            if (!await db.Schedules.AnyAsync()) // InterestsReviewData may have added it
             {
                 db.Schedules.Add(new Schedule
                 {
-                    ProfileId = profile.Id,
                     TimeZone = "Europe/Amsterdam",
                     Days = [1, 2, 3, 4, 5, 6, 7],
                     Times = [new TimeOnly(7, 0)],
@@ -72,7 +69,6 @@ internal static class ApiKeyReviewData
             var startedAt = new DateTimeOffset(2026, 12, 21, 6, 0, 0, TimeSpan.Zero);
             db.Digests.Add(new DigestRow
             {
-                ProfileId = profile.Id,
                 Status = DigestStatus.Ok,
                 Trigger = DigestTrigger.Schedule,
                 WindowStart = startedAt.AddHours(-24),
@@ -84,7 +80,6 @@ internal static class ApiKeyReviewData
             var lastMonth = startedAt.AddMonths(-1);
             db.Digests.Add(new DigestRow
             {
-                ProfileId = profile.Id,
                 Status = DigestStatus.Ok,
                 Trigger = DigestTrigger.Schedule,
                 WindowStart = lastMonth.AddHours(-24),

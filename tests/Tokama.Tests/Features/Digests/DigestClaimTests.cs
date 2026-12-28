@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +7,7 @@ using Tokama.Features.Digests;
 using Tokama.Features.Digests.Run;
 using Tokama.Shared.Ai;
 using Tokama.Shared.Data.Entities;
+using Tokama.Shared.Hosting;
 using Tokama.Tests.Infrastructure;
 using Tokama.Tests.Shared.Ai;
 using static Tokama.Tests.Features.Digests.DigestAnswers;
@@ -23,18 +25,35 @@ public sealed class DigestClaimTests(PostgresFixture postgres) : DigestTestBase(
         return world;
     }
 
-    [Fact]
-    public async Task Two_workers_run_a_due_profile_once()
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(5, 1)] // the last run of the day
+    [InlineData(6, 0)] // none is left: one row says so
+    public async Task Two_workers_make_one_digest_of_a_due_schedule(int earlier, int calls)
     {
         var world = await WorldAsync();
-        using var first = DigestHarness.Create(Db, [Answer(Json(Pick("1")))]);
+        for (var i = 1; i <= earlier; i++)
+        {
+            await world.EarlierDigestAsync(Now.AddHours(-i), DigestStatus.Failed);
+        }
+
+        var release = new TaskCompletionSource();
+        using var first = DigestHarness.Create(Db, [Answer(Json(Pick("1"))) with { Before = () => release.Task }]);
         using var second = DigestHarness.Create(Db, [Answer(Json(Pick("1")))]);
 
-        var claimed = await Task.WhenAll(first.RunAsync(), second.RunAsync());
+        var one = first.RunAsync();
+        if (calls > 0)
+        {
+            // The second polls while the first is in its model call, so the two runs cannot pass each other by.
+            await UntilAsync(first, () => Task.FromResult(first.Handler.Requests.Count == 1));
+        }
 
-        Assert.Equal(1, claimed.Sum());
-        Assert.Equal(1, first.Handler.Requests.Count + second.Handler.Requests.Count);
-        Assert.Single(await world.DigestsAsync());
+        var two = await second.RunAsync();
+        release.SetResult();
+
+        Assert.Equal(1, await one + two);
+        Assert.Equal(calls, first.Handler.Requests.Count + second.Handler.Requests.Count);
+        Assert.Equal(earlier + 1, (await world.DigestsAsync()).Count);
         Assert.Equal(0, await first.RunAsync());
     }
 
@@ -331,6 +350,48 @@ public sealed class DigestClaimTests(PostgresFixture postgres) : DigestTestBase(
         Assert.False(stop.IsCompleted);
         release.SetResult();
         await stop;
+    }
+
+    // The call ignores its cancellation and the clock passes what the pulse allows one turn of a worker.
+    [Fact]
+    public async Task A_run_that_does_not_end_makes_the_app_unhealthy_until_it_does()
+    {
+        await WorldAsync();
+        var release = new TaskCompletionSource();
+        using var harness = DigestHarness.Create(
+            Db, [Answer(Json()) with { Before = () => release.Task }],
+            services: s => TestHosts.KeepWorkers(s, typeof(DigestWorker)));
+        harness.App.UseTokama();
+        await harness.StartAsync();
+        using var client = TestHosts.Client(harness.App);
+        var pulse = harness.Services.GetRequiredService<WorkerPulse>();
+        async Task<HttpStatusCode> HealthAsync() => (await client.GetAsync("/health", Ct)).StatusCode;
+        await UntilAsync(harness, () => Task.FromResult(harness.Handler.Requests.Count == 1), advance: false);
+
+        harness.Clock.Advance(TimeSpan.FromMinutes(47));
+
+        Assert.Equal(["DigestWorker"], pulse.Late());
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, await HealthAsync());
+        release.SetResult();
+        await UntilAsync(harness, () => Task.FromResult(pulse.Late().Count == 0), advance: false);
+        Assert.Equal(HttpStatusCode.OK, await HealthAsync());
+        await harness.StopAsync();
+    }
+
+    [Fact]
+    public async Task Stopping_during_a_run_leaves_it_to_be_marked_abandoned_after_the_lease()
+    {
+        var world = await WorldAsync();
+        using var harness = DigestHarness.Create(Db, [StubStep.HangUntilCancelled(), Answer(Json())]);
+        await harness.StartAsync();
+        await UntilAsync(harness, () => Task.FromResult(harness.Handler.Requests.Count == 1), advance: false);
+
+        await harness.StopAsync();
+
+        Assert.Equal(DigestStatus.Running, (await world.DigestAsync()).Status);
+        harness.Clock.Advance(Schedule.RunLease + TimeSpan.FromSeconds(1));
+        Assert.Equal(1, await harness.RunAsync());
+        Assert.Contains(await world.DigestsAsync(), d => (d.Status, d.ErrorKind) == (DigestStatus.Failed, AiErrorKinds.Abandoned));
     }
 
     private static readonly JsonSerializerOptions _readable = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };

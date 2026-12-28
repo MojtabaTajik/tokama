@@ -101,7 +101,6 @@ public sealed class PasswordResetTests(PostgresFixture postgres)
         context.Add(new Interest { Text = "Databases", SavedAt = Now });
         context.Add(new Digest
         {
-            ProfileId = profile.Id,
             Status = DigestStatus.Ok,
             Trigger = DigestTrigger.Manual,
             WindowStart = Now.AddDays(-1),

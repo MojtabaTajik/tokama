@@ -116,7 +116,7 @@ public sealed class DigestWindowTests(PostgresFixture postgres) : DigestTestBase
         await using var context = Db.NewContext();
         var store = new DigestStore(context, new FakeTimeProvider(_now), NullLogger<DigestStore>.Instance);
         var read = await store.CandidatesAsync(
-            new Tokama.Shared.Data.Entities.Digest { ProfileId = world.ProfileId, WindowStart = start, WindowEnd = _now }, 80, 50, Ct);
+            new Tokama.Shared.Data.Entities.Digest { WindowStart = start, WindowEnd = _now }, 80, 50, Ct);
 
         // The quiet feed's 0 and the loud feed's newest 50: not 1, 2 and 3.
         Assert.Equal(

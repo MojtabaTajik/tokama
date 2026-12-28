@@ -26,7 +26,7 @@ public sealed partial class ApiKeyLeakTests(TestDb db) : IClassFixture<TestDb>
         var canary = $"sk-ant-api03-{guid}-CANARY";
         string[] needles = [canary, guid];
         var userId = TestOwner.Id;
-        await ApiKeyRows.SeedScheduleAsync(db, userId, "Europe/Amsterdam", ApiKeyRows.Noon.AddDays(1));
+        await ApiKeyRows.SeedScheduleAsync(db, "Europe/Amsterdam", ApiKeyRows.Noon.AddDays(1));
 
         var seen = new List<string>();
         var pages = new List<string>();

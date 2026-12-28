@@ -7,20 +7,19 @@ using Tokama.Tests.Infrastructure;
 
 namespace Tokama.Tests.Features.Schedules;
 
-/// <summary>One signed-in user of the web host, its profile, and the page helpers the Schedules tests share.</summary>
+/// <summary>One signed-in user of the web host and the page helpers the Schedules tests share.</summary>
 internal sealed partial class ScheduleSession : IAsyncDisposable
 {
     public const string Page = "/settings/schedule";
 
     private readonly TestDb _db;
 
-    private ScheduleSession(TestDb db, TokamaWebFactory factory, HttpClient client, long userId, long profileId)
+    private ScheduleSession(TestDb db, TokamaWebFactory factory, HttpClient client, long userId)
     {
         _db = db;
         Factory = factory;
         Client = client;
         UserId = userId;
-        ProfileId = profileId;
     }
 
     public TokamaWebFactory Factory { get; }
@@ -29,18 +28,14 @@ internal sealed partial class ScheduleSession : IAsyncDisposable
 
     public long UserId { get; }
 
-    public long ProfileId { get; }
-
     public static async Task<ScheduleSession> StartAsync(TestDb db, IReadOnlyDictionary<string, string?>? settings = null)
     {
         var factory = new TokamaWebFactory(db.ConnectionString, settings);
-        long userId;
-        long profileId;
-        (userId, profileId) = (TestOwner.Id, TestOwner.ProfileId);
+        var userId = TestOwner.Id;
 
         var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost") });
         client.DefaultRequestHeaders.Add(TestAuthHandler.HeaderName, "1");
-        return new ScheduleSession(db, factory, client, userId, profileId);
+        return new ScheduleSession(db, factory, client, userId);
     }
 
     public async Task<string> GetHtmlAsync(string url = Page)
@@ -77,14 +72,14 @@ internal sealed partial class ScheduleSession : IAsyncDisposable
     public async Task<Schedule?> RowAsync()
     {
         await using var context = _db.NewContext();
-        return await context.Schedules.AsNoTracking().SingleOrDefaultAsync(s => s.ProfileId == ProfileId, TestContext.Current.CancellationToken);
+        return await context.Schedules.AsNoTracking().SingleOrDefaultAsync(TestContext.Current.CancellationToken);
     }
 
     /// <summary>Writes the due time and the lease of the schedule row directly, as a run or "Run now" would.</summary>
     public async Task SetAsync(DateTimeOffset nextDueAt, DateTimeOffset? lockedUntil = null)
     {
         await using var context = _db.NewContext();
-        await context.Schedules.Where(s => s.ProfileId == ProfileId).ExecuteUpdateAsync(
+        await context.Schedules.ExecuteUpdateAsync(
             set => set.SetProperty(s => s.NextDueAt, nextDueAt).SetProperty(s => s.LockedUntil, lockedUntil),
             TestContext.Current.CancellationToken);
     }

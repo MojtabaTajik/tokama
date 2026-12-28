@@ -41,18 +41,13 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
     private static readonly TimeSpan _maxAgeWhenSeen = TimeSpan.FromDays(7);
     private static readonly TimeSpan _brokenScheduleDelay = TimeSpan.FromHours(24);
 
-    /// <summary>Null when the profile is gone.</summary>
-    public Task<long?> UserIdAsync(long profileId, CancellationToken ct) =>
-        db.Profiles.Where(p => p.Id == profileId).Select(p => (long?)p.UserId).SingleOrDefaultAsync(ct);
-
     /// <summary>
     /// Marks what an earlier claim left behind as abandoned and inserts this run's row. Null when the lease is already
     /// lost. After two abandoned runs in a row, or at the <see cref="Digests.RunLimit"/> of the day, the new row is final
     /// and the schedule advances.
     /// </summary>
-    public async Task<StartedRun?> StartAsync(long userId, WorkClaim claim, CancellationToken ct)
+    public async Task<StartedRun?> StartAsync(WorkClaim claim, CancellationToken ct)
     {
-        var profileId = claim.Id;
         var now = time.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         if (await LockScheduleAsync(claim, ct) is not { } schedule)
@@ -61,14 +56,14 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
         }
 
         await db.Digests
-            .Where(d => d.ProfileId == profileId && d.Status == DigestStatus.Running)
+            .Where(d => d.Status == DigestStatus.Running)
             .ExecuteUpdateAsync(
                 set => set
                     .SetProperty(d => d.Status, DigestStatus.Failed)
                     .SetProperty(d => d.ErrorKind, AiErrorKinds.Abandoned)
                     .SetProperty(d => d.FinishedAt, now),
                 ct);
-        var lastTwo = await db.Digests.Where(d => d.ProfileId == profileId)
+        var lastTwo = await db.Digests
             .OrderByDescending(d => d.StartedAt).ThenByDescending(d => d.Id)
             .Select(d => d.ErrorKind)
             .Take(2)
@@ -78,12 +73,11 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
         // The request is taken at the start, even when the run then fails or is skipped.
         var trigger = schedule.RunNowAt is null ? DigestTrigger.Schedule : DigestTrigger.Manual;
         await db.Schedules
-            .Where(s => s.ProfileId == profileId && s.LockedUntil == claim.LeaseUntil)
+            .Where(s => s.Id == claim.Id && s.LockedUntil == claim.LeaseUntil)
             .ExecuteUpdateAsync(set => set.SetProperty(s => s.RunNowAt, (DateTimeOffset?)null), ct);
 
         var digest = new Digest
         {
-            ProfileId = profileId,
             Status = DigestStatus.Running,
             Trigger = trigger,
             StartedAt = now,
@@ -96,7 +90,7 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
             digest.ErrorKind = DigestErrorKinds.StoppedAfterAbandoned;
             digest.FinishedAt = now;
         }
-        else if (await RunLimit.FreeAtAsync(RunLimit.Counted(db, userId, now), Digest.RunsPerDay, ct) is not null)
+        else if (await RunLimit.FreeAtAsync(RunLimit.Counted(db, now), Digest.RunsPerDay, ct) is not null)
         {
             // Skipped moves no window: the next good digest reaches back to the last one, over these items too.
             digest.Status = DigestStatus.Skipped;
@@ -105,14 +99,14 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
         }
         else
         {
-            digest.WindowStart = await WindowStartAsync(profileId, now, ct);
+            digest.WindowStart = await WindowStartAsync(now, ct);
         }
 
         db.Digests.Add(digest);
         await db.SaveChangesAsync(ct);
         if (digest.Status != DigestStatus.Running)
         {
-            await AdvanceAsync(userId, claim, schedule, digest.Id, ct);
+            await AdvanceAsync(claim, schedule, digest.Id, ct);
         }
 
         await transaction.CommitAsync(ct);
@@ -129,23 +123,23 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
     public Task<bool> HasFeedsAsync(CancellationToken ct) => db.Subscriptions.AnyAsync(ct);
 
     /// <summary>
-    /// The items of the window to choose from: no backlog, nothing an earlier digest of this profile sent to the model,
+    /// The items of the window to choose from: no backlog, nothing an earlier digest sent to the model,
     /// and no other copy of an address it picked (an aggregator). Of each feed only the newest
     /// <paramref name="perFeed"/>, so that a loud feed pushes out no other one and the read is bounded by
     /// <c>Feeds:Max</c> x <paramref name="perFeed"/> rows (200 x 50). Only the start of each text is read.
     /// </summary>
     public async Task<WindowRead> CandidatesAsync(Digest digest, int minJudgeableChars, int perFeed, CancellationToken ct)
     {
-        var (profileId, start, end) = (digest.ProfileId, digest.WindowStart, digest.WindowEnd);
+        var (start, end) = (digest.WindowStart, digest.WindowEnd);
 
-        // In the window, no backlog (already old when Tokama first saw it), not sent by an earlier digest of the profile, no
+        // In the window, no backlog (already old when Tokama first saw it), not sent by an earlier digest, no
         // address it already picked. The age is the one condition LINQ cannot write for every database.
         var picked =
             from pick in db.Picks
             join item in db.Items on pick.ItemId equals (long?)item.Id
-            where pick.ProfileId == profileId && item.CanonicalUrl != null
+            where item.CanonicalUrl != null
             select item.CanonicalUrl;
-        var sent = db.DigestItems.Where(s => db.Digests.Any(d => d.Id == s.DigestId && d.ProfileId == profileId));
+        var sent = db.DigestItems;
         var candidates = db.Items.FromSql($"SELECT * FROM items WHERE published_at >= first_seen_at - {_maxAgeWhenSeen}")
             .Where(i => i.FirstSeenAt >= start && i.FirstSeenAt < end
                 && !sent.Any(s => s.ItemId == i.Id)
@@ -218,15 +212,15 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
         return sent;
     }
 
-    /// <summary>What earlier digests of this profile picked, newest first, for the <c>recent_picks</c> block.</summary>
+    /// <summary>What earlier digests picked, newest first, for the <c>recent_picks</c> block.</summary>
     public async Task<List<RecentPick>> RecentPicksAsync(Digest current, string timeZone, CancellationToken ct)
     {
-        var (profileId, digestId) = (current.ProfileId, current.Id);
+        var digestId = current.Id;
         var since = current.StartedAt.AddDays(-_recentDays);
         var rows = await (
             from pick in db.Picks
             join digest in db.Digests on pick.DigestId equals digest.Id
-            where pick.ProfileId == profileId && pick.DigestId != digestId
+            where pick.DigestId != digestId
                 && digest.Status == DigestStatus.Ok && digest.StartedAt >= since
             orderby digest.StartedAt descending, pick.Rank
             select new { pick.DigestId, pick.Tab, pick.Url, pick.Title })
@@ -252,12 +246,11 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
     /// <summary>Recent picks the reader found off topic or shallow, newest rating first.</summary>
     public async Task<List<NotInterestedPick>> NotInterestedAsync(Digest current, CancellationToken ct)
     {
-        var profileId = current.ProfileId;
         var since = current.StartedAt.AddDays(-_dislikedDays);
         var rows = await (
             from state in db.PickStates
             join pick in db.Picks on state.PickId equals pick.Id
-            where pick.ProfileId == profileId && pick.Title != ""
+            where pick.Title != ""
                 && state.Rating == PickRating.NotInterested
                 && (state.Reason == RatingReason.OffTopic || state.Reason == RatingReason.Shallow)
                 && state.RatedAt >= since
@@ -289,7 +282,7 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
     /// Writes what the answered calls cost so far to the run's own row, so a run that is cut off keeps it. Never fails
     /// the run: <see cref="FinishAsync"/> writes the final numbers anyway. Not cancelled: the calls are already billed.
     /// </summary>
-    public async Task SaveUsageAsync(RunIds ids, Digest digest, IReadOnlyList<AiUsage> usages, AiModel? model)
+    public async Task SaveUsageAsync(Digest digest, IReadOnlyList<AiUsage> usages, AiModel? model)
     {
         SetUsage(digest, usages, model);
         try
@@ -311,16 +304,15 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
 #pragma warning restore CA1031
         {
             var failure = ex.GetType().Name;
-            logger.UsageNotSaved(ids.UserId, ids.ProfileId, ids.DigestId, failure);
+            logger.UsageNotSaved(digest.Id, failure);
         }
     }
 
     /// <summary>
     /// Saves the finished run and advances its schedule, in one transaction. False, and nothing written, when the lease
-    /// is lost: another claim may own the profile now.
+    /// is lost: another claim may own the schedule now.
     /// </summary>
     public async Task<bool> FinishAsync(
-        long userId,
         WorkClaim claim,
         Digest digest,
         IReadOnlyList<Pick> picks,
@@ -345,7 +337,7 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
             await DeleteEarlierSetupSkipsAsync(digest, ct);
         }
 
-        await AdvanceAsync(userId, claim, schedule, digest.Id, ct);
+        await AdvanceAsync(claim, schedule, digest.Id, ct);
         await transaction.CommitAsync(ct);
         return true;
     }
@@ -357,7 +349,7 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
     /// </summary>
     private Task<int> DeleteEarlierSetupSkipsAsync(Digest newest, CancellationToken ct) =>
         db.Digests
-            .Where(d => d.ProfileId == newest.ProfileId && d.Id != newest.Id && d.Status == DigestStatus.Skipped
+            .Where(d => d.Id != newest.Id && d.Status == DigestStatus.Skipped
                 && _setupKinds.Contains(d.ErrorKind!)
                 && !db.Notifications.Any(n => n.DigestId == d.Id
                     && (n.Status == NotificationStatus.Pending || n.Status == NotificationStatus.Sent)))
@@ -367,13 +359,13 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
     private async Task<Schedule?> LockScheduleAsync(WorkClaim claim, CancellationToken ct)
     {
         // An update that changes nothing: it checks the lease and holds the row.
-        var mine = db.Schedules.Where(s => s.ProfileId == claim.Id && s.LockedUntil == claim.LeaseUntil);
+        var mine = db.Schedules.Where(s => s.Id == claim.Id && s.LockedUntil == claim.LeaseUntil);
         return await mine.ExecuteUpdateAsync(set => set.SetProperty(s => s.LockedUntil, s => s.LockedUntil), ct) == 0
             ? null
             : await mine.AsNoTracking().SingleAsync(ct);
     }
 
-    private async Task AdvanceAsync(long userId, WorkClaim claim, Schedule schedule, long digestId, CancellationToken ct)
+    private async Task AdvanceAsync(WorkClaim claim, Schedule schedule, long digestId, CancellationToken ct)
     {
         var now = time.GetUtcNow();
         DateTimeOffset next;
@@ -384,22 +376,22 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
         catch (ArgumentException)
         {
             // Without this a broken row would stay due, and be claimed again every lease.
-            logger.ScheduleBroken(userId, claim.Id, digestId);
+            logger.ScheduleBroken(digestId);
             next = now + _brokenScheduleDelay;
         }
 
         await db.Schedules
-            .Where(s => s.ProfileId == claim.Id && s.LockedUntil == claim.LeaseUntil)
+            .Where(s => s.Id == claim.Id && s.LockedUntil == claim.LeaseUntil)
             .ExecuteUpdateAsync(
                 set => set.SetProperty(s => s.NextDueAt, next).SetProperty(s => s.LockedUntil, (DateTimeOffset?)null),
                 ct);
     }
 
     /// <summary>Two hours before the last good window ended; 26 hours for a first digest; never more than 7 days.</summary>
-    private async Task<DateTimeOffset> WindowStartAsync(long profileId, DateTimeOffset now, CancellationToken ct)
+    private async Task<DateTimeOffset> WindowStartAsync(DateTimeOffset now, CancellationToken ct)
     {
         var previous = await db.Digests
-            .Where(d => d.ProfileId == profileId && d.Status == DigestStatus.Ok)
+            .Where(d => d.Status == DigestStatus.Ok)
             .MaxAsync(d => (DateTimeOffset?)d.WindowEnd, ct);
         var start = previous is { } end && end <= now ? end - _overlap : now - _firstWindow;
         return start < now - _maxWindow ? now - _maxWindow : start;

@@ -120,7 +120,7 @@ public sealed class DigestPageTrueStateTests(TestDb db) : IClassFixture<TestDb>
         Assert.Equal(0, good.Count(_runNowForm));
 
         // And when the failed run is all there is.
-        await reader.SqlAsync($"DELETE FROM digests WHERE profile_id = {reader.ProfileId} AND status <> 'failed'");
+        await reader.SqlAsync($"DELETE FROM digests WHERE status <> 'failed'");
         var first = await reader.GetAsync();
         Assert.EndsWith(" didn’t work", first.TextOf("h1"), StringComparison.Ordinal);
         Assert.DoesNotContain("tries again", first.Text, StringComparison.Ordinal);
@@ -171,7 +171,7 @@ public sealed class DigestPageTrueStateTests(TestDb db) : IClassFixture<TestDb>
     {
         var reader = await DigestPageSeed.CreateAsync(db);
         await reader.PickAsync(await reader.DigestAsync(), 1, "Kept");
-        await reader.SqlAsync($"UPDATE schedules SET next_due_at = {Now.AddHours(2)} WHERE profile_id = {reader.ProfileId}");
+        await reader.SqlAsync($"UPDATE schedules SET next_due_at = {Now.AddHours(2)}");
         await FollowAndWriteAsync(reader);
         await SaveKeyAsync(reader, Failed);
         var ready = await reader.GetAsync();
@@ -464,7 +464,7 @@ public sealed class DigestPageTrueStateTests(TestDb db) : IClassFixture<TestDb>
             }
 
             await reader.ReadyAsync();
-            await reader.SqlAsync($"UPDATE schedules SET next_due_at = {due} WHERE profile_id = {reader.ProfileId}");
+            await reader.SqlAsync($"UPDATE schedules SET next_due_at = {due}");
             return await reader.GetAsync();
         }
 

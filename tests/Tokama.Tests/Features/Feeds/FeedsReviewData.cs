@@ -78,10 +78,8 @@ internal static class FeedsReviewData
 
     private static async Task InsertActivityAsync(TokamaDbContext db, long userId, CancellationToken ct)
     {
-        var profileId = await db.Profiles.Where(p => p.UserId == userId).Select(p => p.Id).SingleAsync(ct);
         var digest = new DigestRow
         {
-            ProfileId = profileId,
             Status = DigestStatus.Ok,
             Trigger = DigestTrigger.Schedule,
             WindowStart = _now.AddDays(-2),
@@ -132,7 +130,6 @@ internal static class FeedsReviewData
             db.Picks.AddRange(items.Take(picked).Select(i => new Pick
             {
                 DigestId = digest.Id,
-                ProfileId = profileId,
                 ItemId = i.Id,
                 Rank = ++rank,
                 Tab = "home",

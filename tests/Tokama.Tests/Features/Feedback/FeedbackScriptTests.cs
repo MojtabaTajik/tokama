@@ -84,7 +84,7 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
     private async Task<List<(FeedbackAction Action, RatingReason? Reason)>> EventsAsync(Screen screen)
     {
         await using var context = db.NewContext();
-        var events = await context.FeedbackEvents.Where(e => e.ProfileId == screen.Reader.ProfileId).OrderBy(e => e.Id).ToListAsync(Ct);
+        var events = await context.FeedbackEvents.OrderBy(e => e.Id).ToListAsync(Ct);
         return [.. events.Select(e => (e.Action, e.Reason))];
     }
 
@@ -466,7 +466,7 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
         await using var context = db.NewContext();
         Assert.Equal(
             stored == FeedbackAction.ShouldHavePicked ? 1 : 0,
-            await context.MissedPicks.CountAsync(m => context.Digests.Any(d => d.Id == m.DigestId && d.ProfileId == screen.Reader.ProfileId), Ct));
+            await context.MissedPicks.CountAsync(Ct));
     }
 
     [Fact]

@@ -9,8 +9,7 @@ using Tokama.Shared.Web.Components.Favicon;
 namespace Tokama.Features.DigestPage;
 
 /// <summary>
-/// Every read of the page. Each query is keyed by the profile id, or by a digest id that was found through it, so no
-/// request can name another reader's rows.
+/// Every read of the page.
 /// </summary>
 internal static class TodayQuery
 {
@@ -24,12 +23,11 @@ internal static class TodayQuery
     private const int _earlierMax = 30;
     private const int _readMax = 100;
 
-    public static async Task<TodayView> LoadAsync(TokamaDbContext db, long profileId, DateTimeOffset now, CancellationToken ct)
+    public static async Task<TodayView> LoadAsync(TokamaDbContext db, DateTimeOffset now, CancellationToken ct)
     {
-        var schedule = await db.Schedules.AsNoTracking().SingleOrDefaultAsync(s => s.ProfileId == profileId, ct);
+        var schedule = await db.Schedules.AsNoTracking().SingleOrDefaultAsync(ct);
         var clock = new DigestClock(schedule?.TimeZone, now);
         var runs = db.Digests.AsNoTracking()
-            .Where(d => d.ProfileId == profileId)
             .OrderByDescending(d => d.StartedAt).ThenByDescending(d => d.Id);
         var latest = await runs.FirstOrDefaultAsync(ct);
 
@@ -40,7 +38,7 @@ internal static class TodayQuery
             return new TodayView { State = TodayState.Running, Copy = RunningCopy() };
         }
 
-        var setup = await SetupState.ReadAsync(db, profileId, ct);
+        var setup = await SetupState.ReadAsync(db, ct);
         // A digest that cannot come is not announced: while something a run needs is missing, the page names no time.
         // A model that is gone fails every run until the key is saved again, though the key itself stays valid.
         var stuck = latest?.ErrorKind == AiErrorKinds.ModelUnavailable && await CauseGoneAsync(db, latest, setup, ct) is null;
@@ -87,10 +85,10 @@ internal static class TodayQuery
             notPicked = await NotPickedAsync(db, shown.Id, ct);
         }
 
-        var earlier = await EarlierAsync(db, profileId, shown.Id, now, clock, ct);
-        var read = await ReadAsync(db, profileId, ct);
+        var earlier = await EarlierAsync(db, shown.Id, now, clock, ct);
+        var read = await ReadAsync(db, ct);
         var icons = await IconsAsync(
-            db, profileId, [.. picks.Select(p => p.PickId), .. earlier.Select(e => e.PickId), .. read.Select(r => r.PickId)], ct);
+            db, [.. picks.Select(p => p.PickId), .. earlier.Select(e => e.PickId), .. read.Select(r => r.PickId)], ct);
         picks = [.. picks.Select(p => p with { IconSrc = icons.GetValueOrDefault(p.PickId) })];
         earlier = [.. earlier.Select(e => e with { IconSrc = icons.GetValueOrDefault(e.PickId) })];
         read = [.. read.Select(r => r with { IconSrc = icons.GetValueOrDefault(r.PickId) })];
@@ -135,7 +133,7 @@ internal static class TodayQuery
         TokamaDbContext db, Digest digest, DigestClock clock, CancellationToken ct)
     {
         var picks = await db.Picks.AsNoTracking()
-            .Where(p => p.DigestId == digest.Id && p.ProfileId == digest.ProfileId)
+            .Where(p => p.DigestId == digest.Id)
             .OrderBy(p => p.Rank)
             .ToListAsync(ct);
         var ids = picks.ConvertAll(p => p.Id);
@@ -167,13 +165,13 @@ internal static class TodayQuery
     }
 
     private static async Task<IReadOnlyList<EarlierRow>> EarlierAsync(
-        TokamaDbContext db, long profileId, long shownId, DateTimeOffset now, DigestClock clock, CancellationToken ct)
+        TokamaDbContext db, long shownId, DateTimeOffset now, DigestClock clock, CancellationToken ct)
     {
         var since = now - _earlierReach;
         var rows = await (
             from pick in db.Picks.AsNoTracking()
             join digest in db.Digests on pick.DigestId equals digest.Id
-            where pick.ProfileId == profileId && digest.ProfileId == profileId && digest.Id != shownId
+            where digest.Id != shownId
                 && digest.StartedAt >= since
                 && !db.PickStates.Any(s => s.PickId == pick.Id && (s.ReadAt != null || s.Rating != null))
             orderby digest.StartedAt descending, digest.Id descending, pick.Rank
@@ -189,14 +187,13 @@ internal static class TodayQuery
             Label(digests[r.DigestId], r.Tab), clock.Day(digests[r.DigestId].StartedAt), TextOf(r)))];
     }
 
-    private static async Task<IReadOnlyList<ReadRow>> ReadAsync(TokamaDbContext db, long profileId, CancellationToken ct)
+    private static async Task<IReadOnlyList<ReadRow>> ReadAsync(TokamaDbContext db, CancellationToken ct)
     {
         var rows = await (
             from pick in db.Picks
             join digest in db.Digests on pick.DigestId equals digest.Id
             join state in db.PickStates on pick.Id equals state.PickId
-            where pick.ProfileId == profileId && digest.ProfileId == profileId
-                && (state.ReadAt != null || state.Rating != null)
+            where state.ReadAt != null || state.Rating != null
             orderby digest.StartedAt descending, digest.Id descending, pick.Rank
             select new { pick.Id, pick.Title, pick.Url, pick.SourceTitle, state.Rating, state.Reason })
             .Take(_readMax)
@@ -216,11 +213,11 @@ internal static class TodayQuery
     /// <summary>
     /// The icon address of each pick's feed, where one is stored. A pick whose article was pruned has no feed any more.
     /// </summary>
-    private static async Task<Dictionary<long, string?>> IconsAsync(TokamaDbContext db, long profileId, long[] pickIds, CancellationToken ct)
+    private static async Task<Dictionary<long, string?>> IconsAsync(TokamaDbContext db, long[] pickIds, CancellationToken ct)
     {
         var icons = await (
             from pick in db.Picks
-            where pick.ProfileId == profileId && pickIds.Contains(pick.Id)
+            where pickIds.Contains(pick.Id)
             join item in db.Items on pick.ItemId equals (long?)item.Id
             join icon in db.FeedIcons on item.FeedId equals icon.FeedId
             where icon.Version != null

@@ -23,12 +23,10 @@ internal static class ScheduleReviewData
             return;
         }
 
-        var profileId = await db.Profiles.Where(p => p.UserId == TestOwner.Id).Select(p => p.Id).SingleAsync();
-        if (!await db.Schedules.AnyAsync(s => s.ProfileId == profileId))
+        if (!await db.Schedules.AnyAsync())
         {
             db.Schedules.Add(new Schedule
             {
-                ProfileId = profileId,
                 TimeZone = "Europe/Amsterdam",
                 Days = [1, 2, 3, 4, 5, 6, 7],
                 Times = [new TimeOnly(7, 0)],
@@ -37,12 +35,11 @@ internal static class ScheduleReviewData
             });
         }
 
-        await db.Digests.Where(d => d.ProfileId == profileId).ExecuteDeleteAsync(); // the feeds sample has one of its own
+        await db.Digests.ExecuteDeleteAsync(); // the feeds sample has one of its own
         for (var i = 1; i <= digests; i++)
         {
             db.Digests.Add(new Tokama.Shared.Data.Entities.Digest
             {
-                ProfileId = profileId,
                 Status = DigestStatus.Ok,
                 Trigger = DigestTrigger.Schedule,
                 WindowStart = _now.AddDays(-i - 1),

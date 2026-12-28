@@ -64,7 +64,6 @@ public sealed class SetupTests(PostgresFixture postgres)
         var profile = await context.Profiles.SingleAsync(Ct);
         Assert.Equal(user.Id, profile.UserId);
         var schedule = await context.Schedules.SingleAsync(Ct);
-        Assert.Equal(profile.Id, schedule.ProfileId);
         Assert.Equal("Europe/Berlin", schedule.TimeZone);
         Assert.Equal([1, 2, 3, 4, 5, 6, 7], schedule.Days);
         Assert.Equal([new TimeOnly(8, 30)], schedule.Times);
@@ -202,7 +201,7 @@ public sealed class SetupTests(PostgresFixture postgres)
 
         Assert.Equal("/today", Location(again));
         var after = await context.Schedules.AsNoTracking().SingleAsync(Ct);
-        Assert.Equal((before.ProfileId, before.TimeZone, before.UpdatedAt), (after.ProfileId, after.TimeZone, after.UpdatedAt));
+        Assert.Equal((before.TimeZone, before.UpdatedAt), (after.TimeZone, after.UpdatedAt));
         Assert.Equal(before.Times, after.Times);
         Assert.Equal(1, await context.Users.CountAsync(Ct));
         var newStamp = await context.Accounts.AsNoTracking().Select(a => a.SessionStamp).SingleAsync(Ct);
@@ -307,7 +306,7 @@ public sealed class SetupTests(PostgresFixture postgres)
 
     private sealed class FailingSchedule : IFirstSchedule
     {
-        public Task CreateAsync(long profileId, string timeZone, TimeOnly time, CancellationToken ct) =>
+        public Task<bool> CreateAsync(string timeZone, TimeOnly time, CancellationToken ct) =>
             throw new InvalidOperationException("The schedule failed.");
     }
 }

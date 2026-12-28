@@ -90,7 +90,7 @@ public sealed class BooksModel(
         }
 
         var now = time.GetUtcNow();
-        var zone = await store.ZoneAsync(userId, ct);
+        var zone = await store.ZoneAsync(ct);
         _zone = zone;
         _year = ScheduleMath.ToLocal(zone, now).Year;
         Number = Math.Clamp(number, 1, BookShelf.LastPage);

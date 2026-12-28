@@ -50,12 +50,11 @@ public sealed class PruningTests(TestDb db) : IClassFixture<TestDb>
 
         await using (var context = h.Db.NewContext())
         {
-            var profileId = TestOwner.ProfileId;
-            var done = NewDigest(profileId, DigestStatus.Ok, h.Now - Days(45));
-            var running = NewDigest(profileId, DigestStatus.Running, h.Now);
+            var done = NewDigest(DigestStatus.Ok, h.Now - Days(45));
+            var running = NewDigest(DigestStatus.Running, h.Now);
             context.AddRange(done, running);
             context.Add(new Interest { Text = "i", SavedAt = h.Now });
-            context.Add(new Schedule { ProfileId = profileId, TimeZone = "Europe/Amsterdam", Days = [1], Times = [new(7, 0)], NextDueAt = h.Now, UpdatedAt = h.Now });
+            context.Add(new Schedule { TimeZone = "Europe/Amsterdam", Days = [1], Times = [new(7, 0)], NextDueAt = h.Now, UpdatedAt = h.Now });
             await context.SaveChangesAsync(Ct);
             context.AddRange(windowItems.Select(id => new DigestItem { DigestId = running.Id, ItemId = id }));
             context.AddRange(listed.Select(id => new DigestItem { DigestId = done.Id, ItemId = id }));
@@ -66,7 +65,7 @@ public sealed class PruningTests(TestDb db) : IClassFixture<TestDb>
             await context.SaveChangesAsync(Ct);
             context.Add(new PickState { PickId = pick.Id });
             context.Add(new MissedPick { DigestId = done.Id, ItemId = listed[0], CreatedAt = h.Now });
-            context.Add(new FeedbackEvent { ProfileId = profileId, DigestId = done.Id, PickId = pick.Id, ItemId = quietItems[0], Action = FeedbackAction.Click, CreatedAt = h.Now });
+            context.Add(new FeedbackEvent { DigestId = done.Id, PickId = pick.Id, ItemId = quietItems[0], Action = FeedbackAction.Click, CreatedAt = h.Now });
             await context.SaveChangesAsync(Ct);
         }
 
@@ -387,7 +386,7 @@ public sealed class PruningTests(TestDb db) : IClassFixture<TestDb>
     private static async Task DigestReadAsync(PruneHarness h, long[] items)
     {
         await using var context = h.Db.NewContext();
-        var digest = NewDigest(TestOwner.ProfileId, DigestStatus.Ok, h.Now);
+        var digest = NewDigest(DigestStatus.Ok, h.Now);
         context.Add(digest);
         await context.SaveChangesAsync(Ct);
         context.AddRange(items.Select(id => new DigestItem { DigestId = digest.Id, ItemId = id }));
@@ -401,8 +400,7 @@ public sealed class PruningTests(TestDb db) : IClassFixture<TestDb>
         await h.AddItemsAsync(feed, PruneRunner.KeepNewestPerFeed, TimeSpan.Zero);
         var item = (await h.AddItemsAsync(feed, 1, Days(61)))[0];
         await using var context = h.Db.NewContext();
-        var profileId = TestOwner.ProfileId;
-        var digest = NewDigest(profileId, DigestStatus.Ok, h.Now);
+        var digest = NewDigest(DigestStatus.Ok, h.Now);
         context.Add(digest);
         await context.SaveChangesAsync(Ct);
         var pick = NewPick(digest, item);
@@ -447,9 +445,8 @@ public sealed class PruningTests(TestDb db) : IClassFixture<TestDb>
         Assert.Equal(2, await h.CountAsync<Save>());
     }
 
-    private static DigestEntity NewDigest(long profileId, DigestStatus status, DateTimeOffset at) => new()
+    private static DigestEntity NewDigest(DigestStatus status, DateTimeOffset at) => new()
     {
-        ProfileId = profileId,
         Status = status,
         Trigger = DigestTrigger.Schedule,
         WindowStart = at - Days(7),
@@ -460,7 +457,6 @@ public sealed class PruningTests(TestDb db) : IClassFixture<TestDb>
     private static Pick NewPick(DigestEntity digest, long itemId) => new()
     {
         DigestId = digest.Id,
-        ProfileId = digest.ProfileId,
         ItemId = itemId,
         Rank = 1,
         Tab = "other",

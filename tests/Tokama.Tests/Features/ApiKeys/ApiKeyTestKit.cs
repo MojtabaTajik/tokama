@@ -154,13 +154,11 @@ internal static class ApiKeyRows
         return await context.ApiKeys.AsNoTracking().SingleOrDefaultAsync(TestContext.Current.CancellationToken);
     }
 
-    public static async Task SeedScheduleAsync(TestDb db, long userId, string zone, DateTimeOffset nextDueAt)
+    public static async Task SeedScheduleAsync(TestDb db, string zone, DateTimeOffset nextDueAt)
     {
         await using var context = db.NewContext();
-        var profileId = await context.Profiles.Where(p => p.UserId == userId).Select(p => p.Id).SingleAsync(TestContext.Current.CancellationToken);
         context.Schedules.Add(new Schedule
         {
-            ProfileId = profileId,
             TimeZone = zone,
             Days = [1, 2, 3, 4, 5, 6, 7],
             Times = [new TimeOnly(7, 0)],
@@ -171,13 +169,11 @@ internal static class ApiKeyRows
     }
 
     public static async Task SeedDigestAsync(
-        TestDb db, long userId, DigestStatus status, DateTimeOffset startedAt, DateTimeOffset? finishedAt, decimal cost = 0)
+        TestDb db, DigestStatus status, DateTimeOffset startedAt, DateTimeOffset? finishedAt, decimal cost = 0)
     {
         await using var context = db.NewContext();
-        var profileId = await context.Profiles.Where(p => p.UserId == userId).Select(p => p.Id).SingleAsync(TestContext.Current.CancellationToken);
         context.Digests.Add(new DigestRow
         {
-            ProfileId = profileId,
             Status = status,
             Trigger = DigestTrigger.Schedule,
             WindowStart = startedAt.AddHours(-24),

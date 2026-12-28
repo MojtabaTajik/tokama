@@ -440,7 +440,7 @@ public sealed class BookFillTests(PostgresFixture postgres) : DigestTestBase(pos
             await RunAsync(harness);
         }
 
-        await reader.Reader.SqlAsync($"DELETE FROM digests WHERE profile_id = {reader.Reader.ProfileId}");
+        await reader.Reader.SqlAsync($"DELETE FROM digests");
         await using var factory = new TokamaWebFactory(Db.ConnectionString, clockStart: Due.AddHours(1));
         using var client = factory.CreateSignedInClient();
 

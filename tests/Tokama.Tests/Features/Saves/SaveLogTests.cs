@@ -32,13 +32,7 @@ public sealed class SaveLogTests(TestDb db) : IClassFixture<TestDb>
         await using var web = SaveHarness.Create(db, everything);
         var userId = TestOwner.Id;
         await ApiKeyRows.SeedAsync(db, DigestWorld.ApiKey);
-        long profileId;
-        await using (var context = db.NewContext())
-        {
-            profileId = await context.Profiles.Where(p => p.UserId == userId).Select(p => p.Id).SingleAsync(Ct);
-        }
-
-        var world = DigestWorld.For(db, userId, profileId);
+        var world = DigestWorld.For(db, userId);
         await world.SqlAsync($"UPDATE api_keys SET model = {DigestWorld.Model}");
         var token = await web.CreateTokenAsync();
         using var client = web.Client(token);

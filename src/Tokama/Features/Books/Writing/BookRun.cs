@@ -47,7 +47,7 @@ internal sealed class BookRun(
             return;
         }
 
-        var zone = await store.ZoneAsync(_userId, stopping);
+        var zone = await store.ZoneAsync(stopping);
         var newest = await db.Books.AsNoTracking().Where(b => b.UserId == _userId).OrderByDescending(b => b.Id).FirstOrDefaultAsync(stopping);
 
         // A book that is "writing" here was asked for by hand, or its run was cut off by a restart. It comes first.
@@ -465,7 +465,7 @@ internal sealed class BookRun(
 
         var row = db.BookSettings.Where(s => s.UserId == _userId);
         var settings = await row.AsNoTracking().SingleAsync(ct);
-        var zone = await store.ZoneAsync(_userId, ct);
+        var zone = await store.ZoneAsync(ct);
 
         DateTimeOffset? next = BookDay.Next(settings, zone, handled);
         var retrying = false;

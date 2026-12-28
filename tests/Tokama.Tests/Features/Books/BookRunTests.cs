@@ -1242,7 +1242,7 @@ public sealed class BookRunTests(PostgresFixture postgres) : DigestTestBase(post
     public async Task A_reader_who_moved_west_gets_the_book_at_their_own_time()
     {
         var reader = await ReaderAsync();
-        await reader.Reader.SqlAsync($"UPDATE schedules SET time_zone = 'America/New_York' WHERE profile_id = {reader.Reader.ProfileId}");
+        await reader.Reader.SqlAsync($"UPDATE schedules SET time_zone = 'America/New_York'");
         using var harness = DigestHarness.Create(Db, Whole());
 
         await RunAsync(harness);

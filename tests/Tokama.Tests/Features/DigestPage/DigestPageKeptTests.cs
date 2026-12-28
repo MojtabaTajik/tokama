@@ -161,7 +161,7 @@ public sealed class DigestPageKeptTests(TestDb db) : IClassFixture<TestDb>
     {
         var (reader, _) = await KeptAsync();
         await reader.DigestAsync(DigestStatus.Failed, "timeout", Later);
-        await reader.SqlAsync($"UPDATE schedules SET run_now_at = {Now.AddSeconds(-30)} WHERE profile_id = {reader.ProfileId}");
+        await reader.SqlAsync($"UPDATE schedules SET run_now_at = {Now.AddSeconds(-30)}");
 
         var page = await reader.GetAsync();
 
@@ -203,7 +203,7 @@ public sealed class DigestPageKeptTests(TestDb db) : IClassFixture<TestDb>
     {
         var reader = await DigestPageSeed.CreateAsync(db);
         await reader.ReadyAsync();
-        await reader.SqlAsync($"UPDATE schedules SET run_now_at = {Now.AddMinutes(-10)} WHERE profile_id = {reader.ProfileId}");
+        await reader.SqlAsync($"UPDATE schedules SET run_now_at = {Now.AddMinutes(-10)}");
 
         var page = await reader.GetAsync();
 

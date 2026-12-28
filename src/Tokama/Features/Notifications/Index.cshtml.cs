@@ -204,7 +204,6 @@ public sealed class IndexModel(
         DigestReady = row?.DigestReady ?? true;
         Words = EmailWords.For(books.Any() && await store.BookIsOnAsync(userId, ct));
         Account = await accounts.FindAsync(ct);
-        var profileId = await ProfileLookup.DefaultIdAsync(db, currentUser, ct);
-        _zone = await db.Schedules.Where(s => s.ProfileId == profileId).Select(s => s.TimeZone).SingleOrDefaultAsync(ct);
+        _zone = await db.Schedules.Select(s => s.TimeZone).SingleOrDefaultAsync(ct);
     }
 }
