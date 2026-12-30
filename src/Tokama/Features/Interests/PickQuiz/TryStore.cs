@@ -6,7 +6,7 @@ using Tokama.Shared.Text;
 
 namespace Tokama.Features.Interests.PickQuiz;
 
-/// <summary>What a press of "Try it" came to. Only <see cref="Started"/> and <see cref="Shown"/> wrote anything.</summary>
+/// <summary>What a press of "Try it" came to. Only <see cref="Started"/> and <see cref="Shown"/> may have written.</summary>
 internal enum TryStartKind
 {
     /// <summary>Runs are queued.</summary>
@@ -97,25 +97,45 @@ internal sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProv
         var key = await db.ApiKeys.AsNoTracking()
             .Select(k => new { k.Provider, k.Model, k.Status, k.InvalidReason })
             .SingleOrDefaultAsync(ct);
-        var keyError = key is null ? AiErrorKinds.NoKey
-            : key.Status == ApiKeyStatus.Invalid
-                ? key.InvalidReason == ApiKeyInvalidReason.Unreadable ? AiErrorKinds.KeyUnreadable : AiErrorKinds.KeyInvalid
-            : registry.Find(key.Provider)?.Models.Any(m => m.Enabled && m.Id == key.Model) != true
-                ? AiErrorKinds.ModelUnavailable
-            : null;
-        if (keyError is not null)
+        if (key is null)
         {
-            return new TryStart(TryStartKind.NoKey, keyError);
+            return new TryStart(TryStartKind.NoKey, AiErrorKinds.NoKey);
         }
 
-        var ran = db.InterestTries.AsNoTracking().Where(t => t.QuizId == quiz.Id && t.Provider == key!.Provider
+        var ran = db.InterestTries.AsNoTracking().Where(t => t.QuizId == quiz.Id && t.Provider == key.Provider
             && t.Model == key.Model && t.Status == TryStatus.Ok);
         var baseline = await ran.Where(t => t.Text == saved.Text).OrderByDescending(t => t.Id).FirstOrDefaultAsync(ct);
         var same = await ran.Where(t => t.Text == text).OrderByDescending(t => t.Id).FirstOrDefaultAsync(ct);
+        // A stored result needs no call, so neither the key nor the limit stands in its way.
         var free = baseline is not null && same is not null;
-        if (!free && await FreeAtAsync(now, ct) is { } freeAt)
+        if (free)
         {
-            return new TryStart(TryStartKind.LimitReached, FreeAt: freeAt);
+            var open = await db.InterestTries.AsNoTracking()
+                .Where(t => t.BaselineId != null && t.ClosedAt == null)
+                .OrderByDescending(t => t.Id)
+                .FirstOrDefaultAsync(ct);
+            if (open is { Status: TryStatus.Ok } && open.Text == text && open.BaselineId == baseline!.Id
+                && open.BaseId == baseId)
+            {
+                return new TryStart(TryStartKind.Shown);
+            }
+        }
+        else
+        {
+            var keyError = key.Status == ApiKeyStatus.Invalid
+                ? key.InvalidReason == ApiKeyInvalidReason.Unreadable ? AiErrorKinds.KeyUnreadable : AiErrorKinds.KeyInvalid
+                : registry.Find(key.Provider)?.Models.Any(m => m.Enabled && m.Id == key.Model) != true
+                    ? AiErrorKinds.ModelUnavailable
+                    : null;
+            if (keyError is not null)
+            {
+                return new TryStart(TryStartKind.NoKey, keyError);
+            }
+
+            if (await FreeAtAsync(now, ct) is { } freeAt)
+            {
+                return new TryStart(TryStartKind.LimitReached, FreeAt: freeAt);
+            }
         }
 
         await db.InterestTries
@@ -128,7 +148,7 @@ internal sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProv
             Text = list,
             BaseId = baseId,
             CreatedAt = now,
-            Provider = key!.Provider,
+            Provider = key.Provider,
             Model = key.Model,
         };
 

@@ -170,6 +170,63 @@ public sealed class TryRunTests(DatabaseFixture databases) : DigestTestBase(data
     }
 
     [Fact]
+    public async Task A_stored_result_is_shown_without_a_usable_key_and_the_open_one_adds_no_row()
+    {
+        await SeedAsync();
+        using var harness = DigestHarness.Create(Db, [Picks("1")]);
+        await StartAsync(harness, _changed);
+        await DrainAsync(harness);
+        await SqlAsync($"UPDATE api_keys SET status = 'invalid', invalid_reason = 'refused'");
+
+        Assert.Equal(TryStartKind.Shown, (await StartAsync(harness, _changed)).Kind);
+        Assert.Equal(2, (await TriesAsync()).Count);
+        Assert.Equal(new TryStart(TryStartKind.NoKey, AiErrorKinds.KeyInvalid), await StartAsync(harness, _other));
+
+        // Made from another version of the list, the next save checks against that one.
+        await using (var scope = harness.Services.CreateAsyncScope())
+        {
+            var store = scope.ServiceProvider.GetRequiredService<TryStore>();
+            Assert.Equal(TryStartKind.Shown, (await store.StartAsync(2, _changed, Ct)).Kind);
+        }
+
+        var tries = await TriesAsync();
+        Assert.Equal((3, 2L), (tries.Count, tries[2].BaseId));
+        Assert.Equal(2, harness.Handler.Requests.Count);
+        await Db.EmptyAsync("api_keys");
+        Assert.Equal(new TryStart(TryStartKind.NoKey, AiErrorKinds.NoKey), await StartAsync(harness, _changed));
+    }
+
+    [Theory]
+    [InlineData("a new quiz")]
+    [InlineData("another model")]
+    public async Task A_run_of_another_quiz_or_model_is_not_reused(string change)
+    {
+        await SeedAsync();
+        using var harness = DigestHarness.Create(Db, [Picks("1")]);
+        await StartAsync(harness, _changed);
+        await DrainAsync(harness);
+        if (change == "a new quiz")
+        {
+            await QuizSeed.InsertAsync(Db, picked: 12, leftOut: 30, Now.AddHours(-1), "later ");
+            await using var context = Db.NewContext();
+            var old = await context.Quizzes.Select(q => q.Id).SingleAsync(Ct);
+            await QuizStore.StartAsync(context, old, Now, Ct);
+            Assert.NotEqual(old, await context.Quizzes.Select(q => q.Id).SingleAsync(Ct));
+            await context.QuizArticles.ExecuteUpdateAsync(s => s.SetProperty(a => a.Answer, (bool?)true), Ct);
+        }
+        else
+        {
+            // The catalog offers one model, so the stored runs are made another one's.
+            await SqlAsync($"UPDATE interest_tries SET model = 'an-earlier-model'");
+        }
+
+        Assert.Equal(TryStartKind.Started, (await StartAsync(harness, _changed)).Kind);
+        await DrainAsync(harness);
+
+        Assert.Equal(4, harness.Handler.Requests.Count);
+    }
+
+    [Fact]
     public async Task A_press_that_has_nothing_to_start_writes_nothing()
     {
         await SeedAsync();
