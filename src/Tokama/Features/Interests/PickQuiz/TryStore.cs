@@ -288,8 +288,9 @@ internal sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProv
     }
 
     /// <summary>
-    /// When a try may start again; null when it may now. A try counts when it called the model, or when the run of the
-    /// saved list that it waited for did and failed. A first try with its baseline counts as one.
+    /// When a try may start again; null when it may now. A try counts when it called the model, or when it failed and
+    /// the run of the saved list that was made for it did: that one has the same <c>CreatedAt</c>. A first try with its
+    /// baseline counts as one.
     /// </summary>
     private async Task<DateTimeOffset?> FreeAtAsync(DateTimeOffset now, CancellationToken ct)
     {
@@ -297,7 +298,8 @@ internal sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProv
         var oldestThatCounts = await db.InterestTries
             .Where(t => t.BaselineId != null)
             .Select(t => t.CalledAt ?? db.InterestTries
-                .Where(b => b.Id == t.BaselineId && b.Status == TryStatus.Failed)
+                .Where(b => t.Status == TryStatus.Failed && b.Id == t.BaselineId && b.BaselineId == null
+                    && b.CreatedAt == t.CreatedAt)
                 .Select(b => b.CalledAt)
                 .FirstOrDefault())
             .Where(at => at > since)

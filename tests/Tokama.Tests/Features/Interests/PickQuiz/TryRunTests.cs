@@ -332,6 +332,45 @@ public sealed class TryRunTests(DatabaseFixture databases) : DigestTestBase(data
     }
 
     [Fact]
+    public async Task A_first_try_that_fails_after_its_baseline_was_paid_counts()
+    {
+        await SeedAsync();
+        using var harness = DigestHarness.Create(Db, [Picks("1")]);
+        await StartAsync(harness, _changed);
+        Assert.Equal(1, await Worker(harness).RunDueAsync(Ct));
+        await SqlAsync($"UPDATE api_keys SET model = 'gone'");
+        await DrainAsync(harness);
+        Assert.Equal([TryStatus.Ok, TryStatus.Failed], (await TriesAsync()).Select(t => t.Status));
+        Assert.Single(harness.Handler.Requests);
+        await SqlAsync($"UPDATE api_keys SET model = {DigestWorld.Model}");
+
+        await AddCountedAsync(TryStore.TriesPerDay - 1, Now);
+
+        Assert.Equal(TryStartKind.LimitReached, (await StartAsync(harness, _other)).Kind);
+    }
+
+    [Fact]
+    public async Task A_free_copy_and_a_try_that_fails_without_a_call_of_its_own_do_not_count()
+    {
+        await SeedAsync();
+        using var harness = DigestHarness.Create(Db, [Picks("1")]);
+        await AddCountedAsync(TryStore.TriesPerDay - 2, Now);
+        await StartAsync(harness, _changed);
+        await DrainAsync(harness); // the ninth
+        harness.Clock.Advance(TimeSpan.FromMinutes(1));
+        // Fails before its call, on the baseline that was made for the ninth.
+        await StartAsync(harness, _other);
+        await SqlAsync($"UPDATE api_keys SET model = 'gone'");
+        await DrainAsync(harness);
+        await SqlAsync($"UPDATE api_keys SET model = {DigestWorld.Model}");
+        Assert.Equal(TryStartKind.Shown, (await StartAsync(harness, _changed)).Kind);
+
+        var tenth = await StartAsync(harness, _other);
+
+        Assert.Equal(TryStartKind.Started, tenth.Kind);
+    }
+
+    [Fact]
     public async Task A_run_that_was_under_way_at_a_restart_is_never_made_again()
     {
         await SeedAsync();
