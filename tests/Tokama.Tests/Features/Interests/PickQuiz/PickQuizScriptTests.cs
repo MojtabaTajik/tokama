@@ -86,4 +86,60 @@ public sealed class PickQuizScriptTests(TestDb db, BrowserFixture browser) : ICl
         Assert.Equal(before.Y, after.Y, 1f);
         Assert.Equal(before.Width, after.Width, 1f);
     }
+
+    /// <summary>A long text is opened by keyboard: the answers stay in reach, and stay put over the answer.</summary>
+    [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(390, 844)]
+    [InlineData(390, 500)]
+    public async Task An_opened_article_keeps_its_answers_in_reach(int width, int height)
+    {
+        await QuizSeed.InsertAsync(db, picked: 10, leftOut: 10, new(2026, 12, 19, 7, 0, 0, TimeSpan.Zero));
+        await using (var context = db.NewContext())
+        {
+            var text = string.Join(' ', Enumerable.Repeat(QuizSeed.Excerpt, 4));
+            await context.Items.ExecuteUpdateAsync(
+                set => set.SetProperty(i => i.Text, text), TestContext.Current.CancellationToken);
+        }
+
+        await using var session = await browser.OpenAsync(db.ConnectionString);
+        var page = session.Page;
+        await page.SetViewportSizeAsync(width, height);
+        await page.GotoAsync("/interests/check");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Check my picks" }).ClickAsync();
+        await page.WaitForURLAsync("**/interests/check");
+        var title = await page.Locator("#t10").InnerTextAsync();
+        var yes = page.Locator("#a10 button[value=yes]");
+        // An opened article above the answered one closes with the reload too.
+        foreach (var position in new[] { 9, 10 })
+        {
+            var summary = page.Locator($"#a{position} summary");
+            await summary.EvaluateAsync("e => e.scrollIntoView({ block: 'center', behavior: 'instant' })");
+            await summary.FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await Expect(page.Locator($"#a{position} details p")).ToBeVisibleAsync();
+        }
+
+        await Expect(page.Locator("#a10 summary")).ToHaveAccessibleNameAsync($"Show less of {title}");
+        const string Uncovered = """
+            button => {
+              const r = button.getBoundingClientRect();
+              return [r.top + 2, r.bottom - 2].every(y => button.contains(document.elementFromPoint(r.x + r.width / 2, y)));
+            }
+            """;
+        Assert.True(await yes.EvaluateAsync<bool>(Uncovered), "The answer is out of sight while its text is open.");
+        var before = (await yes.BoundingBoxAsync())!;
+
+        await yes.ClickAsync();
+
+        await page.WaitForURLAsync("**/interests/check#a10");
+        await Expect(yes).ToHaveAttributeAsync("aria-pressed", "true");
+        await page.WaitForLoadStateAsync(LoadState.Load);
+        Assert.True(await yes.EvaluateAsync<bool>(Uncovered), "The answer is out of sight after the press.");
+        // On a tall phone the progress bar comes back where the answers stood: they move up to stand above it.
+        if (width != 390 || height != 844)
+        {
+            Assert.Equal(before.Y, (await yes.BoundingBoxAsync())!.Y, 2f);
+        }
+    }
 }

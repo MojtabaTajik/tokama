@@ -17,7 +17,7 @@ public sealed record WindowCaps
 
     public int MaxPerFeed { get; set; } = 25;
 
-    public int ExcerptChars { get; set; } = 1500;
+    public int ExcerptChars { get; set; } = Excerpt.MaxChars;
 
     public int ExcerptMinChars { get; set; } = 400;
 
