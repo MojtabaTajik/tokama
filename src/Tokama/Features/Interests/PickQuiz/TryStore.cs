@@ -52,13 +52,16 @@ internal sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProv
 
     private static readonly TimeSpan _window = TimeSpan.FromHours(24);
 
-    /// <summary>What a run of this text sends. The date is the quiz's, so that two runs of one quiz read the same.</summary>
+    /// <summary>
+    /// What a run of this text sends. The date is the quiz's, so that two runs of one quiz read the same. An article
+    /// whose text is not frozen yet is empty here, which an estimate counts as full length; a queued run has them all.
+    /// </summary>
     public static TrialRequest Request(
         Quiz quiz, IReadOnlyList<QuizArticle> articles, string provider, string model, string text) =>
         new(provider, model, DateOnly.FromDateTime(quiz.CreatedAt.UtcDateTime), text,
         [
             .. articles.Select(a => new TrialArticle(
-                a.Position, a.Title, a.Source, a.PublishedAt, a.TryText ?? a.Excerpt, a.Author)),
+                a.Position, a.Title, a.Source, a.PublishedAt, a.TryText ?? "", a.Author)),
         ]);
 
     /// <summary>

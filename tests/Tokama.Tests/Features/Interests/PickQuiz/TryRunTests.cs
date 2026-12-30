@@ -383,6 +383,24 @@ public sealed class TryRunTests(DatabaseFixture databases) : DigestTestBase(data
         Assert.Contains(articles[0].TryText!, harness.UserMessage(1), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Before_the_first_try_the_price_counts_every_article_at_full_length()
+    {
+        await SeedAsync();
+        using var harness = DigestHarness.Create(Db, [Picks()]);
+        await using var scope = harness.Services.CreateAsyncScope();
+        var ranking = scope.ServiceProvider.GetRequiredService<ITrialRanking>();
+        await using var context = Db.NewContext();
+        var request = TryStore.Request(
+            await context.Quizzes.SingleAsync(Ct), await ArticlesAsync(), "anthropic", DigestWorld.Model, _changed);
+        var full = request with
+        {
+            Articles = [.. request.Articles.Select(a => a with { Text = new string('a', 1500) })],
+        };
+
+        Assert.Equal(ranking.Estimate(full, promptCached: false), ranking.Estimate(request, promptCached: false));
+    }
+
     [Theory]
     [InlineData("the ranking is off")]
     [InlineData("the quiz is gone")]
