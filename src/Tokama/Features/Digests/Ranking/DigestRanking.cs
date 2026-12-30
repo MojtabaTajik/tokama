@@ -31,10 +31,20 @@ public static class DigestRanking
     /// A failure of the first call propagates. A repair round that fails, or that accepts fewer picks, ends the loop and
     /// keeps the result before it. Cancellation always propagates.
     /// </summary>
+    public static Task<RankingOutcome> RunAsync(
+        RankingInput input,
+        ParsedInterests interests,
+        string modelId,
+        Func<AiRequest, CancellationToken, Task<AiResult>> complete,
+        CancellationToken ct) =>
+        RunAsync(input, interests, modelId, MaxRepairRounds, complete, ct);
+
+    /// <summary>The same with at most <paramref name="repairRounds"/> repair rounds; 0 sends one request.</summary>
     public static async Task<RankingOutcome> RunAsync(
         RankingInput input,
         ParsedInterests interests,
         string modelId,
+        int repairRounds,
         Func<AiRequest, CancellationToken, Task<AiResult>> complete,
         CancellationToken ct)
     {
@@ -53,7 +63,7 @@ public static class DigestRanking
             return new RankingOutcome(null, rounds, first.Error);
         }
 
-        for (var n = 1; n <= MaxRepairRounds && best.Rejections.Count > 0; n++)
+        for (var n = 1; n <= repairRounds && best.Rejections.Count > 0; n++)
         {
             RankingRound round;
             string? next = null;
