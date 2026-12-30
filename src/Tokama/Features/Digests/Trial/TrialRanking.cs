@@ -104,14 +104,18 @@ internal sealed class TrialRanking(
 
     /// <summary>
     /// What the model meant to pick, each article once. A pick refused only for how it was written counts too, because
-    /// a digest would get it right in a repair round, which a trial does not have.
+    /// a digest would get it right in a repair round, which a trial does not have. The limit on exceptional picks holds
+    /// for both kinds together, the accepted ones first.
     /// </summary>
     private static List<TrialPick> Picks(ValidationResult result, List<TrialArticle> articles, RankingInput input)
     {
         var picks = new Dictionary<int, TrialPick>();
+        var exceptional = 0;
         foreach (var pick in result.Picks)
         {
-            Add(pick.Id, pick.Rule == PickValidator.Exceptional ? null : pick.Rule);
+            var unlisted = pick.Rule == PickValidator.Exceptional;
+            exceptional += unlisted ? 1 : 0;
+            Add(pick.Id, unlisted ? null : pick.Rule);
         }
 
         foreach (var rejected in result.Rejections)
@@ -119,17 +123,25 @@ internal sealed class TrialRanking(
             if (rejected.Kind is RejectionKinds.UnknownRule or RejectionKinds.NeedsReason or RejectionKinds.EvidenceCount
                 or RejectionKinds.ShortQuote or RejectionKinds.QuoteNotFound)
             {
-                Add(rejected.ItemId, rejected.Topic);
+                // Of these, only an unknown rule and an exceptional pick come without a topic.
+                if (rejected.Topic is not null || rejected.Kind == RejectionKinds.UnknownRule)
+                {
+                    Add(rejected.ItemId, rejected.Topic);
+                }
+                else if (exceptional < PickValidator.MaxExceptional && Add(rejected.ItemId, null))
+                {
+                    exceptional++;
+                }
             }
         }
 
         return [.. picks.Values.OrderBy(p => p.Position)];
 
-        void Add(string promptId, string? topic)
+        bool Add(string promptId, string? topic)
         {
             // The validator only returns ids of the input.
             var position = int.Parse(input.Find(promptId)!.Key, System.Globalization.CultureInfo.InvariantCulture);
-            picks.TryAdd(position, new TrialPick(position, topic));
+            return picks.TryAdd(position, new TrialPick(position, topic));
         }
     }
 

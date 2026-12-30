@@ -112,6 +112,33 @@ public sealed class TrialRankingTests(DatabaseFixture databases) : DigestTestBas
         Assert.True(outcome.CostUsd > 0);
     }
 
+    // Whether each exceptional pick, in turn, gives the reason it needs.
+    [Theory]
+    [InlineData(new[] { false, true, true }, new[] { 2, 3 })]
+    [InlineData(new[] { true, true, true }, new[] { 1, 2 })]
+    [InlineData(new[] { false, true }, new[] { 1, 2 })]
+    [InlineData(new[] { false, false, false }, new[] { 1, 2 })]
+    public async Task No_more_exceptional_picks_count_than_a_digest_can_have(bool[] reasons, int[] counted)
+    {
+        await DigestWorld.CreateAsync(Db);
+        var answer = DigestAnswers.Json([.. reasons.Select((reason, i) =>
+        {
+            var pick = DigestAnswers.Pick($"{i + 1}");
+            pick["rule"] = "exceptional";
+            if (reason)
+            {
+                pick["exceptional_reason"] = "A result that changes how the whole field measures.";
+            }
+
+            return pick;
+        })]);
+        using var harness = DigestHarness.Create(Db, [DigestHarness.Answer(answer)]);
+
+        var outcome = await RunAsync(harness, _request);
+
+        Assert.Equal(counted.Select(position => new TrialPick(position, null)), outcome.Picks!);
+    }
+
     [Theory]
     [InlineData("complete-max-tokens", AiErrorKinds.AnswerTruncated)]
     [InlineData("complete-refusal", AiErrorKinds.AiRefused)]
