@@ -30,7 +30,8 @@ public sealed record AcceptedPick(
     IReadOnlyList<string> AlsoCovered);
 
 /// <summary>A pick the model must fix. <paramref name="Index"/> is its 0-based position in the raw "picks" array.</summary>
-public sealed record Rejection(int Index, string ItemId, string Kind, string Message);
+/// <param name="Topic">The interests topic the pick named, when its rule was accepted and something else was not.</param>
+public sealed record Rejection(int Index, string ItemId, string Kind, string Message, string? Topic = null);
 
 /// <summary>A pick that was skipped. It carries no model text, so it is safe to log.</summary>
 public sealed record ValidationWarning(int Index, string Kind);

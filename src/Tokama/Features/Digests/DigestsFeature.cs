@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Tokama.Features.Digests.Run;
 using Tokama.Features.Digests.RunNow;
+using Tokama.Features.Digests.Trial;
 using Tokama.Shared.Ai;
 using Tokama.Shared.Hosting;
 
@@ -23,6 +24,7 @@ public sealed class DigestsFeature : IFeature
         context.Services.AddSingleton<DigestRunner>();
         context.Services.AddScoped<DigestRun>();
         context.Services.AddScoped<DigestStore>();
+        context.Services.AddScoped<ITrialRanking, TrialRanking>();
         context.AddWorker<DigestWorker>();
     }
 
