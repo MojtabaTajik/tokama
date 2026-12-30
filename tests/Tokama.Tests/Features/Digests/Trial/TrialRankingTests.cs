@@ -1,4 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Tokama.Features.Digests.Trial;
 using Tokama.Shared.Ai;
 using Tokama.Shared.Data.Entities;
 using Tokama.Tests.Infrastructure;
@@ -175,6 +178,45 @@ public sealed class TrialRankingTests(DatabaseFixture databases) : DigestTestBas
     }
 
     [Fact]
+    public async Task A_crash_after_the_answer_keeps_what_it_cost()
+    {
+        await DigestWorld.CreateAsync(Db);
+        using var harness = DigestHarness.Create(Db, []);
+        await using var scope = harness.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var options = services.GetRequiredService<IOptionsMonitor<AiProviderOptions>>();
+        var registry = new AiRegistry(
+            new ServiceCollection().AddSingleton<NoTextProvider>().BuildServiceProvider(),
+            [new AiProviderRegistration("anthropic", typeof(NoTextProvider))], options);
+        var ranking = new TrialRanking(
+            services.GetRequiredService<IApiKeySource>(), registry, options, harness.Clock,
+            NullLogger<TrialRanking>.Instance);
+
+        var outcome = await ranking.RunAsync(_request, Ct);
+
+        Assert.Equal(("internal_error", NoTextProvider.Usage), (outcome.ErrorKind, outcome.Usage));
+        Assert.True(outcome.CostUsd > 0);
+        Assert.Null(outcome.Picks);
+    }
+
+    /// <summary>Answers with usage and without a text, which the code that reads the answer does not expect.</summary>
+    private sealed class NoTextProvider : IAiProvider
+    {
+        public static readonly AiUsage Usage = new(1000, 100, 0, 0);
+
+        public string Id => "anthropic";
+
+        public IReadOnlyList<AiModel> Models { get; } =
+            [new(DigestWorld.Model, "Test", true, 1_000_000, 100_000, new AiPrice(2, 10, 1, 2))];
+
+        public Task<KeyCheck> CheckKeyAsync(string apiKey, string modelId, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<AiResult> CompleteAsync(AiRequest request, string apiKey, CancellationToken ct) =>
+            Task.FromResult(new AiResult(null!, "end_turn", Usage));
+    }
+
+    [Fact]
     public async Task Another_model_than_the_keys_one_is_never_called()
     {
         await DigestWorld.CreateAsync(Db);
@@ -201,6 +243,7 @@ public sealed class TrialRankingTests(DatabaseFixture databases) : DigestTestBas
         var second = ranking.Estimate(request, promptCached: true)!.Value;
 
         Assert.InRange(second, 0.02m, first);
+        Assert.True(second < first);
         Assert.InRange(first + second, 0.08m, 0.16m);
         Assert.Null(ranking.Estimate(request with { Model = "another-model" }, promptCached: false));
     }

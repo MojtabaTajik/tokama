@@ -83,23 +83,30 @@ internal sealed class TrialRanking(
         var calls = new ProviderCall(
             provider, apiKeys, providerOptions.Get(provider.Id).Timeout, time, time.GetUtcNow() + Budget,
             logger, digestId: 0, _ => Task.CompletedTask, budget.Token);
-        RankingOutcome outcome;
         try
         {
-            outcome = await DigestRanking.RunAsync(
+            var outcome = await DigestRanking.RunAsync(
                 input, InterestsParser.Parse(request.Interests), model.Id, repairRounds: 0, calls.Attempt(key), ct);
+            // A cut-off or unreadable answer is paid for too.
+            return Answered(outcome.Final is { } final ? Picks(final, articles, input) : null, outcome.Error);
         }
         catch (AiException e)
         {
             return Failed(AiErrorKinds.From(e));
         }
+#pragma warning disable CA1031 // Whatever failed, the cost of an answer that came must not be lost.
+        catch (Exception e) when (e is not OperationCanceledException && calls.Usages.Count > 0)
+#pragma warning restore CA1031
+        {
+            logger.TrialCrashed(e.GetType().Name, e.StackTrace);
+            return Answered(null, DigestErrorKinds.InternalError);
+        }
 
-        // A cut-off or unreadable answer is paid for too.
-        var usage = calls.Usages.Count > 0 ? calls.Usages[^1] : null;
-        var cost = usage is null ? 0 : AiCost.Calculate(model, usage);
-        return outcome.Final is { } final
-            ? new TrialOutcome(Picks(final, articles, input), null, usage, cost)
-            : new TrialOutcome(null, outcome.Error, usage, cost);
+        TrialOutcome Answered(List<TrialPick>? picks, string? errorKind)
+        {
+            var usage = calls.Usages.Count > 0 ? calls.Usages[^1] : null;
+            return new TrialOutcome(picks, errorKind, usage, usage is null ? 0 : AiCost.Calculate(model, usage));
+        }
     }
 
     /// <summary>

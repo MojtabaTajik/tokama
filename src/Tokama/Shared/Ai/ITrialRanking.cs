@@ -16,8 +16,8 @@ public sealed record TrialRequest(
 public sealed record TrialPick(int Position, string? Topic);
 
 /// <summary>
-/// <paramref name="Picks"/> is null exactly when <paramref name="ErrorKind"/>, an <see cref="AiErrorKinds"/> value, is
-/// set. <paramref name="Usage"/> is null when no answer came.
+/// <paramref name="Picks"/> is null exactly when <paramref name="ErrorKind"/> is set: an <see cref="AiErrorKinds"/>
+/// value, or <c>internal_error</c>. <paramref name="Usage"/> is null when no answer came.
 /// </summary>
 public sealed record TrialOutcome(
     IReadOnlyList<TrialPick>? Picks, string? ErrorKind, AiUsage? Usage, decimal CostUsd);
