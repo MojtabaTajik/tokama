@@ -43,17 +43,24 @@ internal static class QuizStore
 
     private static readonly TimeSpan _reach = TimeSpan.FromDays(30);
 
-    public static async Task<QuizState> StateAsync(TokamaDbContext db, DateTimeOffset now, CancellationToken ct)
+    /// <summary>The stored quiz with its articles, and whether it is too old to use. Nothing new is chosen.</summary>
+    public static async Task<(Quiz? Quiz, IReadOnlyList<QuizArticle> Articles, bool Stale)> ReadAsync(
+        TokamaDbContext db, DateTimeOffset now, CancellationToken ct)
     {
         var quiz = await db.Quizzes.AsNoTracking().OrderByDescending(q => q.Id).FirstOrDefaultAsync(ct);
         IReadOnlyList<QuizArticle> articles = quiz is null
             ? []
             : await db.QuizArticles.AsNoTracking().Where(a => a.QuizId == quiz.Id).OrderBy(a => a.Position).ToListAsync(ct);
+        return (quiz, articles, quiz is not null && now - quiz.CreatedAt > _reach);
+    }
+
+    public static async Task<QuizState> StateAsync(TokamaDbContext db, DateTimeOffset now, CancellationToken ct)
+    {
+        var (quiz, articles, stale) = await ReadAsync(db, now, ct);
         var savedAt = await db.Interests
             .OrderByDescending(i => i.SavedAt).ThenByDescending(i => i.Id)
             .Select(i => (DateTimeOffset?)i.SavedAt)
             .FirstOrDefaultAsync(ct);
-        var stale = quiz is not null && now - quiz.CreatedAt > _reach;
         var state = new QuizState(quiz, articles, null, false, stale, savedAt);
         if (quiz is not null && state.Open > 0 && !stale)
         {

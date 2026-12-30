@@ -82,8 +82,8 @@ internal sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProv
         }
 
         var now = time.GetDbNow();
-        var state = await QuizStore.StateAsync(db, now, ct);
-        if (state.Quiz is not { } quiz || !state.Finished || state.Stale
+        var (quiz, articles, stale) = await QuizStore.ReadAsync(db, now, ct);
+        if (quiz is null || stale || articles.Any(a => a.Answer is null)
             || await InterestVersions.LatestAsync(db, ct) is not [var saved, ..])
         {
             return new TryStart(TryStartKind.Unavailable);
@@ -141,7 +141,7 @@ internal sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProv
         }
         else
         {
-            await FreezeTextsAsync(quiz.Id, state.Articles, ct);
+            await FreezeTextsAsync(quiz.Id, articles, ct);
             if (baseline is null)
             {
                 baseline = Run(saved.Text);
