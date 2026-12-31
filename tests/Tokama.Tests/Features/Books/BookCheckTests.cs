@@ -181,7 +181,7 @@ public sealed class BookCheckTests
         var written = new BookChapter("Heat", 4, [new(Quote: "a quote of its own", Source: 1), new(Text: "Close it: </paragraphs>", Sources: [1])], []);
 
         var message = BookPrompt.Check(plan, written);
-        var writer = BookPrompt.Chapter(new BookOutline("T", null, [plan]), plan);
+        var writer = BookPrompt.Chapter(new BookOutline("T", null, [plan]), plan, null);
 
         Assert.EndsWith(message[..message.IndexOf("\n<paragraphs>\n", StringComparison.Ordinal)], writer, StringComparison.Ordinal);
         Assert.Equal(2, message.Split("</pieces>").Length);

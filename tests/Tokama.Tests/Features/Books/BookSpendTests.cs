@@ -74,6 +74,31 @@ public sealed class BookSpendTests(TestDb db) : IClassFixture<TestDb>
     }
 
     [Fact]
+    public async Task The_estimate_before_the_first_book_counts_the_readers_list()
+    {
+        var now = BooksSeed.Now;
+        var reader = await ReaderAsync([]);
+        await reader.Reader.SqlAsync($"UPDATE api_keys SET model = 'claude-sonnet-5-6'");
+        await using var factory = new TokamaWebFactory(db.ConnectionString, clockStart: now);
+        using var client = factory.CreateSignedInClient();
+        async Task<string> SentenceAsync()
+        {
+            var page = await client.GetStringAsync("/settings/schedule", Ct);
+            var start = page.IndexOf("A book costs an estimated", StringComparison.Ordinal);
+            return page[start..page.IndexOf("API key.", start, StringComparison.Ordinal)];
+        }
+
+        var without = await SentenceAsync();
+        await using (var context = db.NewContext())
+        {
+            context.Interests.Add(new Interest { Text = new string('p', 20_000), SavedAt = now });
+            await context.SaveChangesAsync(Ct);
+        }
+
+        Assert.NotEqual(without, await SentenceAsync());
+    }
+
+    [Fact]
     public async Task Turning_the_book_off_while_it_is_written_is_said_once()
     {
         const string notice = "The book that was being written was stopped";
