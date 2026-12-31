@@ -185,7 +185,7 @@ public sealed class PickQuizPageTests(TestDb db) : IClassFixture<TestDb>
 
         factory.Clock.Advance(TimeSpan.FromDays(31));
         var (_, deadEnd) = await GetAsync(client, "/interests");
-        Assert.Contains("That check is old, and your digests have moved on.", Text(deadEnd), StringComparison.Ordinal);
+        Assert.Contains("Its articles are too old to try changes on, and your digests have moved on.", Text(deadEnd), StringComparison.Ordinal);
         Assert.Contains("at least 5 recent picks you haven’t rated, and there are none.", Text(deadEnd), StringComparison.Ordinal);
         Assert.DoesNotContain("Check my picks again", Text(deadEnd), StringComparison.Ordinal);
 

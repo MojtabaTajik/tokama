@@ -1,16 +1,16 @@
-@using Tokama.Shared.Data.Entities
-@model QuizArticle
+@using Tokama.Features.Interests.PickQuiz
+@model TryRow
 @* The title and the source of an article, as the result and the box list it. *@
-@if (WebLink.Href(Model.Url) is { } href)
+@if (WebLink.Href(Model.Article.Url) is { } href)
 {
-  <a class="row__title" href="@href" target="_blank" rel="noopener noreferrer" dir="auto">@Model.Title</a>
+  <a class="row__title" href="@href" target="_blank" rel="noopener noreferrer" dir="auto">@Model.Article.Title</a>
 }
 else
 {
-  <span class="row__title" dir="auto">@Model.Title</span>
+  <span class="row__title" dir="auto">@Model.Article.Title</span>
 }
 <p class="row__meta">
-  <span class="interests-check__source"><tk-favicon name="@Model.Source" /><bdi>@Model.Source</bdi></span>
+  <span class="interests-check__source"><tk-favicon name="@Model.Article.Source" /><bdi>@Model.Article.Source</bdi></span>
   @if (Model is { Picked: true, Topic: { } topic })
   {
     <span>Picked under <bdi>@topic</bdi></span>

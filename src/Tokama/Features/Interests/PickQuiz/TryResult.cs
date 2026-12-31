@@ -4,7 +4,11 @@ namespace Tokama.Features.Interests.PickQuiz;
 
 /// <summary>A quiz article as one list treats it.</summary>
 /// <param name="Topic">The topic that list picked it under; null when it was left out or matched no topic.</param>
-internal sealed record TryRow(QuizArticle Article, bool Picked, string? Topic);
+internal sealed record TryRow(QuizArticle Article, bool Picked, string? Topic)
+{
+    /// <summary>As the quiz's digests treated it.</summary>
+    public static TryRow Of(QuizArticle article) => new(article, article.Picked, article.Topic);
+}
 
 /// <summary>How one run's picks compare with the reader's answers.</summary>
 internal sealed record TryList(int Agreed, IReadOnlyList<TryRow> Missed, IReadOnlyList<TryRow> Unwanted)
@@ -17,6 +21,10 @@ internal sealed record TryList(int Agreed, IReadOnlyList<TryRow> Missed, IReadOn
             [.. rows.Where(r => !r.Picked && r.Article.Answer == true)],
             [.. rows.Where(r => r.Picked && r.Article.Answer == false)]);
     }
+
+    /// <summary>The same view of the quiz's own picks.</summary>
+    public static TryList OfQuiz(IReadOnlyList<QuizArticle> articles) =>
+        Of(articles, [.. articles.Where(a => a.Picked).Select(a => new TryPick(a.Position, a.Topic))]);
 
     public static bool Agrees(TryRow row) => row.Article.Answer == row.Picked;
 

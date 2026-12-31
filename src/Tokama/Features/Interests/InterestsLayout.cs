@@ -24,6 +24,10 @@ internal static partial class InterestsLayout
     /// <summary>LF line ends, and exactly one at the end.</summary>
     public static string Normalize(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n') + "\n";
 
+    /// <summary>Whether two texts are one list: the form writes a typed list in its own layout.</summary>
+    public static bool SameList(string a, string b) =>
+        Normalize(a) == Normalize(b) || (TryRead(a, out var first) && TryRead(b, out var second) && Write(first) == Write(second));
+
     /// <summary>Never fails: it also writes a form that is not finished, so that nothing typed is lost as text.</summary>
     public static string Write(InterestsDocument document)
     {

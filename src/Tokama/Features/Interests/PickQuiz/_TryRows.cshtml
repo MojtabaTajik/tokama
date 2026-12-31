@@ -1,0 +1,16 @@
+@using Tokama.Features.Interests.PickQuiz
+@model IReadOnlyList<TryChip>
+<ul class="interests-check__rows">
+  @foreach (var row in Model)
+  {
+    <li class="row row--stack interests-check__row">
+      <div class="row__main"><partial name="/Features/Interests/PickQuiz/_Article.cshtml" model="row.Row" /></div>
+      <div class="row__end"><span class="chip @row.Tone">
+        @if (row.Tone is not null)
+        {
+          <tk-icon name="@(row.Tone == "chip--ok" ? "check" : "alert-triangle")" class="icon--sm" />
+        }
+        @row.Word</span></div>
+    </li>
+  }
+</ul>

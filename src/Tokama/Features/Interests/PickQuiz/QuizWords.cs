@@ -21,6 +21,9 @@ internal sealed class QuizWords(DateTimeOffset now, string? timeZone, DateTimeOf
         ? $"Your next digest comes {TimeText.When(due, now, timeZone)}."
         : "";
 
+    /// <summary><c>tomorrow at 16:40</c></summary>
+    public string When(DateTimeOffset t) => TimeText.When(t, now, timeZone);
+
     /// <summary><c>28 Dec</c></summary>
     public string Published(DateTimeOffset t) => Local(t).ToString("d MMM", CultureInfo.InvariantCulture);
 

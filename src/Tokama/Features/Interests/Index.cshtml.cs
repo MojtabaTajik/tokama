@@ -1,7 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Tokama.Features.Interests.Components.TuneTopic;
+using Tokama.Features.Interests.PickQuiz;
+using Tokama.Shared.Ai;
 using Tokama.Shared.Data;
+using Tokama.Shared.Data.Entities;
 using Tokama.Shared.Interests;
 using Tokama.Shared.Web;
 
@@ -20,8 +24,9 @@ public sealed record OfferedTopics(string Key, string Label);
 /// </summary>
 // The longest list a save takes is under 200 KB as a form post, also in a script that is three bytes per character.
 [RequestSizeLimit(512 * 1024)]
-public sealed class IndexModel(TokamaDbContext db, TimeProvider clock, IEnumerable<IStarterTopics> starters)
-    : PageModel
+public sealed class IndexModel(
+    TokamaDbContext db, TimeProvider clock, IEnumerable<IStarterTopics> starters, TryStore tries,
+    IEnumerable<ITrialRanking> rankings) : PageModel
 {
     private const string _savedFlag = "Interests.Saved";
     private const string _stillStarter =
@@ -30,6 +35,15 @@ public sealed class IndexModel(TokamaDbContext db, TimeProvider clock, IEnumerab
     // A press that confirms a question and comes sooner than this is the second click of the double click that brought
     // the question: nobody reads it that fast.
     private static readonly TimeSpan _confirmAfter = TimeSpan.FromSeconds(1.5);
+
+    private SavedList? _list;
+    private TryStart? _refused;
+
+    /// <summary>The box above the form; null when the page is not drawn.</summary>
+    internal TryBox? Box { get; private set; }
+
+    /// <summary>The press was "Try it", so a refused list is not tried rather than not saved.</summary>
+    public bool Tried { get; private set; }
 
     [BindProperty]
     public InterestsPost Post { get; set; } = new();
@@ -104,15 +118,52 @@ public sealed class IndexModel(TokamaDbContext db, TimeProvider clock, IEnumerab
 
     private bool FromForm => Post.View == "form";
 
-    public async Task OnGetAsync(CancellationToken ct)
+    /// <summary>Every handler that draws the page gets the same box, from what it drew.</summary>
+    public override async Task OnPageHandlerExecutionAsync(
+        PageHandlerExecutingContext context, PageHandlerExecutionDelegate next)
     {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(next);
+
+        var done = await next();
+        if (done.Result is not PageResult || _list is not { } list)
+        {
+            return;
+        }
+
+        var form = Document is null ? InterestsInput.CheckStorable(Text).Text : list.TextOf(Document);
+        var hasResult = Refused || NotWritable || Conflict || AskRestore || Restored || Added is not null
+            || Removed is not null || SavedMessage is not null || Focus is not null;
+        Box = await TryBox.LoadAsync(
+            db, tries, rankings.SingleOrDefault(), clock.GetUtcNow(),
+            new TryPage(form, list.Versions.Count > 0 ? list.Versions[0].Text : null, _refused, hasResult),
+            context.HttpContext.RequestAborted);
+    }
+
+    public async Task<IActionResult> OnGetAsync(CancellationToken ct)
+    {
+        if (await TryStore.UnderWayAsync(db, ct))
+        {
+            return LocalRedirect("/interests/try");
+        }
+
         var list = await LoadAsync(ct);
-        Draw(list, list.Stored, list.CurrentId);
+        // An open try brings its list back into the form, not saved.
+        if (await OpenTryAsync(list, ct) is { } open)
+        {
+            Draw(list, open.Text, open.BaseId);
+        }
+        else
+        {
+            Draw(list, list.Stored, list.CurrentId);
+        }
 
         if (TempData[_savedFlag] is true && list.Versions.Count > 0)
         {
             SavedMessage = SavedSummary.Text(InterestsParser.Parse(list.Versions[0].Text), Document is not null);
         }
+
+        return Page();
     }
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
@@ -132,21 +183,49 @@ public sealed class IndexModel(TokamaDbContext db, TimeProvider clock, IEnumerab
         {
             // Saving once more replaces the other version on purpose, and it stays behind "Restore previous".
             var newer = await LoadAsync(ct);
-            if (FromForm)
-            {
-                ShowForm(newer, Post.Document(), theirs);
-            }
-            else
-            {
-                ShowText(newer, text, theirs);
-            }
-
+            ShowPosted(newer, text, theirs);
             Conflict = true;
             CanRestore = false;
             return Page();
         }
 
+        await tries.CloseAsync(long.MaxValue, ct);
         TempData[_savedFlag] = true;
+        return LocalRedirect("/interests");
+    }
+
+    /// <summary>"Try it": what the form holds, checked as a save checks it, is run and not saved.</summary>
+    public async Task<IActionResult> OnPostTryAsync(CancellationToken ct)
+    {
+        Tried = true;
+        var list = await LoadAsync(ct);
+        if (Checked(list) is not { } text)
+        {
+            return Page();
+        }
+
+        var start = rankings.Any()
+            ? await tries.StartAsync(Post.Base, text, ct)
+            : new TryStart(TryStartKind.Unavailable);
+        if (start.Kind is TryStartKind.Started or TryStartKind.UnderWay)
+        {
+            return LocalRedirect("/interests/try");
+        }
+
+        if (start.Kind == TryStartKind.Shown)
+        {
+            return LocalRedirect("/interests");
+        }
+
+        ShowPosted(list, text, Post.Base);
+        _refused = start;
+        return Page();
+    }
+
+    /// <summary>"Discard changes": the try is over and the form shows the saved list again.</summary>
+    public async Task<IActionResult> OnPostDiscardAsync(long id, CancellationToken ct)
+    {
+        await tries.CloseAsync(id, ct);
         return LocalRedirect("/interests");
     }
 
@@ -434,6 +513,36 @@ public sealed class IndexModel(TokamaDbContext db, TimeProvider clock, IEnumerab
         return new SavedList(await InterestVersions.LatestAsync(db, ct), tags);
     }
 
+    /// <summary>The finished try that the page still shows; none once the quiz is too old.</summary>
+    private async Task<InterestTry?> OpenTryAsync(SavedList list, CancellationToken ct)
+    {
+        if (!rankings.Any() || list.Versions.Count == 0)
+        {
+            return null;
+        }
+
+        var (quiz, _, stale) = await QuizStore.ReadAsync(db, clock.GetUtcNow(), ct);
+        if (quiz is null || stale)
+        {
+            return null;
+        }
+
+        return (await tries.RunsAsync(quiz.Id, list.Versions[0].Text, null, null, ct)).Open;
+    }
+
+    /// <summary>The view that was posted, as it was.</summary>
+    private void ShowPosted(SavedList list, string text, long baseId)
+    {
+        if (FromForm)
+        {
+            ShowForm(list, Post.Document(), baseId);
+        }
+        else
+        {
+            ShowText(list, text, baseId);
+        }
+    }
+
     /// <summary>The form when the text allows it, else the text.</summary>
     private void Draw(SavedList list, string text, long baseId)
     {
@@ -473,6 +582,7 @@ public sealed class IndexModel(TokamaDbContext db, TimeProvider clock, IEnumerab
 
     private void Show(SavedList list, long baseId)
     {
+        _list = list;
         Base = baseId;
         NeverSaved = list.Versions.Count == 0;
         FromTags = NeverSaved && list.Tags.Count > 0;

@@ -13,6 +13,24 @@
 .interests-check__row { padding: var(--space-3) 0; }
 .interests-check__source { display: inline-flex; align-items: center; gap: var(--space-favicon); min-width: 0; overflow-wrap: anywhere; }
 
+.interests-check__note { max-width: var(--measure); font-size: var(--font-size-small); color: var(--color-text-muted); }
+.interests-check__group { display: flex; flex-direction: column; }
+.interests-check__group-title { font-weight: var(--font-weight-strong); color: var(--color-text); }
+.interests-check__none { padding: var(--space-3) 0; color: var(--color-text-muted); }
+.interests-check__fold-summary { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--size-control-sm); font-size: var(--font-size-small); color: var(--color-link); cursor: pointer; list-style: none; }
+.interests-check__fold-summary::-webkit-details-marker { display: none; }
+.interests-check__fold[open] .interests-check__fold-icon { transform: rotate(180deg); }
+.interests-check__facts { display: flex; flex-direction: column; gap: var(--space-2); max-width: var(--measure); padding: var(--space-2) 0 var(--space-2) var(--space-5); list-style: disc; font-size: var(--font-size-small); color: var(--color-text-secondary); }
+.interests-check__inline { display: inline; }
+.interests-check__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); padding-top: var(--space-4); border-top: var(--border-width) solid var(--color-border); color: var(--color-text-secondary); }
+.interests-check__price { font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
+.interests-check__wait { max-width: var(--width-form); }
+.interests-check__busy { flex: none; width: var(--size-icon); height: var(--size-icon); border: var(--border-width-strong) solid var(--color-link); border-right-color: transparent; border-radius: var(--radius-round); animation: interests-check-busy 0.8s linear infinite; }
+@keyframes interests-check-busy { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .interests-check__busy { animation: none; }
+}
+
 .interests-check__quiz, .interests-check__result { display: flex; flex-direction: column; gap: var(--space-6); max-width: 46rem; }
 .interests-check__result { gap: var(--space-7); }
 .interests-check__item { align-items: flex-start; gap: var(--space-5); padding: var(--space-5) 0; scroll-margin-top: var(--space-5); }

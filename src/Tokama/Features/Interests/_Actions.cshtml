@@ -1,3 +1,4 @@
+@using Tokama.Shared.Text
 @model IndexModel
 @* Shown by interests.js when it sends nothing. *@
 <div class="interests__held" tabindex="-1" data-held="signed-out" hidden>
@@ -8,6 +9,16 @@
 </div>
 <div class="interests__actions">
   <button class="button button--primary" type="submit">Save</button>
+  @if (Model.Box is { Trying: true } box)
+  {
+    <button class="button" type="submit" formaction="/interests?handler=Try">
+      Try it
+      @if (box.Price is not null)
+      {
+        <span class="interests-check__price">· @Dollars.AboutCents(box.Price.Value)</span>
+      }
+    </button>
+  }
   @if (Model.CanRestore)
   {
     <button class="button button--quiet" type="submit" formaction="/interests?handler=Restore"><tk-icon name="undo" />Restore previous</button>

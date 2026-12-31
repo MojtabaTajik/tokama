@@ -35,7 +35,7 @@ internal sealed record QuizState(
     }
 }
 
-/// <summary>The queries and writes of the quiz. Only its own two tables are written.</summary>
+/// <summary>The queries and writes of the quiz. It writes its own two tables, and cleans up the tries.</summary>
 internal static class QuizStore
 {
     private const int _titleChars = 300;
@@ -70,7 +70,9 @@ internal static class QuizStore
         var next = await ChooseAsync(db, now, articles, ct);
         var moved = quiz is null || stale
             || next.Picks.Count(p => savedAt is null || p.DigestStartedAt > savedAt) >= QuizChoice.MinPicks;
-        return state with { Next = next, CanStart = next.Possible && moved };
+        // A try that runs reads this quiz, and it may be paid for.
+        var trying = await TryStore.UnderWayAsync(db, ct);
+        return state with { Next = next, CanStart = next.Possible && moved && !trying };
     }
 
     /// <summary>
@@ -125,7 +127,23 @@ internal static class QuizStore
             };
         }));
         await db.SaveChangesAsync(ct);
+        await CleanUpTriesAsync(db, now, ct);
         await transaction.CommitAsync(ct);
+    }
+
+    /// <summary>
+    /// Closes the tries of the quizzes before and forgets their text. What a run cost stays for this month and last,
+    /// which the API key page shows; that also keeps the last 24 hours, which the limit counts. Only for
+    /// <see cref="StartAsync"/>, which has checked that no run waits or is being made.
+    /// </summary>
+    private static async Task CleanUpTriesAsync(TokamaDbContext db, DateTimeOffset now, CancellationToken ct)
+    {
+        var month = new DateTimeOffset(now.UtcDateTime.Year, now.UtcDateTime.Month, 1, 0, 0, 0, TimeSpan.Zero);
+        var lastMonth = month.AddMonths(-1);
+        await db.InterestTries.Where(t => t.CreatedAt < lastMonth).ExecuteDeleteAsync(ct);
+        DateTimeOffset? closed = now;
+        await db.InterestTries.ExecuteUpdateAsync(
+            s => s.SetProperty(t => t.Text, "").SetProperty(t => t.ClosedAt, t => t.ClosedAt ?? closed), ct);
     }
 
     /// <summary>

@@ -35,10 +35,16 @@ internal enum TryStartKind
 
 internal sealed record TryStart(TryStartKind Kind, string? ErrorKind = null, DateTimeOffset? FreeAt = null);
 
+/// <summary>The stored runs that the page draws from.</summary>
+/// <param name="Open">The open try, finished or not; <paramref name="Baseline"/> is its run of the saved list.</param>
+/// <param name="Saved">The newest finished run of the list that is saved now.</param>
+/// <param name="Number">Which of the quiz's paid tries the open one is, or how many came before it.</param>
+internal sealed record TryRuns(InterestTry? Open, InterestTry? Baseline, InterestTry? Saved, int Number);
+
 /// <summary>
 /// The writes of tries, and the limit. The open try is the newest one with a baseline whose <c>ClosedAt</c> is empty.
 /// </summary>
-internal sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProvider time)
+public sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProvider time)
 {
     public const int TriesPerDay = 10;
 
@@ -60,12 +66,45 @@ internal sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProv
                 a.Position, a.Title, a.Source, a.PublishedAt, a.Excerpt, a.Author)),
         ]);
 
+    /// <summary>Whether a run waits or is being made.</summary>
+    public static Task<bool> UnderWayAsync(TokamaDbContext db, CancellationToken ct) =>
+        db.InterestTries.AnyAsync(t => t.Status == TryStatus.Waiting || t.Status == TryStatus.Queued, ct);
+
+    /// <summary>Reads only.</summary>
+    internal async Task<TryRuns> RunsAsync(long quiz, string saved, string? provider, string? model, CancellationToken ct)
+    {
+        var runs = db.InterestTries.AsNoTracking().Where(t => t.QuizId == quiz);
+        var open = await runs.Where(t => t.BaselineId != null && t.ClosedAt == null)
+            .OrderByDescending(t => t.Id)
+            .FirstOrDefaultAsync(ct);
+        var baseline = open is null ? null : await runs.SingleOrDefaultAsync(t => t.Id == open.BaselineId, ct);
+        var ofSaved = await runs
+            .Where(t => t.Text == saved && t.Status == TryStatus.Ok && t.Provider == provider && t.Model == model)
+            .OrderByDescending(t => t.Id)
+            .FirstOrDefaultAsync(ct);
+        var upTo = open?.Id ?? long.MaxValue;
+        // A stored result shown again made no call, so it is no new try.
+        var number = await runs.CountAsync(
+            t => t.BaselineId != null && t.Status == TryStatus.Ok && t.CalledAt != null && t.Id <= upTo, ct);
+        return new TryRuns(open, baseline, ofSaved, number);
+    }
+
+    /// <summary>The reader is done with every finished try up to <paramref name="upTo"/>. Nothing is deleted.</summary>
+    public async Task CloseAsync(long upTo, CancellationToken ct)
+    {
+        DateTimeOffset? now = time.GetDbNow();
+        await db.InterestTries
+            .Where(t => t.BaselineId != null && t.ClosedAt == null && t.Id <= upTo
+                && (t.Status == TryStatus.Ok || t.Status == TryStatus.Failed))
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.ClosedAt, now), ct);
+    }
+
     /// <summary>
     /// Queues a try of <paramref name="text"/>, a list that passed the checks of a save, made from the version
     /// <paramref name="baseId"/>. Everything is read and written in one transaction, so that two presses can't both
     /// start.
     /// </summary>
-    public async Task<TryStart> StartAsync(long baseId, string text, CancellationToken ct)
+    internal async Task<TryStart> StartAsync(long baseId, string text, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var underWay = await db.InterestTries

@@ -43,7 +43,7 @@
         <ul class="rows">
           @foreach (var article in missed)
           {
-            <li class="row"><div class="row__main"><partial name="/Features/Interests/PickQuiz/_Article.cshtml" model="article" /></div></li>
+            <li class="row"><div class="row__main"><partial name="/Features/Interests/PickQuiz/_Article.cshtml" model="TryRow.Of(article)" /></div></li>
           }
         </ul>
       }
@@ -55,7 +55,7 @@
         <ul class="rows">
           @foreach (var article in unwanted)
           {
-            <li class="row"><div class="row__main"><partial name="/Features/Interests/PickQuiz/_Article.cshtml" model="article" /></div></li>
+            <li class="row"><div class="row__main"><partial name="/Features/Interests/PickQuiz/_Article.cshtml" model="TryRow.Of(article)" /></div></li>
           }
         </ul>
       }
