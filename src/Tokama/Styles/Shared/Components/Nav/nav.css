@@ -7,9 +7,9 @@
 }
 .nav__link:hover { background: var(--color-hover); color: var(--color-text); }
 .nav__link[aria-current="page"] { background: var(--color-selected); color: var(--color-text); }
-/* In the bar on top. A newer version is out: a green tag that pulses once. */
-.nav__update { min-height: 28px; font-weight: var(--font-weight-medium); text-decoration: none; animation: nav-update-pulse 1.4s ease-out 0.6s 1; }
-.nav__update:hover { text-decoration: underline; }
+/* In the bar on top. A newer version is out: a solid green button that pulses once. */
+.nav__update.chip { min-height: 28px; background: var(--color-ok); color: var(--color-bg); font-weight: var(--font-weight-medium); text-decoration: none; animation: nav-update-pulse 1.4s ease-out 0.6s 1; }
+.nav__update.chip:hover { text-decoration: underline; }
 @keyframes nav-update-pulse { from { box-shadow: 0 0 0 0 var(--color-ok); } to { box-shadow: 0 0 0 10px transparent; } }
 /* Up to date: the running version, small and quiet. */
 .nav__version {

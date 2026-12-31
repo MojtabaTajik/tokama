@@ -29,6 +29,15 @@ public sealed class UpdateChipLayoutTests(TestDb db, BrowserFixture browser)
         Assert.Equal(1, await button.CountAsync());
         Assert.Equal($"Update to {_version}", await button.InnerTextAsync());
         await AssertOneLineAsync(page);
+        // Solid green, not the pale wash of a tag.
+        Assert.True(await button.EvaluateAsync<bool>(
+            """
+            b => {
+              const probe = document.body.appendChild(document.createElement('span'));
+              probe.style.color = 'var(--color-ok)';
+              return getComputedStyle(b).backgroundColor === getComputedStyle(probe).color;
+            }
+            """));
     }
 
     [Theory]
