@@ -20,6 +20,17 @@
   };
   form.addEventListener('input', watch);
 
+  // The result of a try that the form was drawn with is out of date as soon as the form holds something else.
+  const tried = document.querySelector('[data-try="current"]');
+  const date = () => {
+    const stale = state() !== first;
+    tried.querySelectorAll('[data-try-current]').forEach((part) => { part.hidden = stale; });
+    tried.querySelectorAll('[data-try-stale]').forEach((part) => { part.hidden = !stale; });
+  };
+  if (tried) form.addEventListener('input', date);
+  // "Discard changes" asks for exactly what leaving would lose.
+  document.querySelector('[data-discard]')?.addEventListener('submit', () => { sending = true; });
+
   // A signed-out reader would lose what is typed: the server is asked first, and nothing is sent without a yes.
   const held = form.querySelectorAll('[data-held]');
   let asking = false;
@@ -75,6 +86,8 @@
     }
     // Back can also load the page again: the browser then puts the typed text back without an input event.
     watch();
+    if (tried) date();
   });
   watch();
+  if (tried) date();
 })();

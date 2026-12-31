@@ -19,16 +19,19 @@
       }
     </button>
   }
-  @if (Model.CanRestore)
-  {
-    <button class="button button--quiet" type="submit" formaction="/interests?handler=Restore"><tk-icon name="undo" />Restore previous</button>
-  }
-  @if (Model.Document is null)
-  {
-    <button class="button button--quiet u-end" type="submit" formaction="/interests?handler=AsForm">Use the form</button>
-  }
-  else
-  {
-    <button class="button button--quiet u-end" type="submit" formaction="/interests?handler=AsText">Edit as text</button>
-  }
+  @* Together, so that a phone puts both on their own row. *@
+  <div class="interests__more">
+    @if (Model.CanRestore)
+    {
+      <button class="button button--quiet" type="submit" formaction="/interests?handler=Restore"><tk-icon name="undo" />Restore previous</button>
+    }
+    @if (Model.Document is null)
+    {
+      <button class="button button--quiet u-end" type="submit" formaction="/interests?handler=AsForm">Use the form</button>
+    }
+    else
+    {
+      <button class="button button--quiet u-end" type="submit" formaction="/interests?handler=AsText">Edit as text</button>
+    }
+  </div>
 </div>
