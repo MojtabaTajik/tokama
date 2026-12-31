@@ -101,24 +101,43 @@ public sealed class SmallScreenTests(TestDb db, BrowserFixture browser) : IClass
         Assert.NotEqual("auto", await page.EvaluateAsync<string>("getComputedStyle(document.documentElement).scrollPaddingTop"));
     }
 
-    /// <summary>The bar shows icons only: a finger has to hit each one, and a screen reader has to name it.</summary>
-    [Fact]
-    public async Task Each_icon_of_the_tab_bar_is_big_enough_and_has_a_name()
+    /// <summary>
+    /// The narrowest phone, with large text and with letters a little wider than here, as other systems draw them.
+    /// </summary>
+    [Theory]
+    [InlineData(320, "16px", "normal")]
+    [InlineData(320, "24px", "normal")]
+    [InlineData(320, "16px", "0.03em")]
+    [InlineData(390, "16px", "normal")]
+    public async Task Each_name_of_the_tab_bar_stands_under_its_icon_and_clear_of_the_next(int width, string text, string spacing)
     {
-        await using var session = await OpenAsync(390, 844);
+        await using var session = await OpenAsync(width, 844);
         var page = session.Page;
         await page.GotoAsync("/interests");
-        await page.EvaluateAsync("document.documentElement.style.fontSize = '24px'"); // large text
+        await page.EvaluateAsync(
+            $"document.documentElement.style.fontSize = '{text}'; document.querySelector('.nav').style.letterSpacing = '{spacing}'");
         var links = page.Locator(".nav__link");
 
-        Assert.True(await links.CountAsync() >= 3);
-        var end = 0f;
+        // The text itself, not its box: the links share the width equally, so their boxes never overlap.
+        var names = await page.EvaluateAsync<double[][]>(
+            """
+            () => [...document.querySelectorAll('.nav__link')].map(link => {
+              const range = document.createRange();
+              range.selectNodeContents(link.querySelector('span'));
+              const name = range.getBoundingClientRect();
+              const icon = link.querySelector('.nav__icon').getBoundingClientRect();
+              return [name.left, name.right, name.top - icon.bottom, name.width];
+            })
+            """);
+
+        Assert.True(names.Length >= 3);
+        Assert.All(names, n => Assert.True(n[2] >= 0 && n[3] > 8, $"{n[3]} wide, {n[2]} under its icon"));
+        Assert.All(names.Zip(names.Skip(1)), pair => Assert.True(pair.First[1] < pair.Second[0], $"{pair.First[1]} reaches {pair.Second[0]}"));
+        Assert.True(names[0][0] >= 0 && names[^1][1] <= width);
         foreach (var link in await links.AllAsync())
         {
             var box = (await link.BoundingBoxAsync())!;
             Assert.True(box is { Width: >= 44, Height: >= 44 }, $"{box.Width} by {box.Height}");
-            Assert.True(box.X >= end, $"{box.X} is before {end}");
-            end = box.X + box.Width;
         }
 
         await Expect(page.Locator(".nav").GetByRole(AriaRole.Link, new() { Name = "Interests", Exact = true })).ToHaveCountAsync(1);

@@ -1,4 +1,4 @@
-/* One element: a column in the side bar, and on a phone a fixed tab bar of icons. */
+/* One element: a column in the side bar, and on a phone a fixed tab bar with a name under each icon. */
 .nav { display: flex; flex-direction: column; gap: var(--space-1); }
 .nav__link {
   display: flex; align-items: center; gap: var(--space-nav); min-height: var(--size-nav); padding: 0 var(--space-3);
@@ -19,14 +19,12 @@
 .nav__version:hover { background: var(--color-hover); color: var(--color-text); }
 @media (max-width: 720px) {
   .nav {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; flex-direction: row; gap: 0; height: calc(var(--size-tabbar) + var(--space-safe-bottom)); padding: 0 var(--space-3) var(--space-safe-bottom);
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; flex-direction: row; gap: 0; height: calc(var(--size-tabbar) + var(--space-safe-bottom)); padding: 0 var(--space-1) var(--space-safe-bottom);
     background: var(--color-bg); border-top: var(--border-width) solid var(--color-border);
   }
-  .nav__link { flex: 1 1 0; justify-content: center; min-height: 100%; min-width: 0; padding: 0; border-radius: 0; }
+  .nav__link { position: relative; flex: 1 1 0; flex-direction: column; justify-content: center; gap: var(--space-1); min-height: 100%; min-width: 0; padding: 0; border-radius: 0; font-size: var(--font-size-tabbar); }
   .nav__link:hover, .nav__link[aria-current="page"] { background: transparent; }
   .nav__link .nav__icon { width: 24px; height: 24px; }
-  /* The names stay for a screen reader. */
-  .nav__link > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 /* What is open has the mark in the group below: the page it belongs to gives it up. */
 .nav:has(+ nav [aria-current]) .nav__link[aria-current="page"]:not(:hover) { background: transparent; }
