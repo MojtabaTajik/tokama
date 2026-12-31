@@ -21,7 +21,7 @@ internal static class BooksReviewData
 {
     private static readonly DateTimeOffset _now = new(2026, 12, 21, 12, 0, 0, TimeSpan.Zero);
 
-    public static async Task InsertAsync(string connectionString)
+    public static async Task InsertAsync(string connectionString, string state = "on", bool kindle = false)
     {
         await using var db = new TokamaDbContext(TestDb.Options(connectionString));
         var ct = CancellationToken.None;
@@ -38,7 +38,6 @@ internal static class BooksReviewData
         await db.SaveChangesAsync(ct);
         db.SaveTexts.Add(new SaveText { SaveId = old.Id, Text = "sample text" });
 
-        var state = Environment.GetEnvironmentVariable("TOKAMA_REVIEW_BOOK") ?? "on";
         if (state != "offer")
         {
             var on = state != "off";
@@ -86,7 +85,7 @@ internal static class BooksReviewData
             await db.SaveChangesAsync(ct);
         }
 
-        if (Environment.GetEnvironmentVariable("TOKAMA_REVIEW_KINDLE") == "on")
+        if (kindle)
         {
             await db.BookSettings.ExecuteUpdateAsync(u => u.SetProperty(s => s.KindleAddress, "ada_47@kindle.com"), ct);
             // Without a mail account there is no Kindle card. Nothing listens on the port.

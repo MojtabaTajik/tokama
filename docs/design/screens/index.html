@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tokama boards</title>
+<style>
+body { margin: 0; padding: 32px; background: #7a7f8a; font: 16px system-ui, sans-serif; }
+h2 { margin: 48px 0 8px; }
+.row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; margin-bottom: 32px; }
+.desktop { width: 576px; height: 360px; overflow: hidden; }
+.desktop iframe { width: 1440px; height: 900px; transform: scale(0.4); transform-origin: 0 0; border: 0; }
+.phone iframe { width: 390px; height: 844px; border: 0; }
+.popup iframe { width: 360px; height: 420px; border: 0; }
+.options iframe { width: 700px; height: 640px; border: 0; }
+</style>
+</head>
+<body>
+<h2>Today</h2>
+<h3 id="today">A digest with picks</h3>
+<div class="row">
+<div class="desktop"><iframe src="today.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-why">“Why this pick” open</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-why.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-why.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-why.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-why.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-earlier">Earlier</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-earlier.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-earlier.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-earlier.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-earlier.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-read">Read</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-read.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-read.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-read.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-read.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-not-picked">Not picked</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-not-picked.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-not-picked.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-not-picked.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-not-picked.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-tab-without-a-pick">A tab without a pick</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-tab-without-a-pick.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-tab-without-a-pick.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-tab-without-a-pick.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-tab-without-a-pick.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-not-interested">“Not interested” opens the reasons</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-not-interested.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-not-interested.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-not-interested.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-not-interested.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-book-offer">The offer of the weekly book, shown once</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-book-offer.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-book-offer.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-book-offer.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-book-offer.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-offer-to-lower">Three picks marked off-topic: the offer to lower the topic</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-offer-to-lower.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-offer-to-lower.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-offer-to-lower.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-offer-to-lower.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-offer-to-remove">A topic that is low already: remove it or keep it</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-offer-to-remove.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-offer-to-remove.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-offer-to-remove.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-offer-to-remove.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-no-digest">No digest yet</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-no-digest.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-no-digest.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-no-digest.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-no-digest.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-no-interests">Something a digest needs is missing</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-no-interests.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-no-interests.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-no-interests.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-no-interests.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-no-schedule">No digest yet and no schedule</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-no-schedule.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-no-schedule.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-no-schedule.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-no-schedule.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-running">A digest is running</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-running.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-running.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-running.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-running.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-run-now-waits">Run now, inside the wait</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-run-now-waits.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-run-now-waits.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-run-now-waits.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-run-now-waits.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-failed-key">The run failed: the key was refused</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-failed-key.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-failed-key.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-failed-key.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-failed-key.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-failed-busy">The run failed: the provider was busy</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-failed-busy.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-failed-busy.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-failed-busy.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-failed-busy.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-nothing-new">Skipped: nothing new</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-nothing-new.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-nothing-new.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-nothing-new.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-nothing-new.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-no-picks">A digest with no picks</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-no-picks.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-no-picks.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-no-picks.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-no-picks.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-left-out">Items were left out</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-left-out.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-left-out.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-left-out.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-left-out.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-feed-failing">A followed feed is failing</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-feed-failing.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-feed-failing.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-feed-failing.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-feed-failing.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-key-gone">After a good run, the key is gone</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-key-gone.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-key-gone.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-key-gone.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-key-gone.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-update">A newer version is out</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-update.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-update.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-update.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-update.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-email-failed">The last email could not be sent</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-email-failed.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-email-failed.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-email-failed.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-email-failed.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="today-no-copy">No nightly copy for days</h3>
+<div class="row">
+<div class="desktop"><iframe src="today-no-copy.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="today-no-copy.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-no-copy.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="today-no-copy.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h2>Saved and books</h2>
+<h3 id="saved">Saved</h3>
+<div class="row">
+<div class="desktop"><iframe src="saved.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="saved.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="saved.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="saved.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="saved-points">The points of a summary, open</h3>
+<div class="row">
+<div class="desktop"><iframe src="saved-points.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="saved-points.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="saved-points.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="saved-points.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="saved-archive">The archive</h3>
+<div class="row">
+<div class="desktop"><iframe src="saved-archive.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="saved-archive.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="saved-archive.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="saved-archive.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="saved-empty">Nothing saved yet</h3>
+<div class="row">
+<div class="desktop"><iframe src="saved-empty.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="saved-empty.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="saved-empty.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="saved-empty.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="saved-archive-empty">Nothing in the archive</h3>
+<div class="row">
+<div class="desktop"><iframe src="saved-archive-empty.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="saved-archive-empty.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="saved-archive-empty.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="saved-archive-empty.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="books">The weekly books</h3>
+<div class="row">
+<div class="desktop"><iframe src="books.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="books.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="next-book">What the next book is written from</h3>
+<div class="row">
+<div class="desktop"><iframe src="next-book.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="next-book.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="next-book.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="next-book.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="saved-archive-question">Archive asks, when the next book would lose the page</h3>
+<div class="row">
+<div class="desktop"><iframe src="saved-archive-question.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="saved-archive-question.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="saved-archive-question.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="saved-archive-question.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="saved-in-book">A card says which book the page went into</h3>
+<div class="row">
+<div class="desktop"><iframe src="saved-in-book.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="saved-in-book.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="saved-in-book.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="saved-in-book.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="saved-archive-in-book">In the archive: a page that a book only listed</h3>
+<div class="row">
+<div class="desktop"><iframe src="saved-archive-in-book.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="saved-archive-in-book.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="saved-archive-in-book.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="saved-archive-in-book.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="books-marked">The book a card leads to, marked</h3>
+<div class="row">
+<div class="desktop"><iframe src="books-marked.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="books-marked.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books-marked.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books-marked.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="next-book-thin">A thin week: Tokama fills the book up</h3>
+<div class="row">
+<div class="desktop"><iframe src="next-book-thin.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="next-book-thin.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="next-book-thin.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="next-book-thin.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="books-none-yet">On, and no book yet</h3>
+<div class="row">
+<div class="desktop"><iframe src="books-none-yet.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="books-none-yet.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books-none-yet.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books-none-yet.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="books-writing">This week’s book is being written</h3>
+<div class="row">
+<div class="desktop"><iframe src="books-writing.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="books-writing.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books-writing.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books-writing.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="books-failed">This week’s book failed</h3>
+<div class="row">
+<div class="desktop"><iframe src="books-failed.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="books-failed.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books-failed.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books-failed.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="books-kindle-setup">Send to Kindle: the two steps</h3>
+<div class="row">
+<div class="desktop"><iframe src="books-kindle-setup.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="books-kindle-setup.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books-kindle-setup.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books-kindle-setup.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="books-kindle">Send to Kindle: set up</h3>
+<div class="row">
+<div class="desktop"><iframe src="books-kindle.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="books-kindle.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books-kindle.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books-kindle.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="books-kindle-failed">A book that could not be emailed</h3>
+<div class="row">
+<div class="desktop"><iframe src="books-kindle-failed.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="books-kindle-failed.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books-kindle-failed.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books-kindle-failed.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="books-kindle-no-mail">Send to Kindle: no mail account yet</h3>
+<div class="row">
+<div class="desktop"><iframe src="books-kindle-no-mail.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="books-kindle-no-mail.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books-kindle-no-mail.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="books-kindle-no-mail.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h2>Interests</h2>
+<h3 id="interests-first-visit">First visit: the starter list, not saved yet</h3>
+<div class="row">
+<div class="desktop"><iframe src="interests-first-visit.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="interests-first-visit.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-first-visit.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-first-visit.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="interests">The form</h3>
+<div class="row">
+<div class="desktop"><iframe src="interests.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="interests.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="interests-more">More ways to steer the digest</h3>
+<div class="row">
+<div class="desktop"><iframe src="interests-more.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="interests-more.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-more.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-more.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="interests-text">As text</h3>
+<div class="row">
+<div class="desktop"><iframe src="interests-text.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="interests-text.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-text.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-text.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="interests-refused">Refused: a topic without a name</h3>
+<div class="row">
+<div class="desktop"><iframe src="interests-refused.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="interests-refused.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-refused.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-refused.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="interests-new-tab">A new tab, still blank</h3>
+<div class="row">
+<div class="desktop"><iframe src="interests-new-tab.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="interests-new-tab.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-new-tab.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-new-tab.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="interests-signed-out">Save while signed out: nothing is sent</h3>
+<div class="row">
+<div class="desktop"><iframe src="interests-signed-out.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="interests-signed-out.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-signed-out.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-signed-out.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="interests-offline">Save without a connection</h3>
+<div class="row">
+<div class="desktop"><iframe src="interests-offline.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="interests-offline.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-offline.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-offline.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="interests-removed-tab">After “Remove tab”</h3>
+<div class="row">
+<div class="desktop"><iframe src="interests-removed-tab.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="interests-removed-tab.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-removed-tab.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-removed-tab.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="interests-saved">Saved</h3>
+<div class="row">
+<div class="desktop"><iframe src="interests-saved.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="interests-saved.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-saved.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-saved.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="interests-saved-elsewhere">Saved on another device meanwhile</h3>
+<div class="row">
+<div class="desktop"><iframe src="interests-saved-elsewhere.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="interests-saved-elsewhere.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-saved-elsewhere.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-saved-elsewhere.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="interests-tag-topics">A followed tag’s starter topics, added as a tab</h3>
+<div class="row">
+<div class="desktop"><iframe src="interests-tag-topics.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="interests-tag-topics.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-tag-topics.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-tag-topics.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="interests-text-only">A list the form can’t show stays text</h3>
+<div class="row">
+<div class="desktop"><iframe src="interests-text-only.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="interests-text-only.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-text-only.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="interests-text-only.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h2>Check my picks and Try it</h2>
+<h3 id="check-offer">The card on Interests once a check is possible</h3>
+<div class="row">
+<div class="desktop"><iframe src="check-offer.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="check-offer.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="check-offer.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="check-offer.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="check-left-halfway">Left halfway</h3>
+<div class="row">
+<div class="desktop"><iframe src="check-left-halfway.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="check-left-halfway.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="check-left-halfway.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="check-left-halfway.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="check-quiz">The check, 12 of 20 answered</h3>
+<div class="row">
+<div class="desktop"><iframe src="check-quiz.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="check-quiz.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="check-quiz.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="check-quiz.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="check-article">One article open</h3>
+<div class="row">
+<div class="desktop"><iframe src="check-article.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="check-article.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="check-article.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="check-article.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="check-too-few">Too few picks for a check</h3>
+<div class="row">
+<div class="desktop"><iframe src="check-too-few.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="check-too-few.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="check-too-few.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="check-too-few.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="check-result">The result</h3>
+<div class="row">
+<div class="desktop"><iframe src="check-result.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="check-result.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="check-result.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="check-result.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="check-result-poor">A poor result</h3>
+<div class="row">
+<div class="desktop"><iframe src="check-result-poor.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="check-result-poor.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="check-result-poor.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="check-result-poor.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="check-result-perfect">A result without a miss</h3>
+<div class="row">
+<div class="desktop"><iframe src="check-result-perfect.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="check-result-perfect.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="check-result-perfect.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="check-result-perfect.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="try-before">Before a try, with the button and its price</h3>
+<div class="row">
+<div class="desktop"><iframe src="try-before.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="try-before.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="try-before.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="try-before.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="try-running">While a try runs</h3>
+<div class="row">
+<div class="desktop"><iframe src="try-running.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="try-running.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="try-running.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="try-running.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="try-better">A try: better</h3>
+<div class="row">
+<div class="desktop"><iframe src="try-better.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="try-better.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="try-better.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="try-better.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="try-worse">A try: worse</h3>
+<div class="row">
+<div class="desktop"><iframe src="try-worse.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="try-worse.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="try-worse.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="try-worse.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="try-failed">The try did not run</h3>
+<div class="row">
+<div class="desktop"><iframe src="try-failed.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="try-failed.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="try-failed.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="try-failed.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="try-key-refused">The key is refused</h3>
+<div class="row">
+<div class="desktop"><iframe src="try-key-refused.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="try-key-refused.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="try-key-refused.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="try-key-refused.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="try-limit">The limit of 24 hours is reached</h3>
+<div class="row">
+<div class="desktop"><iframe src="try-limit.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="try-limit.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="try-limit.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="try-limit.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="try-nothing">Nothing to try yet</h3>
+<div class="row">
+<div class="desktop"><iframe src="try-nothing.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="try-nothing.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="try-nothing.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="try-nothing.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h2>Feeds</h2>
+<h3 id="feeds">The followed feeds, with what is wrong with some</h3>
+<div class="row">
+<div class="desktop"><iframe src="feeds.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="feeds.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="feeds.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="feeds.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="feeds-import">Import from another reader</h3>
+<div class="row">
+<div class="desktop"><iframe src="feeds-import.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="feeds-import.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="feeds-import.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="feeds-import.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="feeds-tags">Choose by tag</h3>
+<div class="row">
+<div class="desktop"><iframe src="feeds-tags.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="feeds-tags.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="feeds-tags.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="feeds-tags.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="feeds-tag">A tag’s page, with feeds a new version brought</h3>
+<div class="row">
+<div class="desktop"><iframe src="feeds-tag.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="feeds-tag.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="feeds-tag.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="feeds-tag.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="feeds-none">No feed yet</h3>
+<div class="row">
+<div class="desktop"><iframe src="feeds-none.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="feeds-none.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="feeds-none.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="feeds-none.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="feeds-tags-none">Choose by tag, nothing chosen</h3>
+<div class="row">
+<div class="desktop"><iframe src="feeds-tags-none.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="feeds-tags-none.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="feeds-tags-none.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="feeds-tags-none.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h2>Settings</h2>
+<h3 id="api-key-none">API key: none yet</h3>
+<div class="row">
+<div class="desktop"><iframe src="api-key-none.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="api-key-none.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="api-key-none.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="api-key-none.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="api-key">API key: working, no digest yet</h3>
+<div class="row">
+<div class="desktop"><iframe src="api-key.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="api-key.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="api-key.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="api-key.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="api-key-used">API key: what the digests cost</h3>
+<div class="row">
+<div class="desktop"><iframe src="api-key-used.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="api-key-used.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="api-key-used.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="api-key-used.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="api-key-replace">API key: replace it</h3>
+<div class="row">
+<div class="desktop"><iframe src="api-key-replace.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="api-key-replace.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="api-key-replace.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="api-key-replace.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="api-key-delete">API key: delete it, the second step</h3>
+<div class="row">
+<div class="desktop"><iframe src="api-key-delete.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="api-key-delete.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="api-key-delete.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="api-key-delete.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="api-key-refused">API key: refused</h3>
+<div class="row">
+<div class="desktop"><iframe src="api-key-refused.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="api-key-refused.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="api-key-refused.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="api-key-refused.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="api-key-unreadable">API key: Tokama can’t read its copy</h3>
+<div class="row">
+<div class="desktop"><iframe src="api-key-unreadable.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="api-key-unreadable.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="api-key-unreadable.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="api-key-unreadable.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="api-key-no-credit">API key: the key can’t pay</h3>
+<div class="row">
+<div class="desktop"><iframe src="api-key-no-credit.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="api-key-no-credit.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="api-key-no-credit.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="api-key-no-credit.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="schedule">Schedule: the digest and the book, off</h3>
+<div class="row">
+<div class="desktop"><iframe src="schedule.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="schedule.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="schedule.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="schedule.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="schedule-time-zone">Schedule: the time zone, open</h3>
+<div class="row">
+<div class="desktop"><iframe src="schedule-time-zone.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="schedule-time-zone.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="schedule-time-zone.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="schedule-time-zone.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="schedule-mistake">Schedule: a mistake is marked</h3>
+<div class="row">
+<div class="desktop"><iframe src="schedule-mistake.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="schedule-mistake.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="schedule-mistake.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="schedule-mistake.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="schedule-first">Schedule: none yet</h3>
+<div class="row">
+<div class="desktop"><iframe src="schedule-first.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="schedule-first.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="schedule-first.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="schedule-first.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="schedule-book-on">Schedule: the weekly book is on</h3>
+<div class="row">
+<div class="desktop"><iframe src="schedule-book-on.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="schedule-book-on.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="schedule-book-on.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="schedule-book-on.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="email">Email: no mail account yet</h3>
+<div class="row">
+<div class="desktop"><iframe src="email.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="email.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="email.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="email.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="email-icloud">Email: iCloud Mail</h3>
+<div class="row">
+<div class="desktop"><iframe src="email-icloud.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="email-icloud.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="email-icloud.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="email-icloud.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="email-gmail">Email: Gmail</h3>
+<div class="row">
+<div class="desktop"><iframe src="email-gmail.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="email-gmail.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="email-gmail.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="email-gmail.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="email-other">Email: another server</h3>
+<div class="row">
+<div class="desktop"><iframe src="email-other.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="email-other.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="email-other.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="email-other.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="email-connected">Email: working</h3>
+<div class="row">
+<div class="desktop"><iframe src="email-connected.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="email-connected.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="email-connected.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="email-connected.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="email-change">Email: change the account</h3>
+<div class="row">
+<div class="desktop"><iframe src="email-change.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="email-change.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="email-change.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="email-change.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="email-failing">Email: not sending</h3>
+<div class="row">
+<div class="desktop"><iframe src="email-failing.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="email-failing.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="email-failing.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="email-failing.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="extension">Extension: no browser connected</h3>
+<div class="row">
+<div class="desktop"><iframe src="extension.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="extension.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="extension.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="extension.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="extension-connect">Extension: the connection text</h3>
+<div class="row">
+<div class="desktop"><iframe src="extension-connect.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="extension-connect.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="extension-connect.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="extension-connect.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="extension-browsers">Extension: connected browsers</h3>
+<div class="row">
+<div class="desktop"><iframe src="extension-browsers.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="extension-browsers.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="extension-browsers.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="extension-browsers.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="account">Account</h3>
+<div class="row">
+<div class="desktop"><iframe src="account.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="account.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="account.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="account.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="account-wrong-password">Account: a wrong current password</h3>
+<div class="row">
+<div class="desktop"><iframe src="account-wrong-password.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="account-wrong-password.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="account-wrong-password.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="account-wrong-password.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="about">About: up to date</h3>
+<div class="row">
+<div class="desktop"><iframe src="about.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="about.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="about.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="about.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="about-update">About: newer versions are out</h3>
+<div class="row">
+<div class="desktop"><iframe src="about-update.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="about-update.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="about-update.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="about-update.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="about-update-notes">About: the older notes, opened</h3>
+<div class="row">
+<div class="desktop"><iframe src="about-update-notes.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="about-update-notes.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="about-update-notes.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="about-update-notes.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="about-check-failed">About: couldn’t check</h3>
+<div class="row">
+<div class="desktop"><iframe src="about-check-failed.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="about-check-failed.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="about-check-failed.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="about-check-failed.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="about-not-asked">About: not asked yet</h3>
+<div class="row">
+<div class="desktop"><iframe src="about-not-asked.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="about-not-asked.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="about-not-asked.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="about-not-asked.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="about-check-off">About: the check is off</h3>
+<div class="row">
+<div class="desktop"><iframe src="about-check-off.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="about-check-off.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="about-check-off.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="about-check-off.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h2>Signing in</h2>
+<h3 id="setup">The first visit to a new Tokama</h3>
+<div class="row">
+<div class="desktop"><iframe src="setup.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="setup.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="setup.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="setup.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="setup-short-password">A password that is too short</h3>
+<div class="row">
+<div class="desktop"><iframe src="setup-short-password.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="setup-short-password.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="setup-short-password.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="setup-short-password.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="sign-in">Sign in</h3>
+<div class="row">
+<div class="desktop"><iframe src="sign-in.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="sign-in.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="sign-in.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="sign-in.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="sign-in-forgot">“Forgot your password?”</h3>
+<div class="row">
+<div class="desktop"><iframe src="sign-in-forgot.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="sign-in-forgot.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="sign-in-forgot.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="sign-in-forgot.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="sign-in-wrong-password">A wrong password</h3>
+<div class="row">
+<div class="desktop"><iframe src="sign-in-wrong-password.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="sign-in-wrong-password.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="sign-in-wrong-password.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="sign-in-wrong-password.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="sign-in-too-many">Too many wrong tries</h3>
+<div class="row">
+<div class="desktop"><iframe src="sign-in-too-many.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="sign-in-too-many.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="sign-in-too-many.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="sign-in-too-many.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="error-sign-in-404">No such page, signed out</h3>
+<div class="row">
+<div class="desktop"><iframe src="error-sign-in-404.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="error-sign-in-404.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="error-sign-in-404.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="error-sign-in-404.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="error-404">No such page</h3>
+<div class="row">
+<div class="desktop"><iframe src="error-404.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="error-404.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="error-404.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="error-404.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="error-500">Something broke</h3>
+<div class="row">
+<div class="desktop"><iframe src="error-500.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="error-500.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="error-500.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="error-500.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h3 id="error-429">Too many requests</h3>
+<div class="row">
+<div class="desktop"><iframe src="error-429.html?theme=light" title="desktop, light" loading="lazy"></iframe></div>
+<div class="desktop"><iframe src="error-429.html?theme=dark" title="desktop, dark" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="error-429.html?theme=light" title="phone, light" loading="lazy"></iframe></div>
+<div class="phone"><iframe src="error-429.html?theme=dark" title="phone, dark" loading="lazy"></iframe></div>
+</div>
+<h2>The browser extension</h2>
+<h3 id="popup-connect">Popup: not connected</h3>
+<div class="popup"><iframe src="popup-connect.html" title="popup" loading="lazy"></iframe></div>
+<h3 id="popup-ready">Popup: ready to save</h3>
+<div class="popup"><iframe src="popup-ready.html" title="popup" loading="lazy"></iframe></div>
+<h3 id="popup-saved">Popup: saved, with Undo</h3>
+<div class="popup"><iframe src="popup-saved.html" title="popup" loading="lazy"></iframe></div>
+<h3 id="popup-removed">Popup: after Undo</h3>
+<div class="popup"><iframe src="popup-removed.html" title="popup" loading="lazy"></iframe></div>
+<h3 id="popup-already">Popup: saved before</h3>
+<div class="popup"><iframe src="popup-already.html" title="popup" loading="lazy"></iframe></div>
+<h3 id="popup-link">Popup: no text to read, saved as a link</h3>
+<div class="popup"><iframe src="popup-link.html" title="popup" loading="lazy"></iframe></div>
+<h3 id="popup-no-transcript">Popup: a video without a transcript</h3>
+<div class="popup"><iframe src="popup-no-transcript.html" title="popup" loading="lazy"></iframe></div>
+<h3 id="popup-cannot-save">Popup: a page that can’t be saved</h3>
+<div class="popup"><iframe src="popup-cannot-save.html" title="popup" loading="lazy"></iframe></div>
+<h3 id="popup-limit">Popup: the daily limit</h3>
+<div class="popup"><iframe src="popup-limit.html" title="popup" loading="lazy"></iframe></div>
+<h3 id="popup-unreachable">Popup: no answer from Tokama</h3>
+<div class="popup"><iframe src="popup-unreachable.html" title="popup" loading="lazy"></iframe></div>
+<h3 id="popup-refused">Popup: the connection was removed</h3>
+<div class="popup"><iframe src="popup-refused.html" title="popup" loading="lazy"></iframe></div>
+<h3 id="popup-no-permission">Popup: Chrome took the permission away</h3>
+<div class="popup"><iframe src="popup-no-permission.html" title="popup" loading="lazy"></iframe></div>
+<h3 id="popup-update-extension">Popup: the extension is too old</h3>
+<div class="popup"><iframe src="popup-update-extension.html" title="popup" loading="lazy"></iframe></div>
+<h3 id="popup-update-app">Popup: Tokama is too old</h3>
+<div class="popup"><iframe src="popup-update-app.html" title="popup" loading="lazy"></iframe></div>
+<h3 id="options-paste">Options: paste the connection text</h3>
+<div class="options"><iframe src="options-paste.html" title="options" loading="lazy"></iframe></div>
+<h3 id="options-wrong-text">Options: not a connection text</h3>
+<div class="options"><iframe src="options-wrong-text.html" title="options" loading="lazy"></iframe></div>
+<h3 id="options-connected">Options: connected</h3>
+<div class="options"><iframe src="options-connected.html" title="options" loading="lazy"></iframe></div>
+<h3 id="options-disconnected">Options: after Disconnect</h3>
+<div class="options"><iframe src="options-disconnected.html" title="options" loading="lazy"></iframe></div>
+</body>
+</html>

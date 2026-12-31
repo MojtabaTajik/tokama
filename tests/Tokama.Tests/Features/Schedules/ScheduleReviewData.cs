@@ -7,18 +7,18 @@ namespace Tokama.Tests.Features.Schedules;
 /// <summary>
 /// For <c>ReviewHost</c>, which signs in as the owner: every state of the form
 /// is reached through the page's own form (the review clock stands at 2026-12-21T12:00Z).
-/// <c>TOKAMA_REVIEW_SCHEDULE_DIGESTS</c> set to a number gives the owner a saved daily schedule and that many digests,
+/// A number (<c>ReviewHost</c> reads <c>TOKAMA_REVIEW_SCHEDULE_DIGESTS</c>) gives the owner a saved daily schedule and that many digests,
 /// for the line about cost.
 /// </summary>
 internal static class ScheduleReviewData
 {
     private static readonly DateTimeOffset _now = new(2026, 12, 21, 12, 0, 0, TimeSpan.Zero);
 
-    public static async Task InsertAsync(string connectionString)
+    public static async Task InsertAsync(string connectionString, int? saved)
     {
         await using var db = new TestContexts(connectionString).CreateDbContext();
 
-        if (!int.TryParse(Environment.GetEnvironmentVariable("TOKAMA_REVIEW_SCHEDULE_DIGESTS"), out var digests))
+        if (saved is not { } digests)
         {
             return;
         }
