@@ -3,7 +3,7 @@ using static Tokama.Shared.Text.ReadSentence;
 
 namespace Tokama.Features.DigestPage;
 
-/// <summary>The sentences with numbers in them. The boards give the words (docs/design/AppToday*.dc.html).</summary>
+/// <summary>The sentences with numbers in them.</summary>
 internal static class Wording
 {
     public const string Checked =
