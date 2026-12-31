@@ -9,7 +9,7 @@ namespace Tokama.Tests.Features.DigestPage;
 
 /// <summary>
 /// Rows for the visual review of <c>/today</c> (see <see cref="ReviewHost"/>), with the sample texts of the board.
-/// Only when <c>TOKAMA_REVIEW_TODAY</c> names a state, because it replaces the feeds the owner follows, which
+/// Only for a named state (<c>ReviewHost</c> reads it from <c>TOKAMA_REVIEW_TODAY</c>), because it replaces the feeds the owner follows, which
 /// <c>/feeds</c> reviews: <c>full</c>, <c>first-run</c>, <c>running</c>, <c>failed-key</c>,
 /// <c>failed-busy</c>, <c>waiting</c>, <c>nothing-new</c>, <c>no-picks</c>, <c>left-out</c>, <c>feed-failing</c>, and
 /// <c>kept-nothing-new</c>, <c>kept-failed-busy</c>, <c>kept-failed-key</c>, <c>kept-no-picks</c>: yesterday's digest under a
@@ -20,11 +20,9 @@ internal static class DigestPageReviewData
     private static readonly DateTimeOffset _now = new(2026, 12, 21, 12, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset _morning = new(2026, 12, 21, 6, 1, 0, TimeSpan.Zero);
 
-    private static string? State => Environment.GetEnvironmentVariable("TOKAMA_REVIEW_TODAY");
-
-    public static async Task InsertAsync(string connectionString)
+    public static async Task InsertAsync(string connectionString, string? state)
     {
-        if (State is not { } state)
+        if (state is null)
         {
             return;
         }
@@ -138,6 +136,20 @@ internal static class DigestPageReviewData
             ("Kitchen Bench", "How to read a nutrition label in thirty seconds", null, null),
             ("Paper Trail", "The quiet return of the neighbourhood bookshop", PickRating.WorthIt, null),
         ];
+        string[] earlierSummaries =
+        [
+            "The insulation grant opens again in January. Lofts built before 1990 come first.",
+            "A coach explains why most easy runs are too fast, and how to check your pace without a watch.",
+            "A baker compares flour, water and room temperature over six weeks of rye starters.",
+            "Translators name the novels they worked on or wished they had, with a line about each.",
+        ];
+        string[] readSummaries =
+        [
+            "Twelve months of bills before and after a heat pump, month by month.",
+            "A list of ten things to buy, most of them for runners who have everything.",
+            "Which three lines of a label tell you most, and which you can skip.",
+            "Small bookshops are opening again, and their owners explain why.",
+        ];
         foreach (var (row, i) in earlier.Select((row, i) => (row, i)))
         {
             var digest = Digest(_morning.AddDays(-row.DaysAgo));
@@ -165,8 +177,10 @@ internal static class DigestPageReviewData
                 unread.ItemId = article.Id;
             }
 
+            unread.Summary = earlierSummaries[i];
             db.Picks.Add(unread);
             var done = Pick(digest, 2, "home", read[i].Source, read[i].Title);
+            done.Summary = readSummaries[i];
             db.Picks.Add(done);
             await db.SaveChangesAsync(ct);
             db.PickStates.Add(new PickState { PickId = done.Id, Rating = read[i].Rating, Reason = read[i].Reason, ReadAt = _now });
@@ -264,6 +278,33 @@ internal static class DigestPageReviewData
         first.Why = "You asked for recalls on things you might own, and one of these is the best-selling model. Check yours before tonight.";
         first.Evidence = ["stop using the charging base immediately and unplug it", "replacement bases ship free within two weeks"];
         first.AlsoCovered = [new("Parent Desk", "t", "https://example.com/1"), new("The Daily Fix", "t", "https://example.com/2")];
+        (string Rule, string Summary, string Why, string Quote)[] texts =
+        [
+            ("Marathon training", "A twelve-week plan that adds distance in small steps and keeps one week in four easy, with the signs that mean you should stop.",
+                "You follow training plans, and this one is made for winter roads.", "add no more than a tenth to the week before"),
+            ("Home energy", "The grant for a new heat pump goes up in February, and homes that were turned down last year can apply again.",
+                "You asked for what changes the bill, and this one has a date.", "the new rate applies from the first of February"),
+            ("Bread and cooking", "Brown the bones first, cook for ninety minutes, then let the pressure fall by itself for a clear stock.",
+                "You prefer technique to recipes, and this explains each step.", "never open the valve early"),
+            ("Home energy", "Most schedules heat the house an hour before anyone needs it. Moving two times saves more than lowering the dial.",
+                "It is a change to your heating that costs nothing.", "start the heating thirty minutes later than you think"),
+            ("Books", "The new novel follows one family through a single summer, and the reviewer says the last third is the best thing the author has written.",
+                "You read translated fiction, and this one took eight years.", "worth every one of the eight years"),
+            ("Marathon training", "Foam in running shoes hardens with age, even in a box. The test compares new, stored and worn pairs.",
+                "It saves you from buying shoes too far ahead.", "after two years on a shelf the foam had lost a tenth"),
+        ];
+        for (var i = 1; i < picks.Length; i++)
+        {
+            var (rule, summary, why, quote) = texts[i - 1];
+            (picks[i].Rule, picks[i].Summary, picks[i].Why, picks[i].Evidence) = (rule, summary, why, [quote]);
+        }
+
+        if (state == "offer")
+        {
+            // The offer to lower a topic needs three off-topic picks of one topic.
+            picks[2].Rule = picks[3].Rule = picks[5].Rule = "Home energy";
+        }
+
         picks[2].IsUpdate = true;
         picks[4].Weight = PickWeight.Exceptional;
         picks[4].Rule = "exceptional";

@@ -8,8 +8,8 @@ using DigestRow = Tokama.Shared.Data.Entities.Digest;
 namespace Tokama.Tests.Features.ApiKeys;
 
 /// <summary>
-/// Sample rows for the visual review of <c>/settings/api-key</c> (see <see cref="ReviewHost"/>). The state comes from
-/// the environment variable <c>TOKAMA_REVIEW_API_KEY_STATE</c>: <c>none</c> (default), <c>working</c> (valid, checked
+/// Sample rows for the visual review of <c>/settings/api-key</c> (see <see cref="ReviewHost"/>). <c>ReviewHost</c> reads the state
+/// from <c>TOKAMA_REVIEW_API_KEY_STATE</c>: <c>none</c> (default), <c>working</c> (valid, checked
 /// just now, no digest yet), <c>used</c> (valid, with a digest that finished today and one of last month, both with
 /// a cost), <c>refused</c> (the provider
 /// refused it) or <c>unreadable</c> (Tokama cannot decrypt its copy). The review host's clock stands at
@@ -23,9 +23,8 @@ internal static class ApiKeyReviewData
 
     private static readonly DateTimeOffset _now = new(2026, 12, 21, 12, 0, 0, TimeSpan.Zero);
 
-    public static async Task InsertAsync(string connectionString)
+    public static async Task InsertAsync(string connectionString, string state)
     {
-        var state = Environment.GetEnvironmentVariable("TOKAMA_REVIEW_API_KEY_STATE") ?? "none";
         await using var db = new TokamaDbContext(
             TestDb.Options(connectionString));
 
