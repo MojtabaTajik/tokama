@@ -30,6 +30,8 @@
 .site__panel { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); gap: var(--space-9); align-items: center; padding: var(--space-9) var(--space-8); background: var(--color-box); border-radius: var(--radius-lg); }
 .site__stack { display: flex; flex-direction: column; gap: var(--space-5); }
 .site__phone { width: min(260px, 100%); justify-self: center; border-radius: 28px; }
+/* No wider than the picture was taken, so its text is never scaled up. */
+.site__try { width: min(428px, 100%); justify-self: center; }
 .site__cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
 .site__card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-6); background: var(--color-card); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
 .site__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-7) var(--space-8); margin: 0; padding: 0; list-style: none; }
@@ -50,6 +52,10 @@
 .site__prose-title { font-size: var(--font-size-heading); font-weight: var(--font-weight-display); line-height: var(--line-height-tight); letter-spacing: var(--tracking-display); }
 .site__part { display: flex; flex-direction: column; gap: var(--space-4); }
 .site__points { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; list-style: disc; padding-left: var(--space-6); color: var(--color-text-secondary); font-size: var(--font-size-lead); line-height: var(--line-height-reader); }
+/* Beside the install card the headline and the text get too narrow before the page is as narrow as a phone. */
+@media (max-width: 960px) {
+  .site__top { grid-template-columns: minmax(0, 1fr); gap: var(--space-7); }
+}
 @media (max-width: 720px) {
   .site { gap: var(--space-9); padding-top: var(--space-6); }
   .site__bar { padding: var(--space-3) var(--space-5); }
@@ -61,7 +67,6 @@
   .site__code { padding: var(--space-4); font-size: var(--font-size-small); }
   .site__mascot { right: var(--space-4); }
   .site__footer { margin-top: var(--space-7); }
-  .site__top { grid-template-columns: minmax(0, 1fr); gap: var(--space-7); }
   .site__get { padding: var(--space-5); }
   .site__only-wide { display: none; }
   .site__only-phone { display: block; }
@@ -70,7 +75,5 @@
 }
 .site__shot { display: block; width: 100%; height: auto; }
 @media (max-width: 720px) {
-  .site__frame--interests { aspect-ratio: 4 / 3; }
-  .site__frame--interests .site__shot { width: 230%; max-width: none; }
-  .site__only-phone { aspect-ratio: 390 / 560; }
+  .site__only-phone { aspect-ratio: 390 / 607; }
 }
