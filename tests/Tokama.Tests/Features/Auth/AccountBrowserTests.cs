@@ -24,7 +24,12 @@ public sealed class AccountBrowserTests(DatabaseFixture databases, BrowserFixtur
         await page.WaitForURLAsync("**/today");
         await page.GotoAsync("/settings/account");
 
+        // A shown password is a text field to the browser: it stays as narrow as the hidden one.
+        await page.SetViewportSizeAsync(1440, 900);
+        var width = (await next.BoundingBoxAsync())!.Width;
+
         await show.CheckAsync();
+        Assert.Equal(width, (await next.BoundingBoxAsync())!.Width);
         await Expect(current).ToHaveAttributeAsync("type", "text");
         await Expect(next).ToHaveAttributeAsync("type", "text");
         await show.UncheckAsync();

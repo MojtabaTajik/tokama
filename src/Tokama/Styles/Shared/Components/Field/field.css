@@ -12,7 +12,7 @@
 .field__control:is(select) { appearance: none; padding-right: var(--space-7); background-image: linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%), linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
 .field__control[type="file"] { padding-block: var(--space-2); font-size: var(--font-size-small); align-content: center; }
 .field__control[type="file"]::file-selector-button { margin-right: var(--space-4); padding: var(--space-2) var(--space-nav); border: var(--border-width) solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface-2); color: var(--color-text); font: inherit; font-weight: var(--font-weight-medium); }
-.field__control[type="password"] { max-width: var(--measure); }
+.field__control:is([type="password"], [autocomplete$="-password"]) { max-width: var(--measure); }  /* also while it is shown */
 .field__control--mono { font-family: var(--font-mono); font-size: var(--font-size-mono); }
 /* A command shown in an element that is no field, so that it can wrap. */
 .field__control--wrap { display: block; padding: var(--space-3) var(--space-4); line-height: var(--line-height-reader); white-space: normal; align-content: center; }
