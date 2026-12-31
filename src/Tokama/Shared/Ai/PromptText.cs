@@ -58,5 +58,12 @@ internal static class PromptText
         return length;
     }
 
+    /// <summary>
+    /// The reader's list as a block, whole. It is the reader's own text, so it stays as written; only what would close
+    /// the block is changed.
+    /// </summary>
+    public static string InterestsBlock(string interests) =>
+        $"<interests>\n{interests.Replace("</interests>", "<\\/interests>", StringComparison.Ordinal)}\n</interests>";
+
     public static string Escape(string text) => text.Replace("<", "\\u003c", StringComparison.Ordinal);
 }

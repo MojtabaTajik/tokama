@@ -6,6 +6,7 @@ using Tokama.Features.Digests.Window;
 using Tokama.Shared.Ai;
 using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
+using Tokama.Shared.Interests;
 using Tokama.Shared.Scheduling;
 using Tokama.Shared.Text;
 
@@ -118,11 +119,7 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
         return new StartedRun(digest, schedule);
     }
 
-    public Task<string?> InterestsAsync(CancellationToken ct) =>
-        db.Interests
-            .OrderByDescending(i => i.SavedAt).ThenByDescending(i => i.Id)
-            .Select(i => i.Text)
-            .FirstOrDefaultAsync(ct);
+    public Task<string?> InterestsAsync(CancellationToken ct) => db.CurrentInterestsAsync(ct);
 
     public Task<bool> HasFeedsAsync(CancellationToken ct) => db.Subscriptions.AnyAsync(ct);
 
@@ -273,9 +270,10 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
     }
 
     /// <summary>
-    /// What the reader lately marked "Worth it" (a pick) or "Should have picked" (an item), newest first. A title that a
-    /// "Not interested" rating of those days holds is left out. Only what holds now is read: an undo clears the rating or
-    /// deletes the row.
+    /// What the reader lately marked "Worth it" (a pick) or "Should have picked" (an item), and the pages they saved,
+    /// newest first. A title that a "Not interested" rating of those days holds is left out, and a saved page whose title
+    /// is rated or missed stands there as that, which says more. Only what holds now is read: an undo clears the rating or
+    /// deletes the row, and a deleted save is gone. An archived one still counts.
     /// </summary>
     public async Task<List<LikedArticle>> LikedAsync(Digest current, CancellationToken ct)
     {
@@ -292,17 +290,36 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
             where miss.CreatedAt >= since
             select new { item.Title, Prefix = item.Text.Substring(0, 2 * _feedbackTextChars), At = miss.CreatedAt })
             .ToListAsync(ct);
+        var saved = await db.Saves
+            .Where(s => s.SavedAt >= since)
+            .OrderByDescending(s => s.SavedAt).ThenByDescending(s => s.Id)
+            .Select(s => new
+            {
+                s.Title,
+                At = s.SavedAt,
+                Summary = db.SaveDigestNotes.Where(n => n.SaveId == s.Id)
+                    .Select(n => n.Summary).FirstOrDefault(),
+                Prefix = db.SaveTexts.Where(t => t.SaveId == s.Id)
+                    .Select(t => t.Text.Substring(0, 2 * _feedbackTextChars)).FirstOrDefault(),
+            })
+            .ToListAsync(ct);
 
         // Titles are compared as they are sent, so that none can stand in both blocks.
         static string Title(string title) => HtmlText.CleanText(title, _feedbackTitleChars);
         var disliked = rated.Where(r => r.Rating == PickRating.NotInterested).Select(r => Title(r.Title)).ToHashSet();
+        var marked = rated.Where(r => r.Rating == PickRating.WorthIt)
+            // "exceptional" says that the pick matched no topic.
+            .Select(r => (r.At, Article: new LikedArticle(
+                Title(r.Title), r.Rule == PickValidator.Exceptional ? null : Short(r.Rule), Short(r.Summary))))
+            .Concat(missed.Select(m => (m.At, Article: new LikedArticle(Title(m.Title), null, Short(m.Prefix)))))
+            .ToList();
+        var markedTitles = marked.Select(x => x.Article.Title).ToHashSet();
         return
         [
-            .. rated.Where(r => r.Rating == PickRating.WorthIt)
-                // "exceptional" says that the pick matched no topic.
-                .Select(r => (r.At, Article: new LikedArticle(
-                    Title(r.Title), r.Rule == PickValidator.Exceptional ? null : Short(r.Rule), Short(r.Summary))))
-                .Concat(missed.Select(m => (m.At, Article: new LikedArticle(Title(m.Title), null, Short(m.Prefix)))))
+            .. marked
+                // Without a note's summary the first lines; a save whose text is gone has its title only.
+                .Concat(saved.Select(s => (s.At, Article: new LikedArticle(Title(s.Title), null, Short(s.Summary ?? s.Prefix ?? ""))))
+                    .Where(x => !markedTitles.Contains(x.Article.Title)))
                 .OrderByDescending(x => x.At)
                 .Select(x => x.Article)
                 .Where(a => a.Title.Length > 0 && !disliked.Contains(a.Title))

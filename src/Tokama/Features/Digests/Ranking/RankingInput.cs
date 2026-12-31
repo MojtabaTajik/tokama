@@ -15,8 +15,8 @@ public sealed record RecentPick(DateOnly Date, string Tab, string Host, string T
 public sealed record NotInterestedPick(string Title, string Reason, string? Summary);
 
 /// <summary>
-/// An article the reader liked. <paramref name="Topic"/> is what a pick matched; <paramref name="Summary"/> is the pick's
-/// summary, or the first lines of an item that was not picked.
+/// An article the reader liked or saved. <paramref name="Topic"/> is what a pick matched; <paramref name="Summary"/> is the
+/// pick's summary, a saved page's summary or first lines, or the first lines of an item that was not picked.
 /// </summary>
 public sealed record LikedArticle(string Title, string? Topic, string? Summary);
 

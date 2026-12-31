@@ -42,7 +42,7 @@ internal static class DigestPrompt
         var parts = new List<string>
         {
             "<today>" + Day(input.Today) + "</today>",
-            Block("interests", input.Interests.Replace("</interests>", "<\\/interests>", StringComparison.Ordinal)),
+            PromptText.InterestsBlock(input.Interests),
             Block("recent_picks", PromptText.Json(input.RecentPicks.Select(p =>
                 new RecentPickJson(Day(p.Date), p.Tab, p.Host.Length == 0 ? null : p.Host, p.Title)))),
         };
