@@ -6,14 +6,16 @@ WORKDIR /repo
 COPY Directory.Build.props Directory.Packages.props ./
 COPY src/Tokama/Tokama.csproj src/Tokama/
 COPY src/Tokama.Web/Tokama.Web.csproj src/Tokama.Web/
-RUN dotnet restore src/Tokama.Web/Tokama.Web.csproj
+# For the processor that builds, here and at publish: without it every system's native libraries are published.
+RUN dotnet restore src/Tokama.Web/Tokama.Web.csproj --use-current-runtime
 
 COPY .editorconfig ./
 COPY src/Tokama/ src/Tokama/
 COPY src/Tokama.Web/ src/Tokama.Web/
 # The release's version, such as 1.4.2. 0.0.0 is a build that nobody released: it never looks for a new one.
 ARG VERSION=0.0.0
-RUN dotnet publish src/Tokama.Web/Tokama.Web.csproj -c Release --no-restore -p:Version="$VERSION" -o /app
+RUN dotnet publish src/Tokama.Web/Tokama.Web.csproj -c Release --no-restore --use-current-runtime --self-contained false \
+    -p:Version="$VERSION" -o /app
 # The command "tokama": the program that runs Tokama.Web.dll in its own folder, under a second name. The assembly keeps
 # its name, because tokama.dll and Tokama.dll are one file on a Mac.
 RUN cp /app/Tokama.Web /app/tokama

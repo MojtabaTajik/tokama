@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts the image through compose.yaml and checks what only a container shows: who it runs as, the rights of /data,
-# the folder lock, the password across a new container, a stop, a folder of the machine in place of the volume, and
-# the command that puts a copy back, on both.
+# the folder lock, the password across a new container, a stop, a folder of the machine in place of the volume, the
+# command that puts a copy back, on both, and a drawn book cover.
 # The image is already built under the name in compose.yaml.
 #
 #   bash .github/scripts/check-image.sh <version> <revision>
@@ -177,6 +177,7 @@ label() { docker image inspect -f "{{index .Config.Labels \"org.opencontainers.i
 [ -n "$(label source)" ] || fail "No label source"
 ports=$(docker image inspect -f '{{range $port, $_ := .Config.ExposedPorts}}{{$port}} {{end}}' "$image")
 [ "$ports" = "8080/tcp " ] || fail "The image exposes: $ports"
+echo "Its size: $(docker image inspect -f '{{.Size}}' "$image") bytes"
 # Besides /data, the app's user owns only the home folder that the .NET image gives it. A copy that also gave it /, or
 # its own program, would show here.
 created=$(docker create "$image")
@@ -227,6 +228,48 @@ docker compose down -v
 
 echo "== Putting a copy back, on a volume"
 check_restore empty_volume
+docker compose down -v
+
+echo "== A book's cover is drawn in this image"
+# A cover that can't be drawn leaves the plain photo, so only a download shows that the drawing library loads here.
+# The book goes into a copy of the database on this machine, and "restore" puts that back.
+photo=sand-dune-ridge.jpg
+docker compose up -d --pull never
+wait_until_healthy
+set_password
+stop_cleanly
+docker cp "$(container):/data/tokama.db" "$work/book.db"
+python3 - "$work/book.db" "$photo" tests/Tokama.Tests/Features/Books/Fixtures/book-content.json <<'PY'
+import sqlite3, sys
+
+db = sqlite3.connect(sys.argv[1])
+# Microseconds since 1970: the start of 2027. A zip file has no dates before 1980.
+at = 1798761600000000
+with db, open(sys.argv[3], encoding="utf-8") as content:
+    db.execute(
+        "INSERT INTO books (id, status, due_at, book_date, title, cover, content, words, attempts, created_at, ready_at,"
+        " input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_usd)"
+        " VALUES (1, 'ready', ?, '2027-01-03', 'Slow bread wins', ?, ?, 55, 1, ?, ?, 0, 0, 0, 0, 0)",
+        (at, sys.argv[2], content.read(), at, at))
+    for number in range(1, 5):
+        db.execute(
+            "INSERT INTO book_sources (book_id, number, kind, source_id, title, site, filled)"
+            " VALUES (1, ?, 'save', ?, 'A source', '', 0)", (number, number))
+db.close()
+PY
+out=$(docker compose run --rm -T tokama restore - < "$work/book.db")
+grep -Fx "Put back: your file." <<< "$out" || fail "Putting the database with the book back says: $out"
+docker compose up -d --pull never
+wait_until_healthy
+rm -f "$work/cookies"
+code=$(send /signin "password=$password")
+[ "$code" = 302 ] || fail "Signing in to get the book answered $code"
+curl -sf -b "$work/cookies" -o "$work/book.epub" "$url/saved/books/1/epub" || fail "The book did not download"
+unzip -p "$work/book.epub" OEBPS/cover.jpg > "$work/cover.jpg"
+[ -s "$work/cover.jpg" ] || fail "The book has no cover"
+log=$(docker compose logs tokama 2>&1)
+! grep -F "has the plain photo as its cover" <<< "$log" || fail "The cover was not drawn"
+! cmp -s "$work/cover.jpg" "src/Tokama/Features/Books/Covers/$photo" || fail "The cover is the shipped photo"
 docker compose down -v
 
 echo "== A folder of the machine in place of the volume"
