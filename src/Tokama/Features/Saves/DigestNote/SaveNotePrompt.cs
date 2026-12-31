@@ -6,7 +6,7 @@ namespace Tokama.Features.Saves.DigestNote;
 
 /// <summary>
 /// What the model reads about one saved page. The system prompt is <c>SaveNotePrompt.md</c>. The user message holds the
-/// kind, the title and the text, and nothing else: no address, no interests, no ids.
+/// reader's interests, when they have saved a list, and the page's kind, title and text: no address and no ids.
 /// </summary>
 internal static class SaveNotePrompt
 {
@@ -20,8 +20,9 @@ internal static class SaveNotePrompt
 
     public static string System { get; } = ReadSystem();
 
-    public static string BuildUser(SaveKind kind, string title, string text) =>
-        $"<kind>\n{(kind == SaveKind.Video ? "video" : "page")}\n</kind>\n\n"
+    public static string BuildUser(string? interests, SaveKind kind, string title, string text) =>
+        (string.IsNullOrWhiteSpace(interests) ? "" : PromptText.InterestsBlock(interests) + "\n\n")
+        + $"<kind>\n{(kind == SaveKind.Video ? "video" : "page")}\n</kind>\n\n"
         + $"<title>\n{PromptText.Json(title)}\n</title>\n\n"
         + $"<text>\n{PromptText.Json(PromptText.CutToJsonLength(text, MaxTextJsonChars))}\n</text>\n";
 
