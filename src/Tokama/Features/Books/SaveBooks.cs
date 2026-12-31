@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Tokama.Features.Books.Writing;
 using Tokama.Shared.Books;
 using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
@@ -6,8 +7,37 @@ using Tokama.Shared.Scheduling;
 
 namespace Tokama.Features.Books;
 
-internal sealed class SaveBooks(TokamaDbContext db, BookStore store, TimeProvider time) : ISaveBooks
+internal sealed class SaveBooks(TokamaDbContext db, BookStore store, BookPieces pieces, TimeProvider time) : ISaveBooks
 {
+    public async Task<string?> ArchiveQuestionAsync(long saveId, CancellationToken ct)
+    {
+        if (await store.GetAsync(ct) is not { Enabled: true } settings)
+        {
+            return null;
+        }
+
+        var now = time.GetUtcNow();
+        var zone = await store.ZoneAsync(ct);
+        var next = store.NextTime(settings, zone);
+        bool IsIt(BookPiece piece) => piece.Kind == BookPieceKind.Save && piece.SourceId == saveId;
+
+        // As "Next book" lists it, and still there on that day.
+        if (!(await pieces.ListAsync(now, ct)).Any(p => IsIt(p) && p.LeavesAt >= next))
+        {
+            return null;
+        }
+
+        // A book being written, or waiting for its next try, keeps what it took: archiving changes nothing for this page.
+        var newest = await db.Books.AsNoTracking().OrderByDescending(b => b.Id).FirstOrDefaultAsync(ct);
+        var underWay = newest is { Status: BookStatus.Writing } || (newest is { Status: BookStatus.Failed } && settings.Retrying);
+        if (underWay && (await pieces.OfBookAsync(newest!, settings.Minimum, ct)).Any(IsIt))
+        {
+            return null;
+        }
+
+        return BookWords.ArchiveQuestion(BookDay.Date(zone, next), BookDay.Date(zone, now));
+    }
+
     public async Task<IReadOnlyDictionary<long, SaveBook>> FindAsync(long[] saveIds, CancellationToken ct)
     {
         var found = new Dictionary<long, SaveBook>();

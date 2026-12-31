@@ -26,9 +26,21 @@ public sealed class SavedLibrary(
     private const int _todayMax = 10;
     private static readonly TimeSpan _firstDigestReach = TimeSpan.FromDays(7);
 
-    /// <summary>Newest first. A page number outside the list gives the nearest page.</summary>
-    public async Task<SavedPage> ListAsync(bool archived, int number, CancellationToken ct)
+    /// <summary>
+    /// Newest first. A page number outside the list gives the nearest page. With <paramref name="show"/>, a save of
+    /// this list, the page is the one that has it.
+    /// </summary>
+    public async Task<SavedPage> ListAsync(bool archived, int number, CancellationToken ct, long? show = null)
     {
+        if (show is { } id
+            && await db.Saves.Where(s => s.Id == id && (s.ArchivedAt != null) == archived)
+                .Select(s => (DateTimeOffset?)s.SavedAt).SingleOrDefaultAsync(ct) is { } savedAt)
+        {
+            var newer = await db.Saves.CountAsync(
+                s => (s.ArchivedAt != null) == archived && (s.SavedAt > savedAt || (s.SavedAt == savedAt && s.Id > id)), ct);
+            number = (newer / PageSize) + 1;
+        }
+
         var list = db.Saves.Where(s => (s.ArchivedAt != null) == archived);
         var count = await list.CountAsync(ct);
         var last = Math.Max(1, (count + PageSize - 1) / PageSize);
@@ -93,6 +105,10 @@ public sealed class SavedLibrary(
                 ct);
         return queued > 0 || await db.Saves.AnyAsync(s => s.Id == saveId, ct);
     }
+
+    /// <summary>What to ask before this save is archived; null when it is archived at once.</summary>
+    public async Task<string?> ArchiveQuestionAsync(long saveId, CancellationToken ct) =>
+        books.SingleOrDefault() is { } shelf ? await shelf.ArchiveQuestionAsync(saveId, ct) : null;
 
     /// <summary>False when there is no such save.</summary>
     public async Task<bool> ArchiveAsync(long saveId, bool archived, CancellationToken ct)

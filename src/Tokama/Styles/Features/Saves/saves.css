@@ -12,6 +12,9 @@
 .saves__title a:hover { text-decoration: underline; }
 .saves__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-size: var(--font-size-small); color: var(--color-text-muted); }
 .saves__book { display: inline-flex; align-items: center; gap: var(--space-2); }
+/* The question before a page of the next book is archived, in place of the card's buttons. */
+.saves__item:has(> .saves__ask) { padding-bottom: var(--space-5); }
+.saves__ask { margin-top: var(--space-2); border-radius: var(--radius-lg); }
 .saves__end { display: flex; align-items: center; gap: var(--space-2); margin: 0 calc(var(--space-3) * -1); }
 .saves__note { display: flex; flex-direction: column; gap: var(--space-4); padding-top: var(--space-2); }
 .saves__verdict { display: flex; max-width: var(--measure); flex-direction: column; align-items: flex-start; gap: var(--space-3); color: var(--color-text); text-wrap: pretty; }
