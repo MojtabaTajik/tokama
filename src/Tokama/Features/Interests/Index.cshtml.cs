@@ -137,7 +137,8 @@ public sealed class IndexModel(
         Box = await TryBox.LoadAsync(
             db, tries, rankings.SingleOrDefault(), clock.GetUtcNow(),
             new TryPage(form, list.Versions.Count > 0 ? list.Versions[0].Text : null, _refused, hasResult),
-            context.HttpContext.RequestAborted);
+            context.HttpContext.RequestAborted) with
+        { SaidSaved = SavedMessage is not null };
     }
 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)

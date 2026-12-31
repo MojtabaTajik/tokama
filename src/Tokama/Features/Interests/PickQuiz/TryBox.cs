@@ -50,6 +50,9 @@ internal sealed record TryBox(QuizState State, QuizWords Words)
 
     public TryNotice? Notice { get; init; }
 
+    /// <summary>The page's "Saved" notice already says which list the next digest uses.</summary>
+    public bool SaidSaved { get; init; }
+
     /// <summary>The box is the page's result.</summary>
     public bool Focus { get; init; }
 

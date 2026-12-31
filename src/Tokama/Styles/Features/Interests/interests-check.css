@@ -4,7 +4,7 @@
 .interests-check__offer-text { display: flex; flex-direction: column; gap: var(--space-2); flex: 1 1 20rem; min-width: 0; }
 .interests-check__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); }
 .interests-check__title { font-size: var(--font-size-title); font-weight: var(--font-weight-strong); line-height: var(--line-height-heading); letter-spacing: var(--tracking-heading); text-wrap: balance; }
-.interests-check .interests-check__title { font-size: var(--font-size-lead); letter-spacing: var(--tracking-normal); }
+.interests-check--offer .interests-check__title { font-size: var(--font-size-lead); letter-spacing: var(--tracking-normal); }
 .interests-check__text { max-width: var(--measure); color: var(--color-text-secondary); text-wrap: pretty; }
 .interests-check__small { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); font-size: var(--font-size-small); color: var(--color-text-muted); }
 .interests-check__rows { display: flex; flex-direction: column; }
@@ -25,7 +25,7 @@
 /* A long sentence wraps beside its button in every state; on a phone the button goes below it. */
 .interests-check__foot > span { flex: 1 1 20rem; min-width: 0; }
 .interests-check__price { font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
-.interests-check__busy { flex: none; width: var(--size-icon); height: var(--size-icon); border: var(--focus-ring-width) solid var(--color-accent); border-right-color: transparent; border-radius: var(--radius-round); animation: interests-check-busy 0.8s linear infinite; }
+.interests-check__busy { flex: none; width: var(--size-icon); height: var(--size-icon); border: var(--border-width-strong) solid var(--color-accent); border-right-color: transparent; border-radius: var(--radius-round); animation: interests-check-busy 0.8s linear infinite; }
 /* The title wraps beside the spinner, which would else stand on a line of its own above it. */
 .interests-check__head:has(> .interests-check__busy) { flex-wrap: nowrap; }
 @keyframes interests-check-busy { to { transform: rotate(360deg); } }

@@ -92,7 +92,7 @@ else
       <p class="interests-check__text">@(!Model.Trying
           ? $"It {parts("missed", "picked", list)}. Change your interests below so the next digests fit better."
           : fresh
-              ? $"On these {total} articles it still {parts("misses", "picks", list)}.{(stopped ? "" : " Your next digest uses this list.")}"
+              ? $"On these {total} articles it still {parts("misses", "picks", list)}.{(stopped || Model.SaidSaved ? "" : " Your next digest uses this list.")}"
               : $"It {parts("missed", "picked", list)}.")</p>
       <partial name="/Features/Interests/PickQuiz/_TryRows.cshtml" model="rows" />
     }

@@ -217,10 +217,14 @@ public sealed class TryPageTests(DatabaseFixture databases) : DigestTestBase(dat
 
         await RunAsync(factory);
         var main = await MainAsync(client);
+        var later = await MainAsync(client);
 
         Assert.StartsWith("Your saved list agrees with you on ", Box(main), StringComparison.Ordinal);
         Assert.Contains("Saved. Tokama read", Text(main), StringComparison.Ordinal);
         Assert.DoesNotContain("Discard changes", Text(main), StringComparison.Ordinal);
+        // Said once: by the "Saved" notice while it shows, else by the box.
+        Assert.DoesNotContain("Your next digest uses this list", Box(main), StringComparison.Ordinal);
+        Assert.Contains("Your next digest uses this list", Box(later), StringComparison.Ordinal);
     }
 
     [Fact]

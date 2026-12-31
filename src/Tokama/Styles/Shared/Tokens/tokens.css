@@ -81,6 +81,7 @@
   --width-moment: 27rem;            /* a card that is alone on its page */
   --measure: 66ch;
   --border-width: 1px;
+  --border-width-strong: 2px;       /* the line of a spinner */
   --focus-ring-width: 2px;
   --focus-ring-offset: 1px;
   --duration-fast: 120ms;
