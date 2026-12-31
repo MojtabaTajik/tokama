@@ -34,10 +34,11 @@ Pick a colour by what it is for, not by how it looks: an error is `--color-dange
 | `--color-accent` | `#1A4FE0` | `#8AB4FF` | What you pressed or chose, and the icon of a plain notice |
 | `--color-accent-wash` | `rgba(31, 91, 255, 0.12)` | `rgba(31, 91, 255, 0.28)` | Behind it |
 | `--color-focus` | `#1A4FE0` | `#7FB2FF` | The ring around the element that has the focus |
-| `--color-mark` | `#F7E9C6` | `#574621` | The highlighter behind a word |
+| `--color-mark` | `#D6E2FF` | `#1D3FA8` | The highlighter behind a word |
 | `--color-ok` | `#236642` | `#6CBF8B` | It worked |
 | `--color-warn` | `#8A5300` | `#E0B062` | Look at this |
-| `--color-warn-wash` | `#FFF0D2` | `#30281A` | Behind a warning |
+| `--color-ok-wash` | `#DCF0E3` | `rgba(108, 191, 139, 0.12)` | Behind a message that it worked |
+| `--color-warn-wash` | `#FFF0D2` | `#3A2E12` | Behind a warning |
 | `--color-danger` | `#A32D24` | `#FF9A8F` | It failed, or this removes something |
 | `--color-urgent` | `#A32D24` | `#FF9A8F` | The tag “Act now” |
 | `--color-urgent-wash` | `rgba(224, 62, 48, 0.13)` | `rgba(224, 62, 48, 0.24)` | Behind it |

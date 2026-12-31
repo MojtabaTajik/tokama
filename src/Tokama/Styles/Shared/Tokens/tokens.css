@@ -93,7 +93,6 @@
   /* Derived */
   --paper: linear-gradient(var(--color-veil), var(--color-veil)), var(--paper-grain);   /* with background-size: auto, var(--size-paper) */
   --color-hover: color-mix(in srgb, var(--color-text) 6%, transparent);
-  --color-ok-wash: color-mix(in srgb, var(--color-ok) 12%, transparent);
   --color-danger-wash: color-mix(in srgb, var(--color-danger) 12%, transparent);
 }
 

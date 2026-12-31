@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 2056" width="880" height="2056" role="img" aria-label="The colours of the Light theme">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 2096" width="880" height="2096" role="img" aria-label="The colours of the Light theme">
 <style>text{font-family:-apple-system, 'Segoe UI', system-ui, sans-serif;font-size:13px}.t{font-size:22px;font-weight:700;fill:#0F1729}.g{font-size:11px;font-weight:600;letter-spacing:.06em;fill:#566273}.n{font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace;font-size:12.5px;fill:#0F1729}.v{font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace;font-size:12px;fill:#566273}.u{fill:#3A465A}</style>
-<rect width="880" height="2056" rx="14" fill="#F6F8FC"/>
+<rect width="880" height="2096" rx="14" fill="#F6F8FC"/>
 <text x="24" y="44" class="t">Light</text>
 <text x="24" y="80" class="g">THE PAGE</text>
 <rect x="16" y="92" width="848" height="320" rx="10" fill="#FFFFFF" stroke="rgba(11, 31, 77, 0.12)"/>
@@ -140,12 +140,12 @@
 <text x="500" y="1089" class="u">The ring around the element that has the focus</text>
 <line x1="16" x2="864" y1="1104" y2="1104" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1112" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1112" width="44" height="24" rx="6" fill="#F7E9C6" stroke="rgba(11, 31, 77, 0.2)"/>
+<rect x="28" y="1112" width="44" height="24" rx="6" fill="#D6E2FF" stroke="rgba(11, 31, 77, 0.2)"/>
 <text x="88" y="1129" class="n">--color-mark</text>
-<text x="300" y="1129" class="v">#F7E9C6</text>
+<text x="300" y="1129" class="v">#D6E2FF</text>
 <text x="500" y="1129" class="u">The highlighter behind a word</text>
 <text x="24" y="1176" class="g">MESSAGES</text>
-<rect x="16" y="1188" width="848" height="240" rx="10" fill="#FFFFFF" stroke="rgba(11, 31, 77, 0.12)"/>
+<rect x="16" y="1188" width="848" height="280" rx="10" fill="#FFFFFF" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1196" width="44" height="24" rx="6" fill="#F6F8FC"/>
 <rect x="28" y="1196" width="44" height="24" rx="6" fill="#236642" stroke="rgba(11, 31, 77, 0.2)"/>
 <text x="88" y="1213" class="n">--color-ok</text>
@@ -159,111 +159,117 @@
 <text x="500" y="1253" class="u">Look at this</text>
 <line x1="16" x2="864" y1="1268" y2="1268" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1276" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1276" width="44" height="24" rx="6" fill="#FFF0D2" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1293" class="n">--color-warn-wash</text>
-<text x="300" y="1293" class="v">#FFF0D2</text>
-<text x="500" y="1293" class="u">Behind a warning</text>
+<rect x="28" y="1276" width="44" height="24" rx="6" fill="#DCF0E3" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="1293" class="n">--color-ok-wash</text>
+<text x="300" y="1293" class="v">#DCF0E3</text>
+<text x="500" y="1293" class="u">Behind a message that it worked</text>
 <line x1="16" x2="864" y1="1308" y2="1308" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1316" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1316" width="44" height="24" rx="6" fill="#A32D24" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1333" class="n">--color-danger</text>
-<text x="300" y="1333" class="v">#A32D24</text>
-<text x="500" y="1333" class="u">It failed, or this removes something</text>
+<rect x="28" y="1316" width="44" height="24" rx="6" fill="#FFF0D2" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="1333" class="n">--color-warn-wash</text>
+<text x="300" y="1333" class="v">#FFF0D2</text>
+<text x="500" y="1333" class="u">Behind a warning</text>
 <line x1="16" x2="864" y1="1348" y2="1348" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1356" width="44" height="24" rx="6" fill="#F6F8FC"/>
 <rect x="28" y="1356" width="44" height="24" rx="6" fill="#A32D24" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1373" class="n">--color-urgent</text>
+<text x="88" y="1373" class="n">--color-danger</text>
 <text x="300" y="1373" class="v">#A32D24</text>
-<text x="500" y="1373" class="u">The tag “Act now”</text>
+<text x="500" y="1373" class="u">It failed, or this removes something</text>
 <line x1="16" x2="864" y1="1388" y2="1388" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1396" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1396" width="44" height="24" rx="6" fill="rgba(224, 62, 48, 0.13)" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1413" class="n">--color-urgent-wash</text>
-<text x="300" y="1413" class="v">rgba(224, 62, 48, 0.13)</text>
-<text x="500" y="1413" class="u">Behind it</text>
-<text x="24" y="1460" class="g">TOPICS</text>
-<rect x="16" y="1472" width="848" height="560" rx="10" fill="#FFFFFF" stroke="rgba(11, 31, 77, 0.12)"/>
-<rect x="28" y="1480" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1480" width="44" height="24" rx="6" fill="#6B3A12" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1497" class="n">--color-topic-1</text>
-<text x="300" y="1497" class="v">#6B3A12</text>
-<text x="500" y="1497" class="u">The tag of the first topic. The colours repeat after the sixth</text>
-<line x1="16" x2="864" y1="1512" y2="1512" stroke="rgba(11, 31, 77, 0.12)"/>
+<rect x="28" y="1396" width="44" height="24" rx="6" fill="#A32D24" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="1413" class="n">--color-urgent</text>
+<text x="300" y="1413" class="v">#A32D24</text>
+<text x="500" y="1413" class="u">The tag “Act now”</text>
+<line x1="16" x2="864" y1="1428" y2="1428" stroke="rgba(11, 31, 77, 0.12)"/>
+<rect x="28" y="1436" width="44" height="24" rx="6" fill="#F6F8FC"/>
+<rect x="28" y="1436" width="44" height="24" rx="6" fill="rgba(224, 62, 48, 0.13)" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="1453" class="n">--color-urgent-wash</text>
+<text x="300" y="1453" class="v">rgba(224, 62, 48, 0.13)</text>
+<text x="500" y="1453" class="u">Behind it</text>
+<text x="24" y="1500" class="g">TOPICS</text>
+<rect x="16" y="1512" width="848" height="560" rx="10" fill="#FFFFFF" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1520" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1520" width="44" height="24" rx="6" fill="#F8E3D2" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1537" class="n">--color-topic-1-wash</text>
-<text x="300" y="1537" class="v">#F8E3D2</text>
-<text x="500" y="1537" class="u">Behind it</text>
+<rect x="28" y="1520" width="44" height="24" rx="6" fill="#6B3A12" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="1537" class="n">--color-topic-1</text>
+<text x="300" y="1537" class="v">#6B3A12</text>
+<text x="500" y="1537" class="u">The tag of the first topic. The colours repeat after the sixth</text>
 <line x1="16" x2="864" y1="1552" y2="1552" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1560" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1560" width="44" height="24" rx="6" fill="#28492F" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1577" class="n">--color-topic-2</text>
-<text x="300" y="1577" class="v">#28492F</text>
-<text x="500" y="1577" class="u">The second topic</text>
+<rect x="28" y="1560" width="44" height="24" rx="6" fill="#F8E3D2" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="1577" class="n">--color-topic-1-wash</text>
+<text x="300" y="1577" class="v">#F8E3D2</text>
+<text x="500" y="1577" class="u">Behind it</text>
 <line x1="16" x2="864" y1="1592" y2="1592" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1600" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1600" width="44" height="24" rx="6" fill="#DDEBDD" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1617" class="n">--color-topic-2-wash</text>
-<text x="300" y="1617" class="v">#DDEBDD</text>
-<text x="500" y="1617" class="u">Behind it</text>
+<rect x="28" y="1600" width="44" height="24" rx="6" fill="#28492F" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="1617" class="n">--color-topic-2</text>
+<text x="300" y="1617" class="v">#28492F</text>
+<text x="500" y="1617" class="u">The second topic</text>
 <line x1="16" x2="864" y1="1632" y2="1632" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1640" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1640" width="44" height="24" rx="6" fill="#5C4212" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1657" class="n">--color-topic-3</text>
-<text x="300" y="1657" class="v">#5C4212</text>
-<text x="500" y="1657" class="u">The third topic</text>
+<rect x="28" y="1640" width="44" height="24" rx="6" fill="#DDEBDD" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="1657" class="n">--color-topic-2-wash</text>
+<text x="300" y="1657" class="v">#DDEBDD</text>
+<text x="500" y="1657" class="u">Behind it</text>
 <line x1="16" x2="864" y1="1672" y2="1672" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1680" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1680" width="44" height="24" rx="6" fill="#F7E9C6" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1697" class="n">--color-topic-3-wash</text>
-<text x="300" y="1697" class="v">#F7E9C6</text>
-<text x="500" y="1697" class="u">Behind it</text>
+<rect x="28" y="1680" width="44" height="24" rx="6" fill="#5C4212" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="1697" class="n">--color-topic-3</text>
+<text x="300" y="1697" class="v">#5C4212</text>
+<text x="500" y="1697" class="u">The third topic</text>
 <line x1="16" x2="864" y1="1712" y2="1712" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1720" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1720" width="44" height="24" rx="6" fill="#4A3260" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1737" class="n">--color-topic-4</text>
-<text x="300" y="1737" class="v">#4A3260</text>
-<text x="500" y="1737" class="u">The fourth topic</text>
+<rect x="28" y="1720" width="44" height="24" rx="6" fill="#F7E9C6" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="1737" class="n">--color-topic-3-wash</text>
+<text x="300" y="1737" class="v">#F7E9C6</text>
+<text x="500" y="1737" class="u">Behind it</text>
 <line x1="16" x2="864" y1="1752" y2="1752" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1760" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1760" width="44" height="24" rx="6" fill="#E8DFF0" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1777" class="n">--color-topic-4-wash</text>
-<text x="300" y="1777" class="v">#E8DFF0</text>
-<text x="500" y="1777" class="u">Behind it</text>
+<rect x="28" y="1760" width="44" height="24" rx="6" fill="#4A3260" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="1777" class="n">--color-topic-4</text>
+<text x="300" y="1777" class="v">#4A3260</text>
+<text x="500" y="1777" class="u">The fourth topic</text>
 <line x1="16" x2="864" y1="1792" y2="1792" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1800" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1800" width="44" height="24" rx="6" fill="#1D4668" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1817" class="n">--color-topic-5</text>
-<text x="300" y="1817" class="v">#1D4668</text>
-<text x="500" y="1817" class="u">The fifth topic</text>
+<rect x="28" y="1800" width="44" height="24" rx="6" fill="#E8DFF0" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="1817" class="n">--color-topic-4-wash</text>
+<text x="300" y="1817" class="v">#E8DFF0</text>
+<text x="500" y="1817" class="u">Behind it</text>
 <line x1="16" x2="864" y1="1832" y2="1832" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1840" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1840" width="44" height="24" rx="6" fill="#DBE8F3" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1857" class="n">--color-topic-5-wash</text>
-<text x="300" y="1857" class="v">#DBE8F3</text>
-<text x="500" y="1857" class="u">Behind it</text>
+<rect x="28" y="1840" width="44" height="24" rx="6" fill="#1D4668" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="1857" class="n">--color-topic-5</text>
+<text x="300" y="1857" class="v">#1D4668</text>
+<text x="500" y="1857" class="u">The fifth topic</text>
 <line x1="16" x2="864" y1="1872" y2="1872" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1880" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1880" width="44" height="24" rx="6" fill="#6B2C48" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1897" class="n">--color-topic-6</text>
-<text x="300" y="1897" class="v">#6B2C48</text>
-<text x="500" y="1897" class="u">The sixth topic</text>
+<rect x="28" y="1880" width="44" height="24" rx="6" fill="#DBE8F3" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="1897" class="n">--color-topic-5-wash</text>
+<text x="300" y="1897" class="v">#DBE8F3</text>
+<text x="500" y="1897" class="u">Behind it</text>
 <line x1="16" x2="864" y1="1912" y2="1912" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1920" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1920" width="44" height="24" rx="6" fill="#F6DFE7" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1937" class="n">--color-topic-6-wash</text>
-<text x="300" y="1937" class="v">#F6DFE7</text>
-<text x="500" y="1937" class="u">Behind it</text>
+<rect x="28" y="1920" width="44" height="24" rx="6" fill="#6B2C48" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="1937" class="n">--color-topic-6</text>
+<text x="300" y="1937" class="v">#6B2C48</text>
+<text x="500" y="1937" class="u">The sixth topic</text>
 <line x1="16" x2="864" y1="1952" y2="1952" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1960" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1960" width="44" height="24" rx="6" fill="#3A465A" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="1977" class="n">--color-tag</text>
-<text x="300" y="1977" class="v">#3A465A</text>
-<text x="500" y="1977" class="u">Every other tag, such as “Update” or “Other”</text>
+<rect x="28" y="1960" width="44" height="24" rx="6" fill="#F6DFE7" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="1977" class="n">--color-topic-6-wash</text>
+<text x="300" y="1977" class="v">#F6DFE7</text>
+<text x="500" y="1977" class="u">Behind it</text>
 <line x1="16" x2="864" y1="1992" y2="1992" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="2000" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="2000" width="44" height="24" rx="6" fill="#E4EAF4" stroke="rgba(11, 31, 77, 0.2)"/>
-<text x="88" y="2017" class="n">--color-tag-wash</text>
-<text x="300" y="2017" class="v">#E4EAF4</text>
-<text x="500" y="2017" class="u">Behind it</text>
+<rect x="28" y="2000" width="44" height="24" rx="6" fill="#3A465A" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="2017" class="n">--color-tag</text>
+<text x="300" y="2017" class="v">#3A465A</text>
+<text x="500" y="2017" class="u">Every other tag, such as “Update” or “Other”</text>
+<line x1="16" x2="864" y1="2032" y2="2032" stroke="rgba(11, 31, 77, 0.12)"/>
+<rect x="28" y="2040" width="44" height="24" rx="6" fill="#F6F8FC"/>
+<rect x="28" y="2040" width="44" height="24" rx="6" fill="#E4EAF4" stroke="rgba(11, 31, 77, 0.2)"/>
+<text x="88" y="2057" class="n">--color-tag-wash</text>
+<text x="300" y="2057" class="v">#E4EAF4</text>
+<text x="500" y="2057" class="u">Behind it</text>
 </svg>
