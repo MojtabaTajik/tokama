@@ -135,11 +135,14 @@ public sealed class PickQuizScriptTests(TestDb db, BrowserFixture browser) : ICl
         await page.WaitForURLAsync("**/interests/check#a10");
         await Expect(yes).ToHaveAttributeAsync("aria-pressed", "true");
         await page.WaitForLoadStateAsync(LoadState.Load);
-        Assert.True(await yes.EvaluateAsync<bool>(Uncovered), "The answer is out of sight after the press.");
+        // The script puts the button back after the load, so the place is waited for.
+        await page.WaitForFunctionAsync(Uncovered, await yes.ElementHandleAsync());
         // On a tall phone the progress bar comes back where the answers stood: they move up to stand above it.
         if (width != 390 || height != 844)
         {
-            Assert.Equal(before.Y, (await yes.BoundingBoxAsync())!.Y, 2f);
+            await page.WaitForFunctionAsync(
+                "([button, y]) => Math.abs(button.getBoundingClientRect().top - y) < 2",
+                new object[] { await yes.ElementHandleAsync(), before.Y });
         }
     }
 }

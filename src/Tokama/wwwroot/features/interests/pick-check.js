@@ -12,8 +12,9 @@
   if (saved === null) return;
   sessionStorage.removeItem(key);
   const [position, answer, top] = JSON.parse(saved);
-  // After the load: the browser's own jump to the address's #a… comes before it.
-  window.addEventListener('load', () => {
+  // A task after the load: WebKit makes the browser's own jump to the address's #a… only after the load event, and
+  // that jump would undo this.
+  window.addEventListener('load', () => setTimeout(() => {
     const button = document.querySelector(`#a${Number(position)} button[value="${answer === 'yes' ? 'yes' : 'no'}"]`);
     if (!button) return;
     const move = (to) => window.scrollBy({ top: button.getBoundingClientRect().top - to, behavior: 'instant' });
@@ -22,5 +23,5 @@
     const bar = document.querySelector('.interests-check__bar');
     const room = bar.getBoundingClientRect().top - button.getBoundingClientRect().height;
     if (getComputedStyle(bar).position === 'sticky' && top > room) move(room);
-  });
+  }, 0));
 })();

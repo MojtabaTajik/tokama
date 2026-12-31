@@ -20,7 +20,7 @@
           <div class="row__main">
             @if (WebLink.Href(article.Url) is { } href)
             {
-              <a class="row__title interests-check__link" href="@href" target="_blank" rel="noopener noreferrer" dir="auto"><span id="t@(article.Position)">@article.Title</span><tk-icon name="external-link" class="icon--sm interests-check__out" /><span class="u-visually-hidden"> (opens in a new tab)</span></a>
+              <a class="row__title" href="@href" target="_blank" rel="noopener noreferrer" dir="auto"><span class="interests-check__name" id="t@(article.Position)">@article.Title</span><tk-icon name="external-link" class="icon--sm interests-check__out" /><span class="u-visually-hidden"> (opens in a new tab)</span></a>
             }
             else
             {

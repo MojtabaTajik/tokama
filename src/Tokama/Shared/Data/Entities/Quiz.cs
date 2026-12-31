@@ -12,7 +12,8 @@ public sealed class Quiz
 }
 
 /// <summary>
-/// Owner: Interests. One article of the quiz, with its own copy of what is shown, because pruning may delete the item.
+/// Owner: Interests. One article of the quiz. The page shows the item's text while the item is there; the copy kept here
+/// is the fallback, because pruning may delete the item.
 /// The answers live here only: they are no feedback, and the model never sees them.
 /// </summary>
 public sealed class QuizArticle

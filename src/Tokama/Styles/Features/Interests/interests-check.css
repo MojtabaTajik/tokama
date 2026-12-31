@@ -16,8 +16,10 @@
 .interests-check__quiz, .interests-check__result { display: flex; flex-direction: column; gap: var(--space-6); max-width: 46rem; }
 .interests-check__result { gap: var(--space-7); }
 .interests-check__item { align-items: flex-start; gap: var(--space-5); padding: var(--space-5) 0; scroll-margin-top: var(--space-5); }
-.interests-check__link { display: flex; align-items: flex-start; gap: var(--space-2); }
-.interests-check__out { flex: none; margin-top: var(--space-1); color: var(--color-text-muted); }
+/* The icon follows the title's last word and never wraps alone: the title keeps the room at its end, and the icon,
+   pulled back into it, takes none of its own. A word joiner does not hold an icon to a word. */
+.interests-check__name { padding-inline-end: calc(var(--space-5) + var(--space-2)); }
+.interests-check__out { display: inline-block; margin-inline-start: calc(var(--space-5) * -1); vertical-align: calc(var(--space-icon-offset-sm) * -1); color: var(--color-text-muted); }
 .interests-check__excerpt, .interests-check__full { margin-top: var(--space-1); color: var(--color-text-secondary); overflow-wrap: anywhere; }
 /* Open, the whole text stands in the place of its start. */
 .interests-check__excerpt:has(+ .interests-check__more[open]) { display: none; }
@@ -34,6 +36,7 @@
 .interests-check__section { display: flex; flex-direction: column; gap: var(--space-3); }
 
 @media (max-width: 720px) {
+  .interests-check__toggle { min-height: var(--size-control); }
   .interests-check__item { gap: var(--space-4); }
   .interests-check__answer { flex: 1 1 0; }
   .interests-check__bar { bottom: calc(var(--size-tabbar) + var(--space-safe-bottom)); }
