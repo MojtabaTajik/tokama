@@ -103,7 +103,9 @@ public sealed class EpubFileTests
         // Six chapters, each the 16,000 tokens of an answer as paragraphs of the longest kind, in three bytes a character.
         var chapter = new BookChapter(new string('語', 120), 6_600,
             [.. Enumerable.Range(0, 32).Select(_ => new BookBlock(Text: new string('語', 2_000), Sources: [1, 2, 3, 4]))], []);
-        var largest = BookFiles.Covers.Select(c => BookFiles.Cover(c.Name)!).MaxBy(c => c.Jpeg.Length);
+        var largest = BookFiles.Covers.Select(c => BookFiles.Cover(c.Name)!)
+            .Select(c => c with { Jpeg = CoverDrawing.Draw(c.Jpeg.Span, "A book", new DateOnly(2027, 1, 3)) })
+            .MaxBy(c => c.Jpeg.Length);
 
         var file = EpubFile.Build(Book() with { Content = new BookContent([.. Enumerable.Repeat(chapter, 6)]), Cover = largest });
 

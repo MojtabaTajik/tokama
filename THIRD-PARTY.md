@@ -7,7 +7,7 @@
 | [Mozilla Readability](https://github.com/mozilla/readability) 0.6.0 | `extension/vendor/` | Apache-2.0, notice beside it |
 | Transcript reader ported from [Implighter](https://github.com/MojtabaTajik/Implighter) | `extension/youtube.js` | MIT, notice in the file |
 | [Lucide](https://lucide.dev) icons | `src/Tokama/Shared/Web/Components/Icon/` | ISC, notice beside them |
-| Inter and JetBrains Mono fonts | `src/Tokama/wwwroot/shared/`, `extension/fonts/` | SIL Open Font License 1.1, notices beside them |
+| Inter and JetBrains Mono fonts | `src/Tokama/wwwroot/shared/`, `extension/fonts/`, `src/Tokama/Features/Books/Epub/Fonts/` | SIL Open Font License 1.1, notices beside them |
 | Book cover photos | `src/Tokama/Features/Books/Covers/` | CC0 1.0, source of each in `LICENSES.md` |
 
 ## Packages the app is built with
@@ -23,5 +23,17 @@
 | EFCore.NamingConventions | Apache-2.0 |
 | SQLitePCLRaw | Apache-2.0 |
 | SQLite, inside SQLitePCLRaw's `e_sqlite3` library | Public domain |
+| SkiaSharp | MIT |
+| Skia, inside SkiaSharp's `libSkiaSharp` library | BSD-3-Clause |
+| libjpeg-turbo, libpng, zlib, FreeType and the other libraries built into `libSkiaSharp` | Their own, in the library's `THIRD-PARTY-NOTICES.txt` |
+
+The Inter TTFs in `src/Tokama/Features/Books/Epub/Fonts/` are `InterDisplay-Bold.ttf` and `InterDisplay-Medium.ttf`,
+unchanged, from `Inter-4.1.zip` of [release v4.1 of rsms/inter](https://github.com/rsms/inter/releases/tag/v4.1). SHA-256
+of the archive: `9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e`.
+
+The image holds SkiaSharp's `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt` in `/app/licenses/SkiaSharp/`, both from the
+package `SkiaSharp.NativeAssets.Linux.NoDependencies`.
+
+Portions of this software are copyright © The FreeType Project (www.freetype.org). All rights reserved.
 
 Versions are in `Directory.Packages.props`. Packages used only by the tests are listed there too.
