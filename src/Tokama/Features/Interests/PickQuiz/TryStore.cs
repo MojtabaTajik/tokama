@@ -77,8 +77,10 @@ public sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProvid
         var open = await runs.Where(t => t.BaselineId != null && t.ClosedAt == null)
             .OrderByDescending(t => t.Id)
             .FirstOrDefaultAsync(ct);
-        // A finished try of what is saved by now has nothing left to offer: the saved list's own run is the page.
-        if (open is { Status: TryStatus.Ok or TryStatus.Failed } && InterestsLayout.SameList(open.Text, saved))
+        // A finished try whose list was saved since the press has nothing left to offer, also after a later save.
+        if (open is { Status: TryStatus.Ok or TryStatus.Failed }
+            && (await db.Interests.Where(i => i.SavedAt >= open.CreatedAt).Select(i => i.Text).ToListAsync(ct))
+                .Exists(text => InterestsLayout.SameList(open.Text, text)))
         {
             open = null;
         }

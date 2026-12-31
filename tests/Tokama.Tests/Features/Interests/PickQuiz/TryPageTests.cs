@@ -224,6 +224,25 @@ public sealed class TryPageTests(DatabaseFixture databases) : DigestTestBase(dat
     }
 
     [Fact]
+    public async Task A_tried_text_that_was_saved_does_not_come_back_after_a_later_save()
+    {
+        await SeedAsync();
+        await using var factory = App(Provider(Picks("1"), Picks("1", "2")));
+        using var client = Browser(factory);
+        using var started = await TryAsync(client, _changed);
+        using var tried = await PostAsync(client, "", ("view", "text"), ("base", "1"), ("text", _changed));
+        factory.Clock.Advance(TimeSpan.FromMinutes(1));
+        using var later = await PostAsync(
+            client, "", ("view", "text"), ("base", "2"), ("text", "## AI\n- [low] canary-later\n"));
+        await RunAsync(factory);
+
+        var form = (await MainAsync(client)).QuerySelector("#interests-form")!.OuterHtml;
+
+        Assert.Contains("canary-later", form, StringComparison.Ordinal);
+        Assert.DoesNotContain("canary-tried", form, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Saving_another_text_while_a_try_runs_shows_the_try_without_saying_saved()
     {
         await SeedAsync();
