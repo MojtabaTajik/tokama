@@ -1,11 +1,13 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Tokama.Shared.Versioning;
@@ -93,11 +95,23 @@ public sealed partial class BoardTests(DatabaseFixture databases, BrowserFixture
         var made = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         var failed = new ConcurrentBag<string>();
         var scenes = Scenes();
-        Func<Task>[] work = [() => RenderExtensionAsync(made, failed), .. scenes.Select(s => (Func<Task>)(() => RenderAsync(s, made, failed)))];
-        await Parallel.ForEachAsync(
-            work,
-            new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = Ct },
-            async (render, _) => await render());
+        var hosts = new ConcurrentBag<Host>(); // those that no scene has at the moment
+        try
+        {
+            Func<Task>[] work = [() => RenderExtensionAsync(made, failed), .. scenes.Select(x => (Func<Task>)(() => RenderAsync(x, hosts, made, failed)))];
+            await Parallel.ForEachAsync(
+                work,
+                new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = Ct },
+                async (render, _) => await render());
+        }
+        finally
+        {
+            foreach (var host in hosts)
+            {
+                await host.DisposeAsync();
+            }
+        }
+
         Assert.True(failed.IsEmpty, "Boards could not be made:\n" + string.Join('\n', failed.Order(StringComparer.Ordinal)));
 
         var css = StyleBundle.Load(typeof(StyleBundle).Assembly, _ => true).Css;
@@ -106,14 +120,52 @@ public sealed partial class BoardTests(DatabaseFixture databases, BrowserFixture
         return new(made, StringComparer.Ordinal);
     }
 
-    private async Task RenderAsync(Scene scene, ConcurrentDictionary<string, string> made, ConcurrentBag<string> failed)
+    // A host takes far longer to start than its pages take to draw. A scene that is only rows, read by a reader who is
+    // signed in, borrows a host that another scene has used and brings its rows along. One that changes what the host
+    // holds in memory, its clock included, keeps a host of its own.
+    private async Task RenderAsync(
+        Scene scene, ConcurrentBag<Host> hosts, ConcurrentDictionary<string, string> made, ConcurrentBag<string> failed)
     {
-        await using var db = new TestDb(databases);
-        await db.InitializeAsync();
-        await scene.Seed(db);
+        var shares = !scene.OwnHost && !scene.SignedOut && scene.Services is null && scene.Started is null;
+        if (!shares || !hosts.TryTake(out var host))
+        {
+            host = Start(scene);
+        }
 
-        using var certificate = BrowserFixture.Certificate();
-        await using var factory = new TokamaWebFactory(
+        try
+        {
+            await using (var rows = new TestDb(databases))
+            {
+                await rows.InitializeAsync();
+                await scene.Seed(rows);
+                Copy(rows.ConnectionString, host.Db.ConnectionString);
+            }
+
+            if (scene.Started is not null)
+            {
+                await scene.Started(host.Factory.Services, host.Db);
+            }
+
+            await RenderBoardsAsync(scene, host.Address, made, failed);
+        }
+        finally
+        {
+            if (shares)
+            {
+                hosts.Add(host);
+            }
+            else
+            {
+                await host.DisposeAsync();
+            }
+        }
+    }
+
+    private Host Start(Scene scene)
+    {
+        var db = new TestDb(databases);
+        var certificate = BrowserFixture.Certificate();
+        var factory = new TokamaWebFactory(
             db.ConnectionString,
             signIn: scene.SignedOut ? TestSignIn.Cookie : TestSignIn.Header,
             testServices: services =>
@@ -124,23 +176,47 @@ public sealed partial class BoardTests(DatabaseFixture databases, BrowserFixture
         factory.UseKestrel(o => o.Listen(IPAddress.Loopback, 0, listen => listen.UseHttps(certificate)));
         factory.StartServer();
         var address = new Uri(factory.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single());
+        return new(db, factory, certificate, address);
+    }
 
-        if (scene.Started is not null)
+    private sealed record Host(TestDb Db, TokamaWebFactory Factory, X509Certificate2 Certificate, Uri Address) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
         {
-            await scene.Started(factory.Services, db);
+            await Factory.DisposeAsync();
+            Certificate.Dispose();
+            await Db.DisposeAsync();
         }
+    }
+
+    // SQLite's own way to replace what an open database holds: the host keeps its connections.
+    private static void Copy(string from, string to)
+    {
+        using var source = new SqliteConnection(from);
+        using var target = new SqliteConnection(to);
+        source.Open();
+        target.Open();
+        source.BackupDatabase(target);
+    }
+
+    private async Task RenderBoardsAsync(
+        Scene scene, Uri address, ConcurrentDictionary<string, string> made, ConcurrentBag<string> failed)
+    {
+        Dictionary<string, string> signedIn = scene.SignedOut ? [] : new() { [TestAuthHandler.HeaderName] = "1" };
+        await using var context = await browser.NewContextAsync(new BrowserNewContextOptions
+        {
+            BaseURL = address.ToString(),
+            IgnoreHTTPSErrors = true,
+            TimezoneId = "Europe/Amsterdam",
+            Locale = "en-GB",
+            ViewportSize = new() { Width = 1440, Height = 900 },
+        });
 
         foreach (var board in scene.Boards)
         {
-            await using var context = await browser.NewContextAsync(new BrowserNewContextOptions
-            {
-                BaseURL = address.ToString(),
-                IgnoreHTTPSErrors = true,
-                TimezoneId = "Europe/Amsterdam",
-                Locale = "en-GB",
-                ViewportSize = new() { Width = 1440, Height = 900 },
-                ExtraHTTPHeaders = scene.SignedOut ? [] : new Dictionary<string, string> { [TestAuthHandler.HeaderName] = "1" },
-            });
+            // A board may take these away from the context.
+            await context.SetExtraHTTPHeadersAsync(signedIn);
+            await context.SetOfflineAsync(false);
             var page = await context.NewPageAsync();
             page.SetDefaultTimeout(15_000);
             try
@@ -167,6 +243,10 @@ public sealed partial class BoardTests(DatabaseFixture databases, BrowserFixture
             catch (Exception e) when (e is PlaywrightException or TimeoutException or InvalidOperationException)
             {
                 failed.Add($"{board.Name} ({board.Path}): {e.Message.ReplaceLineEndings(" ")}");
+            }
+            finally
+            {
+                await page.CloseAsync();
             }
         }
     }
