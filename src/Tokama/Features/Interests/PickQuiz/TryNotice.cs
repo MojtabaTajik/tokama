@@ -9,6 +9,8 @@ namespace Tokama.Features.Interests.PickQuiz;
 /// <param name="KeyLink">The words of a link to the API key page, which opens in a new tab so that the form stays.</param>
 internal sealed record TryNotice(string Kind, string Text, string? Title = null, string? KeyLink = null)
 {
+    public const string NotInForm = "Your text doesn’t open in the form, so changes can’t be put into it.";
+
     /// <summary>Null for a refusal that the page shows by itself.</summary>
     public static TryNotice? Of(TryStart refused, QuizWords words, bool suggesting = false) => refused.Kind switch
     {
@@ -18,6 +20,7 @@ internal sealed record TryNotice(string Kind, string Text, string? Title = null,
         TryStartKind.Suggesting => new("info", suggesting
             ? "Tokama is already looking for changes. What you typed here is still in the form."
             : "Tokama is looking for changes. Your changes are still in the form: press Try it when it is done."),
+        TryStartKind.NotInForm => new("info", NotInForm),
         TryStartKind.NothingToTry => new("info",
             "Nothing to try yet: the form holds your saved list. Change something first."),
         TryStartKind.NoKey => Failed(refused.ErrorKind, suggesting),

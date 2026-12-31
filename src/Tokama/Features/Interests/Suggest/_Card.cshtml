@@ -21,11 +21,11 @@
   </div>
   @if (rows.Count > 0)
   {
-    <p class="interests-check__text">From @theArticles Tokama got wrong. Accept puts a change into the form below. Nothing is saved until you press Save.</p>
+    <p class="interests-check__text">From @theArticles Tokama got wrong. @(suggest.NotInForm ? TryNotice.NotInForm : "Accept puts a change into the form below; nothing is saved until you press Save. Accept all you want before you save.")</p>
   }
   else if (suggest.Set.Changes.Count == 0)
   {
-    <p class="interests-check__text">Tokama found no pattern in @theArticles it got wrong. @(suggest.Wrong == 1 ? "It may be a close call." : "They may be close calls.") You can still change your interests yourself and press Try it.</p>
+    <p class="interests-check__text">Tokama found no change that fits @theArticles it got wrong. @(suggest.Wrong == 1 ? "It may be a close call." : "They may be close calls.") You can still change your interests yourself and press Try it.</p>
   }
   else
   {
@@ -79,7 +79,7 @@
               {
                 <button class="button button--sm" type="submit" form="interests-form" formaction="/interests?handler=Accept&amp;run=@run&amp;change=@(row.Index)#suggest">Accept</button>
               }
-              else
+              else if (!suggest.NotInForm)
               {
                 <span class="u-muted">Changed in the form since</span>
               }

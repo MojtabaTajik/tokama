@@ -183,8 +183,8 @@ internal static class SuggestAnswer
         var cited = new List<SuggestArticle>();
         foreach (var id in ids.EnumerateArray())
         {
-            var article = id.ValueKind == JsonValueKind.String
-                ? articles.FirstOrDefault(a => a.Position.ToString(CultureInfo.InvariantCulture) == id.GetString())
+            var article = JsonText.TryGetString(id, out var number)
+                ? articles.FirstOrDefault(a => a.Position.ToString(CultureInfo.InvariantCulture) == number)
                 : null;
             if (article is null)
             {

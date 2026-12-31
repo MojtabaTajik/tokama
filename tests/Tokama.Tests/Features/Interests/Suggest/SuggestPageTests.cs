@@ -317,7 +317,7 @@ public sealed class SuggestPageTests(DatabaseFixture databases) : DigestTestBase
 
         Assert.Contains("Tokama looks at this article and suggests changes to your list. You accept or skip each one.", Text(offered.Main), StringComparison.Ordinal);
         Assert.Contains("Looking for changes in the article Tokama got wrong…", Text(wait.Main), StringComparison.Ordinal);
-        Assert.Contains("Tokama found no pattern in the article it got wrong. It may be a close call.", Text(none.Main), StringComparison.Ordinal);
+        Assert.Contains("Tokama found no change that fits the article it got wrong. It may be a close call.", Text(none.Main), StringComparison.Ordinal);
         Assert.Contains("The article it got wrong", Text(none.Main), StringComparison.Ordinal);
     }
 
@@ -344,6 +344,42 @@ public sealed class SuggestPageTests(DatabaseFixture databases) : DigestTestBase
         Assert.Contains("The try didn’t run.", Text(page.Main), StringComparison.Ordinal);
         Assert.DoesNotContain("The suggestions didn’t come.", Text(page.Main), StringComparison.Ordinal);
         Assert.Single(page.Main.QuerySelectorAll("[data-discard]"));
+    }
+
+    [Fact]
+    public async Task A_text_that_does_not_open_in_the_form_is_said_before_any_call()
+    {
+        await SeedAsync();
+        var handler = Provider();
+        await using var factory = App(handler);
+        using var client = Browser(factory);
+
+        var page = await ReadAsync(await SignInTestClient.PostFormAsync(
+            client, "/interests?handler=Suggest", (await GetAsync(client)).Html,
+            [("view", "text"), ("base", "1"), ("text", "## Running\n- [med] Marathon training: plans\n")]));
+
+        Assert.Contains("Your text doesn’t open in the form, so changes can’t be put into it.", Text(page.Main), StringComparison.Ordinal);
+        Assert.Empty(await RowsAsync());
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
+    public async Task A_text_broken_while_the_request_ran_gets_the_true_reason_once()
+    {
+        await SeedAsync();
+        await using var factory = App(Provider(await ThreeAsync()));
+        using var client = Browser(factory);
+        await ButtonAsync(client, await GetAsync(client), "Suggest changes");
+        await RunAsync(factory);
+
+        var page = await ReadAsync(await SignInTestClient.PostFormAsync(
+            client, "/interests?handler=Skip&run=1&change=0", (await GetAsync(client)).Html,
+            [("view", "text"), ("base", "1"), ("text", "## Running\n- [med] Marathon training: plans\n")]));
+        var card = Card(page.Main);
+
+        Assert.Equal(2, card.Split("Your text doesn’t open in the form").Length);
+        Assert.DoesNotContain("Changed in the form since", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("Accept", card, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -447,7 +483,7 @@ public sealed class SuggestPageTests(DatabaseFixture databases) : DigestTestBase
     }
 
     [Theory]
-    [InlineData("nothing", "No change to suggest Tokama found no pattern in the")]
+    [InlineData("nothing", "No change to suggest Tokama found no change that fits the")]
     [InlineData("busy", "The suggestions didn’t come. Anthropic was too busy to answer. Nothing is wrong on your side. Press Suggest changes again.")]
     [InlineData("no key", "Suggesting needs a working API key. Tokama has no API key of yours. Add a key in a new tab, then come back and press Suggest changes.")]
     [InlineData("saved since", "so its misses may already be fixed. For suggestions, check my picks again after a few digests.")]

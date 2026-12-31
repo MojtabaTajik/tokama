@@ -130,6 +130,44 @@ public sealed class SuggestAnswerTests
     }
 
     [Fact]
+    public void Half_a_surrogate_pair_as_an_article_loses_that_suggestion_only()
+    {
+        const string answer = """
+            {"suggestions":[{"change":"raise","topic":"Marathon training","reason":"Why.","articles":["\ud800"]},
+            {"change":"raise","topic":"Shoes","reason":"Why.","articles":["1"]}]}
+            """;
+
+        var changes = SuggestAnswer.Read(answer, _saved, _articles);
+
+        Assert.Equal("Shoes", Assert.Single(changes!).Topic);
+    }
+
+    // What the prompt allows for a topic that can't move further that way.
+    [Theory]
+    [InlineData("Kitchen tools", "lower")]
+    [InlineData("Kitchen tools", "describe")]
+    [InlineData("Kitchen tools", "remove")]
+    [InlineData("Shoes", "raise")]
+    [InlineData("Shoes", "describe")]
+    [InlineData("Shoes", "remove")]
+    public void Every_kind_that_the_prompt_allows_for_a_high_or_low_topic_passes(string topic, string kind)
+    {
+        // "Shoes" is low: give it unwanted picks of its own.
+        SuggestArticle[] articles = [.. _articles, new(9, true, false, "Shoes"), new(10, true, false, "Shoes")];
+        string[] cited = (topic, kind) switch
+        {
+            ("Kitchen tools", _) => ["3", "4"],
+            (_, "raise") => ["1"],
+            _ => ["9", "10"],
+        };
+
+        var changes = SuggestAnswer.Read(
+            JsonSerializer.Serialize(new { suggestions = new[] { Entry(kind, topic, cited, "new words") } }), _saved, articles);
+
+        Assert.Single(changes!);
+    }
+
+    [Fact]
     public void Half_a_surrogate_pair_is_not_taken()
     {
         const string answer = """

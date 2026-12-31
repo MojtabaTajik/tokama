@@ -24,6 +24,9 @@ internal enum TryStartKind
     /// <summary>A request for suggested changes is under way.</summary>
     Suggesting,
 
+    /// <summary>The text doesn't open in the form, so a suggested change could not be put into it.</summary>
+    NotInForm,
+
     /// <summary>The text is the saved list.</summary>
     NothingToTry,
 

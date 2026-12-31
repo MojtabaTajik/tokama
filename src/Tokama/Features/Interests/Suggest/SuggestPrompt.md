@@ -25,9 +25,9 @@ This file is the system prompt for the model that suggests changes to a reader's
 
 Each change is about one topic, and a topic gets at most one change.
 
-- `raise`: the reader wanted articles of this topic that were left out. Cite them.
-- `lower`: the reader did not want most of what was picked under this topic. Cite those.
-- `describe`: new text for what the reader wants from this topic. Put the whole new text in `details`.
+- `raise`: the reader wanted articles of this topic that were left out. Cite them. A `[high]` topic can't be raised: use `describe`.
+- `lower`: the reader did not want most of what was picked under this topic. Cite those. A `[low]` topic can't be lowered: use `describe`.
+- `describe`: new text for what the reader wants from this topic. Put the whole new text in `details`. Cite at least one disagreement. A `not_wanted` pick that you cite must be `picked_under` this topic.
 - `add`: the reader wanted an article that no topic covers. `topic` is the new name, `tab` is the exact name of a tab that is there, `details` is what to look for (it can be empty).
 - `remove`: the reader did not want anything that was picked under this topic. Cite at least two such articles.
 

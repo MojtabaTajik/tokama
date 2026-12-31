@@ -33,6 +33,9 @@ internal sealed record SuggestBox
     /// <summary>The newest request, when it failed and nothing was done since.</summary>
     public string? Failed { get; init; }
 
+    /// <summary>The text on the page doesn't open in the form, so no change can be accepted.</summary>
+    public bool NotInForm { get; init; }
+
     /// <summary>The form held something unsaved at the press, and that is what it shows now.</summary>
     public bool Kept { get; init; }
 
@@ -53,6 +56,7 @@ internal sealed record SuggestBox
             return box with
             {
                 Set = latest,
+                NotInForm = page.Document is null,
                 Wrong = latest.Articles.Count(a => a.Picked != a.Wanted),
                 Rows =
                 [

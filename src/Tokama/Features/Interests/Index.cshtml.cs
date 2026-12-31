@@ -255,9 +255,10 @@ public sealed class IndexModel(
             return Page();
         }
 
-        var start = rankings.Any()
-            ? await suggestions.StartAsync(Post.Base, text, ct)
-            : new TryStart(TryStartKind.Unavailable);
+        // Before the call: an answer to such a text could not be accepted.
+        var start = !rankings.Any() ? new TryStart(TryStartKind.Unavailable)
+            : !InterestsLayout.TryRead(text, out _) ? new TryStart(TryStartKind.NotInForm)
+            : await suggestions.StartAsync(Post.Base, text, ct);
         if (start.Kind is TryStartKind.Started or TryStartKind.UnderWay)
         {
             return LocalRedirect("/interests/try");
