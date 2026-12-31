@@ -110,3 +110,28 @@ already has what is needed, and an older book gets the new cover the next time.
 
 Rejected: an SVG or HTML cover, which an e-reader's library may not show; a managed image library, which needs a key at
 build time; and our own JPEG encoder.
+
+## An archived save stays out of the next book
+
+Archiving says the reader is done with a page, so a book is not written from it, and "Move back" brings it in again
+while it is still young enough. An archived save's address stays taken, however old it is and also as a link without a
+text: the same page as a pick does not come in instead. A save archived after a book's first try stays in that book, so
+a retry or a restart writes what was chosen.
+
+Rejected: taking the page out of a book that is already being made, and storing each book's chosen pieces.
+
+## A save says which book it went into
+
+A save's card in Saved and Archive links to the weekly book that used it, so a reader can find where a page went.
+"Only listed" means the book wrote nothing from the page: it is in no paragraph and no quote. That is read from the
+book's stored text, so it is right for older books too and needs no new column. The link names the book, not a page of
+the list, because later books move it on. Books gives Saves the words and the link through `ISaveBooks`.
+
+## Archiving asks only when the next book would lose the page
+
+The card asks before it archives a page that is on "Next book" and still there on the book's day. Every other page is
+archived at once, also one that a book being written has already taken. It is a question in the card, sent and answered
+without a script. The words name the day only when it is less than a week away, because a weekday further off would
+read as the nearer one.
+
+Rejected: a hint text on every list, and a dialog that needs a script.

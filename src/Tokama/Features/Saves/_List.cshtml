@@ -61,7 +61,8 @@ else
       @foreach (var row in list.Rows)
       {
         var link = row.Link;
-        <article class="saves__item">
+        var asked = Model.Question is { } question && question.SaveId == row.Id ? question.Text : null;
+        <article class="saves__item" id="save-@(row.Id)">
           <div class="saves__main">
             <h2 class="saves__title">
               @if (link is not null)
@@ -93,6 +94,10 @@ else
               @if (row.Note is null && !row.HasText)
               {
                 <span>Link only: there is no text to summarize</span>
+              }
+              @if (row.Book is { } book)
+              {
+                <a class="saves__book" href="@book.Href"><tk-icon name="book-open" class="icon--sm" />@book.Text</a>
               }
             </p>
             @if (row.Note is { Status: SaveNoteStatus.Ok } note)
@@ -167,29 +172,50 @@ else
               </div>
             }
           </div>
-          <div class="saves__end">
-            @if (Model.Archived)
-            {
-              <form method="post" asp-page-handler="moveback">
-                <input type="hidden" name="saveId" value="@row.Id">
-                <input type="hidden" name="from" value="@list.Number">
-                <button class="button button--quiet button--sm" type="submit" aria-label="Move back: @row.Title"><tk-icon name="rotate-ccw" class="icon--sm" />Move back</button>
-              </form>
-              <form method="post" asp-page-handler="delete">
-                <input type="hidden" name="saveId" value="@row.Id">
-                <input type="hidden" name="from" value="@list.Number">
-                <button class="button button--quiet button--sm" type="submit" aria-label="Delete: @row.Title"><tk-icon name="trash-2" class="icon--sm" />Delete</button>
-              </form>
-            }
-            else
-            {
-              <form method="post" asp-page-handler="archive">
-                <input type="hidden" name="saveId" value="@row.Id">
-                <input type="hidden" name="from" value="@list.Number">
-                <button class="button button--quiet button--sm" type="submit" aria-label="Archive: @row.Title"><tk-icon name="archive" class="icon--sm" />Archive</button>
-              </form>
-            }
-          </div>
+          @if (asked is not null)
+          {
+            @* No fragment in the address, so the browser brings the box into view and focuses it. *@
+            <div class="saves__ask" role="group" aria-label="Archive this page?" tabindex="-1" autofocus>
+              <tk-notice kind="info" block="true" title="Archive this page?">
+                @asked
+                <tk-notice-actions>
+                  <form method="post" asp-page-handler="archive">
+                    <input type="hidden" name="saveId" value="@row.Id">
+                    <input type="hidden" name="from" value="@list.Number">
+                    <input type="hidden" name="confirmed" value="true">
+                    <button class="button button--primary button--sm" type="submit" aria-label="Archive: @row.Title">Archive</button>
+                  </form>
+                  <a class="button button--quiet button--sm" href="@Model.PageHref(list.Number)#save-@(row.Id)" aria-label="Keep it: @row.Title">Keep it</a>
+                </tk-notice-actions>
+              </tk-notice>
+            </div>
+          }
+          else
+          {
+            <div class="saves__end">
+              @if (Model.Archived)
+              {
+                <form method="post" asp-page-handler="moveback">
+                  <input type="hidden" name="saveId" value="@row.Id">
+                  <input type="hidden" name="from" value="@list.Number">
+                  <button class="button button--quiet button--sm" type="submit" aria-label="Move back: @row.Title"><tk-icon name="rotate-ccw" class="icon--sm" />Move back</button>
+                </form>
+                <form method="post" asp-page-handler="delete">
+                  <input type="hidden" name="saveId" value="@row.Id">
+                  <input type="hidden" name="from" value="@list.Number">
+                  <button class="button button--quiet button--sm" type="submit" aria-label="Delete: @row.Title"><tk-icon name="trash-2" class="icon--sm" />Delete</button>
+                </form>
+              }
+              else
+              {
+                <form method="post" asp-page-handler="archive">
+                  <input type="hidden" name="saveId" value="@row.Id">
+                  <input type="hidden" name="from" value="@list.Number">
+                  <button class="button button--quiet button--sm" type="submit" aria-label="Archive: @row.Title"><tk-icon name="archive" class="icon--sm" />Archive</button>
+                </form>
+              }
+            </div>
+          }
         </article>
       }
     </div>

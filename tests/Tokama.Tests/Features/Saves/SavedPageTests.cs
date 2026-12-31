@@ -41,11 +41,27 @@ public sealed class SavedPageTests(TestDb db) : IClassFixture<TestDb>
         var session = await SavesPageKit.ReaderAsync(h);
         var id = await SavesPageKit.SeedAsync(db, "Mine", _at);
         var form = ("saveId", id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        async Task<DateTimeOffset?> ArchivedAtAsync()
+        {
+            await using var read = db.NewContext();
+            return await read.Saves.Where(s => s.Id == id).Select(s => s.ArchivedAt).SingleAsync(Ct);
+        }
 
-        using (var archived = await SignInTestClient.PostFormAsync(session, "/saved?handler=archive", await SavesPageKit.GetAsync(session, "/saved"), form))
+        var open = await SavesPageKit.GetAsync(session, "/saved");
+        using (var archived = await SignInTestClient.PostFormAsync(session, "/saved?handler=archive", open, form))
         {
             Assert.Equal("/saved", archived.Headers.Location!.OriginalString);
         }
+
+        // A second press on a page that is out of date keeps the first time.
+        var first = await ArchivedAtAsync();
+        h.Factory.Clock.Advance(TimeSpan.FromHours(1));
+        using (await SignInTestClient.PostFormAsync(session, "/saved?handler=archive", open, form))
+        {
+        }
+
+        Assert.NotNull(first);
+        Assert.Equal(first, await ArchivedAtAsync());
 
         // Everything archived is not "nothing saved": the way to the archive stays.
         var empty = await SavesPageKit.GetAsync(session, "/saved");

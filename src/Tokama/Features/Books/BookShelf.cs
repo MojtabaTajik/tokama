@@ -43,6 +43,12 @@ public sealed class BookShelf(TokamaDbContext db, ILogger<BookShelf> logger)
         ];
     }
 
+    /// <summary>The page of the list that shows this book; null when it is not a ready book.</summary>
+    public async Task<int?> PageOfAsync(long bookId, CancellationToken ct) =>
+        await Ready().AnyAsync(b => b.Id == bookId, ct)
+            ? (await Ready().CountAsync(b => b.Id > bookId, ct) / PageSize) + 1
+            : null;
+
     public Task<bool> HasReadyAsync(CancellationToken ct) => Ready().AnyAsync(ct);
 
     /// <summary>The newest book, ready or not.</summary>

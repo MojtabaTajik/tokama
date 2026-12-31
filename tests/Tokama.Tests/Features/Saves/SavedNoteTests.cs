@@ -409,7 +409,7 @@ public sealed class SavedNoteTests(TestDb db) : IClassFixture<TestDb>
         SignInTestClient.PostFormAsync(session, "/saved?handler=write", page, ("saveId", saveId.ToString(CultureInfo.InvariantCulture)));
 
     private static string Row(string html, string title) =>
-        Assert.Single(Regex.Matches(html, """<article class="saves__item">.*?</article>""", RegexOptions.Singleline),
+        Assert.Single(Regex.Matches(html, """<article class="saves__item"[^>]*>.*?</article>""", RegexOptions.Singleline),
             m => Titles(m.Value) is [var only] && only == title).Value;
 
     private static string Block(string html) =>

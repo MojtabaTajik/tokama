@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Tokama.Features.Saves.DigestNote;
+using Tokama.Shared.Books;
 using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
 
@@ -14,7 +15,8 @@ namespace Tokama.Features.Saves;
 public sealed record SavedPage(IReadOnlyList<SavedRow> Rows, int Number, int Last, bool Any, ReaderKey? Key);
 
 /// <summary>What the pages read and change of the saves.</summary>
-public sealed class SavedLibrary(TokamaDbContext db, TimeProvider time, NoteBudget notes, IOptions<SavesOptions> options)
+public sealed class SavedLibrary(
+    TokamaDbContext db, TimeProvider time, NoteBudget notes, IOptions<SavesOptions> options, IEnumerable<ISaveBooks> books)
 {
     public const int PageSize = 50;
 
@@ -24,15 +26,32 @@ public sealed class SavedLibrary(TokamaDbContext db, TimeProvider time, NoteBudg
     private const int _todayMax = 10;
     private static readonly TimeSpan _firstDigestReach = TimeSpan.FromDays(7);
 
-    /// <summary>Newest first. A page number outside the list gives the nearest page.</summary>
-    public async Task<SavedPage> ListAsync(bool archived, int number, CancellationToken ct)
+    /// <summary>
+    /// Newest first. A page number outside the list gives the nearest page. With <paramref name="show"/>, a save of
+    /// this list, the page is the one that has it.
+    /// </summary>
+    public async Task<SavedPage> ListAsync(bool archived, int number, CancellationToken ct, long? show = null)
     {
+        if (show is { } id
+            && await db.Saves.Where(s => s.Id == id && (s.ArchivedAt != null) == archived)
+                .Select(s => (DateTimeOffset?)s.SavedAt).SingleOrDefaultAsync(ct) is { } savedAt)
+        {
+            var newer = await db.Saves.CountAsync(
+                s => (s.ArchivedAt != null) == archived && (s.SavedAt > savedAt || (s.SavedAt == savedAt && s.Id > id)), ct);
+            number = (newer / PageSize) + 1;
+        }
+
         var list = db.Saves.Where(s => (s.ArchivedAt != null) == archived);
         var count = await list.CountAsync(ct);
         var last = Math.Max(1, (count + PageSize - 1) / PageSize);
         number = Math.Clamp(number, 1, last);
 
         var rows = await RowsAsync(Newest(list).Skip((number - 1) * PageSize).Take(PageSize), underDigest: false, ct);
+        if (books.SingleOrDefault() is { } shelf)
+        {
+            var inBooks = await shelf.FindAsync([.. rows.Select(r => r.Id)], ct);
+            rows = [.. rows.Select(r => r with { Book = inBooks.GetValueOrDefault(r.Id) })];
+        }
 
         var key = await db.ApiKeys
             .Select(k => new ReaderKey(k.Status, k.InvalidReason))
@@ -87,13 +106,21 @@ public sealed class SavedLibrary(TokamaDbContext db, TimeProvider time, NoteBudg
         return queued > 0 || await db.Saves.AnyAsync(s => s.Id == saveId, ct);
     }
 
-    /// <summary>False when there is no such save.</summary>
+    /// <summary>What to ask before this save is archived; null when it is archived at once.</summary>
+    public async Task<string?> ArchiveQuestionAsync(long saveId, CancellationToken ct) =>
+        books.SingleOrDefault() is { } shelf ? await shelf.ArchiveQuestionAsync(saveId, ct) : null;
+
+    /// <summary>
+    /// False when there is no such save. An archived save keeps its first time: a press from a page that is out of date
+    /// must not take it out of a book that was chosen since.
+    /// </summary>
     public async Task<bool> ArchiveAsync(long saveId, bool archived, CancellationToken ct)
     {
-        DateTimeOffset? at = archived ? time.GetUtcNow() : null;
+        DateTimeOffset? now = time.GetUtcNow();
         return await db.Saves
             .Where(s => s.Id == saveId)
-            .ExecuteUpdateAsync(update => update.SetProperty(s => s.ArchivedAt, at), ct) > 0;
+            .ExecuteUpdateAsync(
+                update => update.SetProperty(s => s.ArchivedAt, s => archived ? s.ArchivedAt ?? now : null), ct) > 0;
     }
 
     /// <summary>Deletes an archived save and its text. False when there is no such save in the archive.</summary>

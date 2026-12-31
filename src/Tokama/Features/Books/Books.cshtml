@@ -80,7 +80,7 @@
           var book = Model.Books[i];
           var newest = i == 0 && Model.Number == 1;
           <li>
-            <article class="card books__item">
+            <article class="card books__item" id="book-@(book.Id)">
               <div class="books__item-head">
                 <p class="books__item-when">
                   @if (newest)
@@ -121,7 +121,7 @@
               </div>
               @if (book.Content is { } opened)
               {
-                <details open="@newest">
+                <details open="@(newest && !Model.Linked)">
                   <summary class="books__contents-summary"><tk-icon name="chevron-down" /><span>Chapters</span></summary>
                   <ol class="books__contents-list">
                     @for (var c = 0; c < opened.Chapters.Count; c++)

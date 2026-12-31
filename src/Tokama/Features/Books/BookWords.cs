@@ -38,6 +38,26 @@ internal static class BookWords
         };
     }
 
+    /// <summary><c>20 December</c>, with the year when it is not this one.</summary>
+    public static string Date(DateOnly date, int thisYear) =>
+        date.ToString(date.Year == thisYear ? "d MMMM" : "d MMMM yyyy", CultureInfo.InvariantCulture);
+
+    /// <summary>On a save's card: <c>In your book of 20 December</c>.</summary>
+    public static string InBook(DateOnly date, int thisYear, bool onlyListed) =>
+        $"{(onlyListed ? "Only listed in" : "In")} your book of {Date(date, thisYear)}";
+
+    /// <summary>Under "Archive this page?". A week ahead or more, a weekday would name the wrong day.</summary>
+    public static string ArchiveQuestion(DateOnly book, DateOnly today)
+    {
+        var which = (book.DayNumber - today.DayNumber) switch
+        {
+            <= 0 => "today’s",
+            < 7 => $"this {Weekday(book)}’s",
+            _ => "your next",
+        };
+        return $"It won’t go into {which} book. Move it back before then and it’s in again.";
+    }
+
     public static string Count(int count, string one, string many) =>
         FormattableString.Invariant($"{count} {(count == 1 ? one : many)}");
 

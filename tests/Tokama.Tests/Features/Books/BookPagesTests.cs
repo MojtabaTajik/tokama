@@ -266,6 +266,9 @@ public sealed class BookPagesTests(TestDb db) : IClassFixture<TestDb>
         await reader.PickAsync("taken out, picked again", url: "https://site.example/out", rating: null);
         await reader.PickAsync("used, picked again", url: "https://site.example/used", rating: null);
         await reader.PickAsync("fresh", url: "https://site.example/fresh", rating: null);
+        // Archived long ago, and only as a link: its page stays out all the same.
+        await reader.SaveAsync("put away", BooksSeed.Now.AddDays(-40), "https://site.example/away", text: false, archived: true);
+        await reader.PickAsync("put away, picked", url: "https://site.example/away", rating: null);
         await using var factory = new TokamaWebFactory(db.ConnectionString);
         using var client = factory.CreateSignedInClient();
         await PostAsync(client, ("on", "1"));
