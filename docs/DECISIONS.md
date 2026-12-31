@@ -148,3 +148,13 @@ puts a change into the form; Save stays the only way into the list. At most 5 ca
 The same 20 articles can't prove the changes: a try on them looks better than it is, and the page says so.
 
 Rejected: rewriting the whole list, which hides what changed, and saving on Accept.
+
+## Design boards are written from the app
+
+Boards drawn by hand fell behind: after a new look, none showed what a reader sees. The boards in `design/screens` are
+now written from the running app and the extension with made-up rows, and a test fails when one is out of date. They
+are plain HTML, so a built screen is changed in the code, not on a board. A new idea is still drawn first, and its
+drawing is deleted when the screen is built.
+
+Rejected: screenshots, which need one file for each width and theme and whose differences can't be read in a review;
+and checking only some boards, which lets the others fall behind.

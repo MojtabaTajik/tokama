@@ -164,9 +164,11 @@ public sealed class FullDiskTests(DatabaseFixture databases) : DigestTestBase(da
 
     private const string _noFlags = """{"flags":[]}""";
 
+    // Longer than a page, so that the finished book needs a new one. A short book could fit in the room left in its row's
+    // page: it did with the shortest of the cover names, which are drawn at random.
     private static string Chapter(params int[] sources) => JsonSerializer.Serialize(new
     {
-        blocks = sources.Select(n => new { text = "What the piece says, in other words.", sources = new[] { n } }),
+        blocks = sources.Select(n => new { text = string.Join(' ', Enumerable.Repeat("What the piece says, in other words.", 30)), sources = new[] { n } }),
         full = Array.Empty<object>(),
     });
 

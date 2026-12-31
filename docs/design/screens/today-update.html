@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Today · Tokama</title>
+  
+  
+  
+  
+  
+  <meta name="apple-mobile-web-app-title" content="Tokama">
+<script>document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') || 'light';
+addEventListener('load', () => {
+  const phone = matchMedia('(max-width: 720px)').matches;
+  for (const d of document.querySelectorAll('dialog[open]')) if (phone || d.hasAttribute('data-modal')) { d.close(); d.showModal(); }
+  for (const t of document.querySelectorAll('[role=tab][aria-selected=true]')) t.parentElement.scrollLeft = t.offsetLeft - 16;
+  document.querySelector('[data-held]:not([hidden])')?.scrollIntoView({ block: 'center' });
+});</script><link rel="stylesheet" href="app.css"></head>
+<body class="shell shell--tabbar">
+    <div class="shell__side">
+      <div class="shell__brand"><a class="logo" href="/today" aria-label="Tokama">
+  <svg class="logo__mark" viewBox="9.5 6.5 49 49.5" aria-hidden="true" focusable="false">
+    <path class="logo__body" d="M57.6 36.6 C57.6 33.4 55.4 31 52 29 C49.6 27.6 47.4 26.4 45 25 C40 21.5 34 14 25 9.5 C21.5 8 16.5 9 15.5 12.5 C14 18 13.5 26 12.5 32 C12 38 11.5 42.5 12.5 46.5 C14 52 19 55 24.5 54.6 C26.5 54.5 28.3 53.7 30 53 C38 51.2 46 48.4 53 45.6 C56.4 44.2 57.6 40.4 57.6 36.6 Z"></path>
+    <ellipse class="logo__eye" cx="33" cy="28.6" rx="9.2" ry="9.2"></ellipse>
+    <ellipse class="logo__pupil" cx="33.8" cy="28.6" rx="2.7" ry="2.7"></ellipse>
+    <path class="logo__line" d="M57 39.8 C50 42.2 42 43.2 34 42.8 C29.5 42.6 25.5 41.2 22.5 38.8" fill="none" stroke-width="1.9" stroke-linecap="round"></path>
+  </svg>
+  <svg class="logo__word" viewBox="27 -700 3430 714" aria-hidden="true" focusable="false"><path fill="currentColor" d="M261 0Q216 0 189.5 -27Q163 -54 163 -99V-406H27V-493H163V-656H266V-493H413V-406H266V-117Q266 -87 294 -87H397V0Z M722 14Q648 14 590.5 -16.5Q533 -47 500 -104Q467 -161 467 -239V-254Q467 -332 500 -388.5Q533 -445 590.5 -476Q648 -507 722 -507Q796 -507 854 -476Q912 -445 945 -388.5Q978 -332 978 -254V-239Q978 -161 945 -104Q912 -47 854 -16.5Q796 14 722 14ZM722 -78Q790 -78 832.5 -121.5Q875 -165 875 -242V-251Q875 -328 833 -371.5Q791 -415 722 -415Q655 -415 612.5 -371.5Q570 -328 570 -251V-242Q570 -165 612.5 -121.5Q655 -78 722 -78Z M1081 0V-700H1184V-301H1200L1394 -493H1531L1282 -254L1539 0H1403L1200 -205H1184V0Z M1749 14Q1696 14 1654.5 -4Q1613 -22 1588.5 -57Q1564 -92 1564 -142Q1564 -193 1588.5 -226.5Q1613 -260 1655.5 -277Q1698 -294 1752 -294H1902V-326Q1902 -369 1876 -395Q1850 -421 1796 -421Q1743 -421 1715 -396Q1687 -371 1678 -331L1582 -362Q1594 -402 1620.5 -434.5Q1647 -467 1691 -487Q1735 -507 1797 -507Q1893 -507 1948 -458Q2003 -409 2003 -319V-116Q2003 -86 2031 -86H2073V0H1996Q1961 0 1939 -18Q1917 -36 1917 -67V-70H1902Q1894 -55 1878 -35Q1862 -15 1831 -0.5Q1800 14 1749 14ZM1764 -71Q1826 -71 1864 -106.5Q1902 -142 1902 -204V-214H1758Q1717 -214 1692 -196.5Q1667 -179 1667 -145Q1667 -111 1693 -91Q1719 -71 1764 -71Z M2148 0V-493H2249V-435H2265Q2279 -461 2310 -481Q2341 -501 2394 -501Q2449 -501 2482.5 -478.5Q2516 -456 2533 -421H2549Q2566 -455 2598.5 -478Q2631 -501 2691 -501Q2739 -501 2776 -481.5Q2813 -462 2835 -423.5Q2857 -385 2857 -328V0H2754V-320Q2754 -365 2729.5 -389.5Q2705 -414 2660 -414Q2612 -414 2583 -383Q2554 -352 2554 -294V0H2451V-320Q2451 -365 2426.5 -389.5Q2402 -414 2357 -414Q2309 -414 2280 -383Q2251 -352 2251 -294V0Z M3133 14Q3080 14 3038.5 -4Q2997 -22 2972.5 -57Q2948 -92 2948 -142Q2948 -193 2972.5 -226.5Q2997 -260 3039.5 -277Q3082 -294 3136 -294H3286V-326Q3286 -369 3260 -395Q3234 -421 3180 -421Q3127 -421 3099 -396Q3071 -371 3062 -331L2966 -362Q2978 -402 3004.5 -434.5Q3031 -467 3075 -487Q3119 -507 3181 -507Q3277 -507 3332 -458Q3387 -409 3387 -319V-116Q3387 -86 3415 -86H3457V0H3380Q3345 0 3323 -18Q3301 -36 3301 -67V-70H3286Q3278 -55 3262 -35Q3246 -15 3215 -0.5Q3184 14 3133 14ZM3148 -71Q3210 -71 3248 -106.5Q3286 -142 3286 -204V-214H3142Q3101 -214 3076 -196.5Q3051 -179 3051 -145Q3051 -111 3077 -91Q3103 -71 3148 -71Z"></path></svg>
+</a>
+</div>
+      <nav class="nav" aria-label="Main"><a aria-current="page" class="nav__link" href="/today"><svg aria-hidden="true" class="icon nav__icon" focusable="false" viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"></path><path d="M18 14h-8"></path><path d="M15 18h-5"></path><path d="M10 6h8v4h-8V6Z"></path></svg><span>Today</span></a><a class="nav__link" href="/saved"><svg aria-hidden="true" class="icon nav__icon" focusable="false" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path></svg><span>Saved</span></a><a class="nav__link" href="/feeds"><svg aria-hidden="true" class="icon nav__icon" focusable="false" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1"></circle></svg><span>Feeds</span></a><a class="nav__link" href="/interests"><svg aria-hidden="true" class="icon nav__icon" focusable="false" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg><span>Interests</span></a><a class="nav__link" href="/settings/schedule"><svg aria-hidden="true" class="icon nav__icon" focusable="false" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg><span>Settings</span></a></nav>
+      
+    <nav class="subnav digest-page__lists" aria-label="Digests">
+      <p class="subnav__label" aria-hidden="true">Digests</p>
+        <a class="subnav__link" href="#earlier" data-list="earlier">Earlier            <span class="subnav__count">4<span class="u-visually-hidden"> unread</span></span>
+</a>
+        <a class="subnav__link" href="#read" data-list="read">Read</a>
+        <a class="subnav__link" href="#not-picked" data-list="not-picked">Not picked</a>
+    </nav>
+
+    </div>
+  <div class="shell__page">
+    <header class="shell__bar">
+        <p class="shell__name">Today</p>
+      <div class="shell__end">
+        <a class="nav__update" href="/settings/about"><svg aria-hidden="true" class="icon icon--sm" focusable="false" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg>Update to 1.5.0</a>
+        <button class="button button--icon appearance__toggle" type="button" popovertarget="appearance-menu" aria-label="Theme: Match my device" title="Theme"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg></button>
+<div class="appearance__menu" id="appearance-menu" popover="">
+  <form class="appearance__form" method="post" action="/theme">
+    <input type="hidden" name="returnUrl" value="/today">
+      <button class="appearance__item" type="submit" name="theme" value="system" aria-pressed="true"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg><span>Match my device</span><svg aria-hidden="true" class="icon appearance__check" focusable="false" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></button>
+      <button class="appearance__item" type="submit" name="theme" value="light" aria-pressed="false"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg><span>Light</span></button>
+      <button class="appearance__item" type="submit" name="theme" value="dark" aria-pressed="false"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg><span>Night</span></button>
+  </form>
+</div>
+
+      </div>
+    </header>
+    
+    <main class="shell__main">
+        <div class="digest-page">
+    
+      <header class="page__head">
+        <h1>Monday 21 December <span class="digest-page__time">07:02</span></h1>
+          <p class="page__lead" dir="auto">A recall to check before tonight. The rest can wait for coffee.</p>
+      </header>
+    
+    <div class="digest-page__layout" data-tabs="">
+        <div class="digest-page__rail">
+  <div class="tabs digest-page__tabs" role="tablist" aria-label="Sections">
+      <a class="tabs__link" role="tab" id="tab-all" href="#all" aria-controls="panel-all" aria-selected="true" tabindex="0" data-tab="all">
+        <span><bdi>All</bdi></span>
+      </a>
+      <a class="tabs__link" role="tab" id="tab-home" href="#home" aria-controls="panel-home" aria-selected="false" tabindex="-1" data-tab="home">
+        <span><bdi>Home</bdi></span>
+      </a>
+      <a class="tabs__link" role="tab" id="tab-running" href="#running" aria-controls="panel-running" aria-selected="false" tabindex="-1" data-tab="running">
+        <span><bdi>Running</bdi></span>
+      </a>
+      <a class="tabs__link" role="tab" id="tab-cooking" href="#cooking" aria-controls="panel-cooking" aria-selected="false" tabindex="-1" data-tab="cooking">
+        <span><bdi>Cooking</bdi></span>
+      </a>
+      <a class="tabs__link" role="tab" id="tab-books" href="#books" aria-controls="panel-books" aria-selected="false" tabindex="-1" data-tab="books">
+        <span><bdi>Books</bdi></span>
+      </a>
+      <a class="tabs__link digest-page__tab--empty" role="tab" id="tab-travel" href="#travel" aria-controls="panel-travel" aria-selected="false" tabindex="-1" data-tab="travel">
+        <span><bdi>Travel</bdi></span>
+      </a>
+      <a class="tabs__link" role="tab" id="tab-other" href="#other" aria-controls="panel-other" aria-selected="false" tabindex="-1" data-tab="other">
+        <span><bdi>Other</bdi></span>
+      </a>
+      <a class="tabs__link digest-page__tab--section" role="tab" id="tab-earlier" href="#earlier" aria-controls="panel-earlier" aria-selected="false" tabindex="-1" data-tab="earlier">
+        <span><bdi>Earlier</bdi></span>
+          <span class="digest-page__count">4<span class="u-visually-hidden"> unread</span></span>
+      </a>
+      <a class="tabs__link digest-page__tab--section" role="tab" id="tab-read" href="#read" aria-controls="panel-read" aria-selected="false" tabindex="-1" data-tab="read">
+        <span><bdi>Read</bdi></span>
+      </a>
+      <a class="tabs__link digest-page__tab--section" role="tab" id="tab-not-picked" href="#not-picked" aria-controls="panel-not-picked" aria-selected="false" tabindex="-1" data-tab="not-picked">
+        <span><bdi>Not picked</bdi></span>
+      </a>
+  </div>
+  <a class="digest-page__edit" href="/interests" title="Edit topics"><svg aria-hidden="true" class="icon digest-page__edit-icon" focusable="false" viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg><span class="digest-page__edit-text">Edit topics</span></a>
+</div>
+
+        <section class="digest-page__panel" id="panel-all" role="tabpanel" aria-labelledby="tab-all">
+              <div class="digest-page__cards digest-page__cards--all">
+                  <article class="digest-page-pick" data-pick-id="9" data-read="false" data-opens-panel="">
+  <p class="digest-page-pick__tags">  <span class="chip chip--wrap chip--topic-1"><bdi>Home</bdi></span>
+  <span class="chip chip--urgent">Act now</span>
+</p>
+  <h2 class="digest-page-pick__title" dir="auto">
+      <a data-open="" href="https://example.com/" target="_blank" rel="noopener noreferrer">Recall: two popular baby monitors can overheat while charging</a>
+  </h2>
+  <p class="digest-page-pick__summary" dir="auto">The maker is recalling two models sold since March after eleven reports of the charging base overheating. The notice lists the model numbers and how to get a free replacement base.</p>
+  <button class="button button--link digest-page__why" type="button" data-panel-link="" aria-label="Why this pick: Recall: two popular baby monitors can overheat while charging">Why this pick</button>
+  <noscript>
+    <p class="digest-page-pick__why" dir="auto">You asked for recalls on things you might own, and one of these is the best-selling model. Check yours before tonight.</p>
+      <blockquote class="quote" aria-label="Quote from the article, checked word for word" dir="auto">“stop using the charging base immediately and unplug it”</blockquote>
+      <blockquote class="quote" aria-label="Quote from the article, checked word for word" dir="auto">“replacement bases ship free within two weeks”</blockquote>
+    <p class="page__note">Product recalls &#xB7; high</p>
+  </noscript>
+  <div class="digest-page-pick__foot">
+    <p class="digest-page-pick__meta"><span aria-hidden="true" class="favicon--letter favicon">C</span><span><bdi>Consumer Notes</bdi>, <time class="u-nowrap" datetime="2026-12-21T07:00:00.0000000+00:00">5 h ago</time></span></p>
+      <span class="digest-page__saved" role="status" data-feedback-saved="" hidden="">Saved <button class="button button--link" type="button" data-act="undo">Undo</button></span>
+
+      <div class="digest-page-pick__actions"><button class="button button--icon" type="button" data-act="worth_it" aria-pressed="false" title="Worth it"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"></path></svg><span class="u-visually-hidden">Worth it</span></button>
+<button class="button button--icon" type="button" data-act="not_interested" aria-pressed="false" title="Not interested"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"></path></svg><span class="u-visually-hidden">Not interested<span data-reason-label="off-topic" hidden="hidden"> · Off-topic</span><span data-reason-label="shallow" hidden="hidden"> · Shallow</span><span data-reason-label="duplicate" hidden="hidden"> · Duplicate</span><span data-reason-label="already-knew" hidden="hidden"> · Already knew</span></span></button>
+<button class="button button--icon" type="button" data-act="mark_read" aria-pressed="false" title="Mark read"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg><span class="u-visually-hidden"><span data-read-label="no">Mark read</span><span data-read-label="yes" hidden="hidden">Read</span></span></button>
+</div>
+  </div>
+    <div class="digest-page__reasons" data-feedback-reasons="" hidden="">
+  <div class="digest-page__reasons-title">
+    <p>What was wrong with it?</p>
+    <button class="button button--icon" type="button" data-act="cancel" aria-label="Cancel"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+  </div>
+  <div class="digest-page__reasons-row">
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="off-topic">Off-topic</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="shallow">Shallow</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="duplicate">Duplicate</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="already-knew">Already knew</button>
+  </div>
+</div>
+
+    <div class="notice notice--danger" role="alert" data-feedback-error="" hidden=""><svg aria-hidden="true" class="icon notice__icon" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg><div class="notice__body"><p class="notice__text" data-feedback-failed="">Couldn’t save that. Try again.</p><p class="notice__text" data-feedback-signed-out="" hidden="">You’re signed out, so that wasn’t saved. <a href="/signin?returnUrl=%2Ftoday">Sign&nbsp;in&nbsp;again</a></p></div></div>
+
+</article>
+
+                  <article class="digest-page-pick" data-pick-id="10" data-read="true" data-opens-panel="">
+  <p class="digest-page-pick__tags">  <span class="chip chip--wrap chip--topic-2"><bdi>Running</bdi></span>
+</p>
+  <h2 class="digest-page-pick__title" dir="auto">
+      <a data-open="" href="https://example.com/" target="_blank" rel="noopener noreferrer">A winter base plan that does not wreck your knees</a>
+  </h2>
+  <p class="digest-page-pick__summary" dir="auto">A twelve-week plan that adds distance in small steps and keeps one week in four easy, with the signs that mean you should stop.</p>
+  <button class="button button--link digest-page__why" type="button" data-panel-link="" aria-label="Why this pick: A winter base plan that does not wreck your knees">Why this pick</button>
+  <noscript>
+    <p class="digest-page-pick__why" dir="auto">You follow training plans, and this one is made for winter roads.</p>
+      <blockquote class="quote" aria-label="Quote from the article, checked word for word" dir="auto">“add no more than a tenth to the week before”</blockquote>
+    <p class="page__note">Marathon training &#xB7; med</p>
+  </noscript>
+  <div class="digest-page-pick__foot">
+    <p class="digest-page-pick__meta"><img alt="" class="favicon" decoding="async" height="16" loading="lazy" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZ0lEQVR42u3X0Q0AEAxF0W5iMPvPUQOIBlV94kl83/NFK/LaKVXVuinRUMxu3I3whl2Q0/ElRFR8GpEKiI6biFvxIeJvwO14hyCAAALSAXwJIQDp3zEnIpihFGIsh1hMYFYziOU08jQ7/uf7dcpL2gAAAABJRU5ErkJggg==" width="16"><span><bdi>Slow Miles</bdi>, <time class="u-nowrap" datetime="2026-12-21T04:00:00.0000000+00:00">8 h ago</time></span></p>
+      <span class="digest-page__saved" role="status" data-feedback-saved="" hidden="">Saved <button class="button button--link" type="button" data-act="undo">Undo</button></span>
+
+      <div class="digest-page-pick__actions"><button class="button button--icon" type="button" data-act="worth_it" aria-pressed="true" title="Worth it"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"></path></svg><span class="u-visually-hidden">Worth it</span></button>
+<button class="button button--icon" type="button" data-act="not_interested" aria-pressed="false" title="Not interested"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"></path></svg><span class="u-visually-hidden">Not interested<span data-reason-label="off-topic" hidden="hidden"> · Off-topic</span><span data-reason-label="shallow" hidden="hidden"> · Shallow</span><span data-reason-label="duplicate" hidden="hidden"> · Duplicate</span><span data-reason-label="already-knew" hidden="hidden"> · Already knew</span></span></button>
+<button class="button button--icon" type="button" data-act="mark_read" aria-pressed="true" title="Mark read"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg><span class="u-visually-hidden"><span data-read-label="no" hidden="hidden">Mark read</span><span data-read-label="yes">Read</span></span></button>
+</div>
+  </div>
+    <div class="digest-page__reasons" data-feedback-reasons="" hidden="">
+  <div class="digest-page__reasons-title">
+    <p>What was wrong with it?</p>
+    <button class="button button--icon" type="button" data-act="cancel" aria-label="Cancel"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+  </div>
+  <div class="digest-page__reasons-row">
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="off-topic">Off-topic</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="shallow">Shallow</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="duplicate">Duplicate</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="already-knew">Already knew</button>
+  </div>
+</div>
+
+    <div class="notice notice--danger" role="alert" data-feedback-error="" hidden=""><svg aria-hidden="true" class="icon notice__icon" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg><div class="notice__body"><p class="notice__text" data-feedback-failed="">Couldn’t save that. Try again.</p><p class="notice__text" data-feedback-signed-out="" hidden="">You’re signed out, so that wasn’t saved. <a href="/signin?returnUrl=%2Ftoday">Sign&nbsp;in&nbsp;again</a></p></div></div>
+
+</article>
+
+                  <article class="digest-page-pick" data-pick-id="11" data-read="false" data-opens-panel="">
+  <p class="digest-page-pick__tags">  <span class="chip chip--wrap chip--topic-1"><bdi>Home</bdi></span>
+  <span class="chip">Update</span>
+</p>
+  <h2 class="digest-page-pick__title" dir="auto">
+      <a data-open="" href="https://example.com/" target="_blank" rel="noopener noreferrer">The heat-pump subsidy changes in February</a>
+  </h2>
+  <p class="digest-page-pick__summary" dir="auto">The grant for a new heat pump goes up in February, and homes that were turned down last year can apply again.</p>
+  <button class="button button--link digest-page__why" type="button" data-panel-link="" aria-label="Why this pick: The heat-pump subsidy changes in February">Why this pick</button>
+  <noscript>
+    <p class="digest-page-pick__why" dir="auto">You asked for what changes the bill, and this one has a date.</p>
+      <blockquote class="quote" aria-label="Quote from the article, checked word for word" dir="auto">“the new rate applies from the first of February”</blockquote>
+    <p class="page__note">Home energy &#xB7; med</p>
+  </noscript>
+  <div class="digest-page-pick__foot">
+    <p class="digest-page-pick__meta"><img alt="" class="favicon" decoding="async" height="16" loading="lazy" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAOUlEQVR42u3VsQ0AMAgDQYbJZEyfLZIZqBDoLH1/nePmeZ0FAAAAwBhAdQAAAAAA+wDeEAAAYC3gA8rXlQeWqnBxAAAAAElFTkSuQmCC" width="16"><span><bdi>The Warm House</bdi>, <time class="u-nowrap" datetime="2026-12-21T01:00:00.0000000+00:00">11 h ago</time></span></p>
+      <span class="digest-page__saved" role="status" data-feedback-saved="" hidden="">Saved <button class="button button--link" type="button" data-act="undo">Undo</button></span>
+
+      <div class="digest-page-pick__actions"><button class="button button--icon" type="button" data-act="worth_it" aria-pressed="false" title="Worth it"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"></path></svg><span class="u-visually-hidden">Worth it</span></button>
+<button class="button button--icon" type="button" data-act="not_interested" aria-pressed="false" title="Not interested"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"></path></svg><span class="u-visually-hidden">Not interested<span data-reason-label="off-topic" hidden="hidden"> · Off-topic</span><span data-reason-label="shallow" hidden="hidden"> · Shallow</span><span data-reason-label="duplicate" hidden="hidden"> · Duplicate</span><span data-reason-label="already-knew" hidden="hidden"> · Already knew</span></span></button>
+<button class="button button--icon" type="button" data-act="mark_read" aria-pressed="false" title="Mark read"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg><span class="u-visually-hidden"><span data-read-label="no">Mark read</span><span data-read-label="yes" hidden="hidden">Read</span></span></button>
+</div>
+  </div>
+    <div class="digest-page__reasons" data-feedback-reasons="" hidden="">
+  <div class="digest-page__reasons-title">
+    <p>What was wrong with it?</p>
+    <button class="button button--icon" type="button" data-act="cancel" aria-label="Cancel"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+  </div>
+  <div class="digest-page__reasons-row">
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="off-topic">Off-topic</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="shallow">Shallow</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="duplicate">Duplicate</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="already-knew">Already knew</button>
+  </div>
+</div>
+
+    <div class="notice notice--danger" role="alert" data-feedback-error="" hidden=""><svg aria-hidden="true" class="icon notice__icon" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg><div class="notice__body"><p class="notice__text" data-feedback-failed="">Couldn’t save that. Try again.</p><p class="notice__text" data-feedback-signed-out="" hidden="">You’re signed out, so that wasn’t saved. <a href="/signin?returnUrl=%2Ftoday">Sign&nbsp;in&nbsp;again</a></p></div></div>
+
+</article>
+
+                  <article class="digest-page-pick" data-pick-id="12" data-read="false" data-opens-panel="">
+  <p class="digest-page-pick__tags">  <span class="chip chip--wrap chip--topic-3"><bdi>Cooking</bdi></span>
+</p>
+  <h2 class="digest-page-pick__title" dir="auto">
+      <a data-open="" href="https://example.com/" target="_blank" rel="noopener noreferrer">Stock in a pressure cooker, timed properly</a>
+  </h2>
+  <p class="digest-page-pick__summary" dir="auto">Brown the bones first, cook for ninety minutes, then let the pressure fall by itself for a clear stock.</p>
+  <button class="button button--link digest-page__why" type="button" data-panel-link="" aria-label="Why this pick: Stock in a pressure cooker, timed properly">Why this pick</button>
+  <noscript>
+    <p class="digest-page-pick__why" dir="auto">You prefer technique to recipes, and this explains each step.</p>
+      <blockquote class="quote" aria-label="Quote from the article, checked word for word" dir="auto">“never open the valve early”</blockquote>
+    <p class="page__note">Bread and cooking &#xB7; med</p>
+  </noscript>
+  <div class="digest-page-pick__foot">
+    <p class="digest-page-pick__meta"><img alt="" class="favicon" decoding="async" height="16" loading="lazy" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAANklEQVR42mNgGAWjYBSgAUERqf+0xKMOGHXAaC4bLQdGHTDqgNFcNloOjDpg1AGjuWwUDDoAAKnVv0BASLyMAAAAAElFTkSuQmCC" width="16"><span><bdi>Kitchen Bench</bdi>, <time class="u-nowrap" datetime="2026-12-20T22:00:00.0000000+00:00">14 h ago</time></span></p>
+      <span class="digest-page__saved" role="status" data-feedback-saved="" hidden="">Saved <button class="button button--link" type="button" data-act="undo">Undo</button></span>
+
+      <div class="digest-page-pick__actions"><button class="button button--icon" type="button" data-act="worth_it" aria-pressed="false" title="Worth it"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"></path></svg><span class="u-visually-hidden">Worth it</span></button>
+<button class="button button--icon" type="button" data-act="not_interested" aria-pressed="false" title="Not interested"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"></path></svg><span class="u-visually-hidden">Not interested<span data-reason-label="off-topic" hidden="hidden"> · Off-topic</span><span data-reason-label="shallow" hidden="hidden"> · Shallow</span><span data-reason-label="duplicate" hidden="hidden"> · Duplicate</span><span data-reason-label="already-knew" hidden="hidden"> · Already knew</span></span></button>
+<button class="button button--icon" type="button" data-act="mark_read" aria-pressed="false" title="Mark read"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg><span class="u-visually-hidden"><span data-read-label="no">Mark read</span><span data-read-label="yes" hidden="hidden">Read</span></span></button>
+</div>
+  </div>
+    <div class="digest-page__reasons" data-feedback-reasons="" hidden="">
+  <div class="digest-page__reasons-title">
+    <p>What was wrong with it?</p>
+    <button class="button button--icon" type="button" data-act="cancel" aria-label="Cancel"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+  </div>
+  <div class="digest-page__reasons-row">
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="off-topic">Off-topic</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="shallow">Shallow</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="duplicate">Duplicate</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="already-knew">Already knew</button>
+  </div>
+</div>
+
+    <div class="notice notice--danger" role="alert" data-feedback-error="" hidden=""><svg aria-hidden="true" class="icon notice__icon" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg><div class="notice__body"><p class="notice__text" data-feedback-failed="">Couldn’t save that. Try again.</p><p class="notice__text" data-feedback-signed-out="" hidden="">You’re signed out, so that wasn’t saved. <a href="/signin?returnUrl=%2Ftoday">Sign&nbsp;in&nbsp;again</a></p></div></div>
+
+</article>
+
+                  <article class="digest-page-pick" data-pick-id="13" data-read="false" data-opens-panel="">
+  <p class="digest-page-pick__tags">  <span class="chip chip--wrap"><bdi>Other</bdi></span>
+</p>
+  <h2 class="digest-page-pick__title" dir="auto">
+      <a data-open="" href="https://example.com/" target="_blank" rel="noopener noreferrer">Your thermostat’s schedule is probably wrong for winter</a>
+  </h2>
+  <p class="digest-page-pick__summary" dir="auto">Most schedules heat the house an hour before anyone needs it. Moving two times saves more than lowering the dial.</p>
+  <button class="button button--link digest-page__why" type="button" data-panel-link="" aria-label="Why this pick: Your thermostat’s schedule is probably wrong for winter">Why this pick</button>
+  <noscript>
+    <p class="digest-page-pick__why" dir="auto">It is a change to your heating that costs nothing.</p>
+      <blockquote class="quote" aria-label="Quote from the article, checked word for word" dir="auto">“start the heating thirty minutes later than you think”</blockquote>
+    <p class="page__note">Outside your interests</p>
+  </noscript>
+  <div class="digest-page-pick__foot">
+    <p class="digest-page-pick__meta"><span aria-hidden="true" class="favicon--letter favicon">T</span><span><bdi>The Daily Fix</bdi>, <time class="u-nowrap" datetime="2026-12-20T19:00:00.0000000+00:00">17 h ago</time></span></p>
+      <span class="digest-page__saved" role="status" data-feedback-saved="" hidden="">Saved <button class="button button--link" type="button" data-act="undo">Undo</button></span>
+
+      <div class="digest-page-pick__actions"><button class="button button--icon" type="button" data-act="worth_it" aria-pressed="false" title="Worth it"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"></path></svg><span class="u-visually-hidden">Worth it</span></button>
+<button class="button button--icon" type="button" data-act="not_interested" aria-pressed="false" title="Not interested"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"></path></svg><span class="u-visually-hidden">Not interested<span data-reason-label="off-topic" hidden="hidden"> · Off-topic</span><span data-reason-label="shallow" hidden="hidden"> · Shallow</span><span data-reason-label="duplicate" hidden="hidden"> · Duplicate</span><span data-reason-label="already-knew" hidden="hidden"> · Already knew</span></span></button>
+<button class="button button--icon" type="button" data-act="mark_read" aria-pressed="false" title="Mark read"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg><span class="u-visually-hidden"><span data-read-label="no">Mark read</span><span data-read-label="yes" hidden="hidden">Read</span></span></button>
+</div>
+  </div>
+    <div class="digest-page__reasons" data-feedback-reasons="" hidden="">
+  <div class="digest-page__reasons-title">
+    <p>What was wrong with it?</p>
+    <button class="button button--icon" type="button" data-act="cancel" aria-label="Cancel"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+  </div>
+  <div class="digest-page__reasons-row">
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="off-topic">Off-topic</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="shallow">Shallow</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="duplicate">Duplicate</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="already-knew">Already knew</button>
+  </div>
+</div>
+
+    <div class="notice notice--danger" role="alert" data-feedback-error="" hidden=""><svg aria-hidden="true" class="icon notice__icon" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg><div class="notice__body"><p class="notice__text" data-feedback-failed="">Couldn’t save that. Try again.</p><p class="notice__text" data-feedback-signed-out="" hidden="">You’re signed out, so that wasn’t saved. <a href="/signin?returnUrl=%2Ftoday">Sign&nbsp;in&nbsp;again</a></p></div></div>
+
+</article>
+
+                  <article class="digest-page-pick" data-pick-id="14" data-read="false" data-opens-panel="">
+  <p class="digest-page-pick__tags">  <span class="chip chip--wrap chip--topic-4"><bdi>Books</bdi></span>
+</p>
+  <h2 class="digest-page-pick__title" dir="auto">
+      <a data-open="" href="https://example.com/" target="_blank" rel="noopener noreferrer">A second novel worth the eight-year wait</a>
+  </h2>
+  <p class="digest-page-pick__summary" dir="auto">The new novel follows one family through a single summer, and the reviewer says the last third is the best thing the author has written.</p>
+  <button class="button button--link digest-page__why" type="button" data-panel-link="" aria-label="Why this pick: A second novel worth the eight-year wait">Why this pick</button>
+  <noscript>
+    <p class="digest-page-pick__why" dir="auto">You read translated fiction, and this one took eight years.</p>
+      <blockquote class="quote" aria-label="Quote from the article, checked word for word" dir="auto">“worth every one of the eight years”</blockquote>
+    <p class="page__note">Books &#xB7; med</p>
+  </noscript>
+  <div class="digest-page-pick__foot">
+    <p class="digest-page-pick__meta"><span aria-hidden="true" class="favicon--letter favicon">P</span><span><bdi>Paper Trail</bdi>, <time class="u-nowrap" datetime="2026-12-20T16:00:00.0000000+00:00">20 h ago</time></span></p>
+      <span class="digest-page__saved" role="status" data-feedback-saved="" hidden="">Saved <button class="button button--link" type="button" data-act="undo">Undo</button></span>
+
+      <div class="digest-page-pick__actions"><button class="button button--icon" type="button" data-act="worth_it" aria-pressed="false" title="Worth it"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"></path></svg><span class="u-visually-hidden">Worth it</span></button>
+<button class="button button--icon" type="button" data-act="not_interested" aria-pressed="false" title="Not interested"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"></path></svg><span class="u-visually-hidden">Not interested<span data-reason-label="off-topic" hidden="hidden"> · Off-topic</span><span data-reason-label="shallow" hidden="hidden"> · Shallow</span><span data-reason-label="duplicate" hidden="hidden"> · Duplicate</span><span data-reason-label="already-knew" hidden="hidden"> · Already knew</span></span></button>
+<button class="button button--icon" type="button" data-act="mark_read" aria-pressed="false" title="Mark read"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg><span class="u-visually-hidden"><span data-read-label="no">Mark read</span><span data-read-label="yes" hidden="hidden">Read</span></span></button>
+</div>
+  </div>
+    <div class="digest-page__reasons" data-feedback-reasons="" hidden="">
+  <div class="digest-page__reasons-title">
+    <p>What was wrong with it?</p>
+    <button class="button button--icon" type="button" data-act="cancel" aria-label="Cancel"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+  </div>
+  <div class="digest-page__reasons-row">
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="off-topic">Off-topic</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="shallow">Shallow</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="duplicate">Duplicate</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="already-knew">Already knew</button>
+  </div>
+</div>
+
+    <div class="notice notice--danger" role="alert" data-feedback-error="" hidden=""><svg aria-hidden="true" class="icon notice__icon" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg><div class="notice__body"><p class="notice__text" data-feedback-failed="">Couldn’t save that. Try again.</p><p class="notice__text" data-feedback-signed-out="" hidden="">You’re signed out, so that wasn’t saved. <a href="/signin?returnUrl=%2Ftoday">Sign&nbsp;in&nbsp;again</a></p></div></div>
+
+</article>
+
+                  <article class="digest-page-pick" data-pick-id="15" data-read="false" data-opens-panel="">
+  <p class="digest-page-pick__tags">  <span class="chip chip--wrap chip--topic-2"><bdi>Running</bdi></span>
+</p>
+  <h2 class="digest-page-pick__title" dir="auto">
+      <a data-open="" href="https://example.com/" target="_blank" rel="noopener noreferrer">Shoe foam ages on the shelf too</a>
+  </h2>
+  <p class="digest-page-pick__summary" dir="auto">Foam in running shoes hardens with age, even in a box. The test compares new, stored and worn pairs.</p>
+  <button class="button button--link digest-page__why" type="button" data-panel-link="" aria-label="Why this pick: Shoe foam ages on the shelf too">Why this pick</button>
+  <noscript>
+    <p class="digest-page-pick__why" dir="auto">It saves you from buying shoes too far ahead.</p>
+      <blockquote class="quote" aria-label="Quote from the article, checked word for word" dir="auto">“after two years on a shelf the foam had lost a tenth”</blockquote>
+    <p class="page__note">Marathon training &#xB7; med</p>
+  </noscript>
+  <div class="digest-page-pick__foot">
+    <p class="digest-page-pick__meta"><img alt="" class="favicon" decoding="async" height="16" loading="lazy" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAZ0lEQVR42u3X0Q0AEAxF0W5iMPvPUQOIBlV94kl83/NFK/LaKVXVuinRUMxu3I3whl2Q0/ElRFR8GpEKiI6biFvxIeJvwO14hyCAAALSAXwJIQDp3zEnIpihFGIsh1hMYFYziOU08jQ7/uf7dcpL2gAAAABJRU5ErkJggg==" width="16"><span><bdi>Slow Miles</bdi>, <time class="u-nowrap" datetime="2026-12-20T13:00:00.0000000+00:00">23 h ago</time></span></p>
+      <span class="digest-page__saved" role="status" data-feedback-saved="" hidden="">Saved <button class="button button--link" type="button" data-act="undo">Undo</button></span>
+
+      <div class="digest-page-pick__actions"><button class="button button--icon" type="button" data-act="worth_it" aria-pressed="false" title="Worth it"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"></path></svg><span class="u-visually-hidden">Worth it</span></button>
+<button class="button button--icon" type="button" data-act="not_interested" aria-pressed="false" title="Not interested"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"></path></svg><span class="u-visually-hidden">Not interested<span data-reason-label="off-topic" hidden="hidden"> · Off-topic</span><span data-reason-label="shallow" hidden="hidden"> · Shallow</span><span data-reason-label="duplicate" hidden="hidden"> · Duplicate</span><span data-reason-label="already-knew" hidden="hidden"> · Already knew</span></span></button>
+<button class="button button--icon" type="button" data-act="mark_read" aria-pressed="false" title="Mark read"><svg aria-hidden="true" class="icon button__icon" focusable="false" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg><span class="u-visually-hidden"><span data-read-label="no">Mark read</span><span data-read-label="yes" hidden="hidden">Read</span></span></button>
+</div>
+  </div>
+    <div class="digest-page__reasons" data-feedback-reasons="" hidden="">
+  <div class="digest-page__reasons-title">
+    <p>What was wrong with it?</p>
+    <button class="button button--icon" type="button" data-act="cancel" aria-label="Cancel"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+  </div>
+  <div class="digest-page__reasons-row">
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="off-topic">Off-topic</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="shallow">Shallow</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="duplicate">Duplicate</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="already-knew">Already knew</button>
+  </div>
+</div>
+
+    <div class="notice notice--danger" role="alert" data-feedback-error="" hidden=""><svg aria-hidden="true" class="icon notice__icon" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg><div class="notice__body"><p class="notice__text" data-feedback-failed="">Couldn’t save that. Try again.</p><p class="notice__text" data-feedback-signed-out="" hidden="">You’re signed out, so that wasn’t saved. <a href="/signin?returnUrl=%2Ftoday">Sign&nbsp;in&nbsp;again</a></p></div></div>
+
+</article>
+
+              </div>
+              
+              <section class="saves-today" aria-labelledby="saved-by-you">
+  <h2 class="saves-today__title" id="saved-by-you">Saved by you</h2>
+    <article class="saves__item">
+      <div class="saves-today__head">
+        <h3 class="saves__title">
+            <a href="https://video.example/article" target="_blank" rel="noopener noreferrer">Repairing a split seam on a canvas tent, start to finish</a>
+        </h3>
+          <span class="saves-today__time">48 min video</span>
+      </div>
+        <p class="saves__meta saves-today__site"><span aria-hidden="true" class="favicon--letter favicon">V</span><span>video.example</span></p>
+        <p class="saves__verdict">
+          <span class="chip">The summary is enough</span>
+          <span>A repairer closes a split seam on a canvas tent with a patch and two rows of stitching, then seals it.</span>
+        </p>
+    </article>
+    <article class="saves__item">
+      <div class="saves-today__head">
+        <h3 class="saves__title">
+            <a href="https://maps.example/article" target="_blank" rel="noopener noreferrer">Lake loop: trail map</a>
+        </h3>
+          <span class="saves-today__time">1 min read</span>
+      </div>
+        <p class="saves__meta saves-today__site"><span aria-hidden="true" class="favicon--letter favicon">M</span><span>maps.example</span></p>
+        <p class="saves__meta"><span>Link only: there is no text to summarize</span></p>
+    </article>
+    <article class="saves__item">
+      <div class="saves-today__head">
+        <h3 class="saves__title">
+            <a href="https://thewarmhouse.example/article" target="_blank" rel="noopener noreferrer">Why your loft is colder than your fridge</a>
+        </h3>
+          <span class="saves-today__time">6 min read</span>
+      </div>
+        <p class="saves__meta saves-today__site"><span aria-hidden="true" class="favicon--letter favicon">T</span><span>thewarmhouse.example</span></p>
+        <p class="saves__meta"><span>No summary. <a href="/saved">Open Saved</a></span></p>
+    </article>
+    <article class="saves__item">
+      <div class="saves-today__head">
+        <h3 class="saves__title">
+            <a href="https://gardenyear.example/article" target="_blank" rel="noopener noreferrer">How bees find their way home</a>
+        </h3>
+          <span class="saves-today__time">5 min read</span>
+      </div>
+        <p class="saves__meta saves-today__site"><span aria-hidden="true" class="favicon--letter favicon">G</span><span>gardenyear.example</span></p>
+        <p class="saves__meta"><span>No summary. <a href="/saved">Open Saved</a></span></p>
+    </article>
+  <a class="button button--sm saves-today__more" href="/saved">All saved</a>
+</section>
+
+              <div class="digest-page__end">
+                  <div>
+                    <span class="digest-page__summary">Tokama read 86 new articles from 8 feeds and picked 7.</span>
+                    <form method="post" action="/digests/run-now" class="digest-page__next">
+  <input type="hidden" name="drawn" value="1797854400000">
+    <span>That’s everything for today. Next digest: tomorrow at 07:00.</span>
+  <button class="button button--link" type="submit">
+    Run one now
+  </button>
+</form>
+
+                  </div>
+                    <p>Run one now ranks only what your feeds have published since 07:02. It uses your API key, like every digest.</p>
+                <p>Tokama checked every pick: its quote is in the article word for word. Its topic is on your interests list, unless the pick is marked “Outside your interests”.</p>
+              </div>
+        </section>
+        
+        
+        
+        
+        
+        
+        
+        
+        
+    </div>
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+      
+
+  </div>
+<div data-feedback-token="" hidden=""></div>
+
+
+
+
+    </main>
+  </div>
+
+
+</body></html>
