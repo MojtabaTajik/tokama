@@ -20,18 +20,12 @@
       </section>
     }
 
-    <div class="interests__help-fold">
-      <details class="disclosure" open="@Model.HelpOpen">
-        <summary class="disclosure__summary"><span>How to write your interests</span><tk-icon name="chevron-down" class="disclosure__icon" /></summary>
-        <div class="disclosure__body">
-          <partial name="/Features/Interests/_Guide.cshtml" />
-        </div>
-      </details>
-    </div>
-    <section class="card interests__help-rail">
-      <h2 class="card__title">How to write your interests</h2>
-      <partial name="/Features/Interests/_Guide.cshtml" />
-    </section>
+    <details class="disclosure" open="@Model.HelpOpen">
+      <summary class="disclosure__summary"><span>How to write your interests</span><tk-icon name="chevron-down" class="disclosure__icon" /></summary>
+      <div class="disclosure__body">
+        <partial name="/Features/Interests/_Guide.cshtml" />
+      </div>
+    </details>
   </aside>
 
   <form id="interests-form" method="post" action="/interests" asp-antiforgery="true" class="interests__form u-action-bar" data-unsaved="@(Model.Unsaved ? "true" : null)">

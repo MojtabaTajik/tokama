@@ -7,10 +7,10 @@
 .updates__notes-text { margin: 0; white-space: pre-line; }
 .updates__notes-list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0 0 0 var(--space-5); list-style: disc; }
 .updates__notes strong { font-weight: var(--font-weight-strong); color: var(--color-text); }
-.updates__notes-code { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--color-surface-2); font-family: var(--font-mono); font-size: var(--font-size-mono); line-height: var(--line-height-reader); color: var(--color-text); white-space: pre-wrap; }
+.updates__notes-code { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-box); font-family: var(--font-mono); font-size: var(--font-size-mono); line-height: var(--line-height-reader); color: var(--color-text); white-space: pre-wrap; }
 .updates__notes-code code { padding: 0; background: none; font-size: inherit; }
 /* One of several newer releases: its date beside its number, and a line like a closed one where it has no text. */
 .updates__release-date { font-size: var(--font-size-small); font-weight: var(--font-weight-regular); color: var(--color-text-muted); }
-.updates__release-line { display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-row); margin: 0; padding: 0 var(--space-5); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-lg); font-weight: var(--font-weight-strong); }
+.updates__release-line { display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-row); margin: 0; padding: 0 var(--space-5); border-radius: var(--radius-lg); background: var(--color-box); font-weight: var(--font-weight-medium); }
 /* A half of the update command: a narrow screen breaks the line between the two only. */
 .updates__half { white-space: nowrap; }

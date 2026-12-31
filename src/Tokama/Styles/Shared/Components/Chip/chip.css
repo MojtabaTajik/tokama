@@ -1,9 +1,17 @@
+/* A tag. A topic keeps its colour on every page; any other tag is grey, or says with its colour that something happened. */
 .chip {
-  display: inline-flex; align-items: center; gap: var(--space-2); min-height: 24px; padding: 0 var(--space-3);
-  font-size: var(--font-size-label); font-weight: var(--font-weight-medium); line-height: var(--line-height-tight); white-space: nowrap;
-  border: var(--border-width) solid var(--color-border-strong); border-radius: var(--radius-sm); color: var(--color-text-secondary);
+  display: inline-flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-chip); border-radius: var(--radius-sm);
+  background: var(--color-tag-wash); color: var(--color-tag); font-size: var(--font-size-chip); font-weight: var(--font-weight-regular); line-height: var(--line-height-chip); white-space: nowrap;
 }
-.chip--verified { border-color: var(--color-verified); color: var(--color-verified); }
-.chip--warn { border-color: transparent; background: var(--color-warn-wash); color: var(--color-warn); font-weight: var(--font-weight-strong); }
-.chip--danger { border-color: transparent; background: var(--color-danger-wash); color: var(--color-danger); font-weight: var(--font-weight-strong); }
-.chip--ok { border-color: transparent; background: var(--color-ok-wash); color: var(--color-ok); font-weight: var(--font-weight-strong); }
+.chip--topic-1 { background: var(--color-topic-1-wash); color: var(--color-topic-1); }
+.chip--topic-2 { background: var(--color-topic-2-wash); color: var(--color-topic-2); }
+.chip--topic-3 { background: var(--color-topic-3-wash); color: var(--color-topic-3); }
+.chip--topic-4 { background: var(--color-topic-4-wash); color: var(--color-topic-4); }
+.chip--topic-5 { background: var(--color-topic-5-wash); color: var(--color-topic-5); }
+.chip--topic-6 { background: var(--color-topic-6-wash); color: var(--color-topic-6); }
+.chip--urgent { background: var(--color-urgent-wash); color: var(--color-urgent); }
+.chip--warn { background: var(--color-warn-wash); color: var(--color-warn); }
+.chip--danger { background: var(--color-danger-wash); color: var(--color-danger); }
+.chip--ok { background: var(--color-ok-wash); color: var(--color-ok); }
+/* A name of the reader's own can be long: the tag wraps instead of widening the page. */
+.chip--wrap { white-space: normal; overflow-wrap: anywhere; }

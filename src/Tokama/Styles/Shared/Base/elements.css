@@ -8,12 +8,13 @@ body {
   line-height: var(--line-height-ui);
   -webkit-font-smoothing: antialiased;
 }
-h1 { font-size: var(--font-size-heading); font-weight: var(--font-weight-display); line-height: var(--line-height-tight); letter-spacing: var(--tracking-heading); text-wrap: balance; }
+h1 { font-size: var(--font-size-heading); font-weight: var(--font-weight-display); line-height: var(--line-height-tight); letter-spacing: var(--tracking-display); text-wrap: balance; }
 h2 { font-size: var(--font-size-title); font-weight: var(--font-weight-strong); line-height: var(--line-height-heading); letter-spacing: var(--tracking-heading); }
-h3 { font-size: var(--font-size-body); font-weight: var(--font-weight-strong); }
-a { color: var(--color-link); text-underline-offset: 0.18em; }
-a:hover { color: var(--color-link-hover); }
-code, kbd { font-family: var(--font-mono); font-size: var(--font-size-code); padding: var(--space-code-block) var(--space-code-inline); border-radius: var(--radius-sm); background: var(--color-surface-2); }
+h3 { font-size: var(--font-size-lead); font-weight: var(--font-weight-strong); }
+/* A link is the text's own colour with a line under it, as on paper. */
+a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 0.2em; }
+a:hover { text-decoration-color: currentColor; }
+code, kbd { font-family: var(--font-mono); font-size: var(--font-size-code); padding: var(--space-code-block) var(--space-code-inline); border-radius: var(--radius-sm); background: var(--color-selected); }
 :focus-visible { outline: var(--focus-ring-width) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) {

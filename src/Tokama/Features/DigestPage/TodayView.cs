@@ -38,6 +38,9 @@ public sealed record TodayView
 
     public NotPickedList? NotPicked { get; init; }
 
+    /// <summary>What was read and picked. Null on a digest without picks: its own words say it.</summary>
+    public string? Summary { get; init; }
+
     /// <summary>The line after the last pick.</summary>
     public string? EndSentence { get; init; }
 
@@ -55,11 +58,11 @@ public sealed record TodayView
     public bool Feedback { get; init; }
 }
 
-/// <param name="Eyebrow">The day and the time the digest finished.</param>
+/// <param name="Date">The day the digest finished: the title of the page.</param>
+/// <param name="Time">The time it finished: a day can have more than one digest.</param>
 /// <param name="Headline">Null on a digest without picks, or when the model gave none.</param>
-/// <param name="Summary">What was read and picked.</param>
 /// <param name="LeftOut">Null when nothing was dropped.</param>
-public sealed record DigestHead(string Eyebrow, string? Headline, string? Summary, LeftOut? LeftOut);
+public sealed record DigestHead(string Date, string Time, string? Headline, LeftOut? LeftOut);
 
 /// <param name="Kind">The kind of the notice.</param>
 /// <param name="Copy">The same words the full-page state would use.</param>
@@ -71,17 +74,19 @@ public sealed record FeedNotice(int Count, string? OnlyName);
 
 /// <param name="Key">The element ids and the address hash.</param>
 /// <param name="Label">The words on the tab.</param>
-/// <param name="Count">Null shows no number.</param>
+/// <param name="Unread">How many picks behind it are unread. Null shows no number.</param>
 /// <param name="Empty">A topic without a pick.</param>
-/// <param name="Unread">The number is an unread count.</param>
-/// <param name="Section">One of Earlier, Read and Not picked: a rule separates these from the digest's own tabs.</param>
-public sealed record RailTab(string Key, string Label, int? Count = null, bool Empty = false, bool Unread = false, bool Section = false);
+/// <param name="Section">One of Earlier, Read and Not picked: on a wide window these are links in the side bar.</param>
+public sealed record RailTab(string Key, string Label, int? Unread = null, bool Empty = false, bool Section = false);
+
+/// <param name="Label">The words on the tag.</param>
+/// <param name="Colour">1 to 6, the topic's own colour on the page; 0 is grey.</param>
+public sealed record TopicTag(string Label, int Colour);
 
 public sealed record PickCard(
     long PickId,
-    int Position,
     string TabKey,
-    string? TopicLabel,
+    TopicTag? Topic,
     bool Urgent,
     bool Update,
     string Title,
@@ -98,15 +103,15 @@ public sealed record PickCard(
     public string? IconSrc { get; init; }
 }
 
-/// <summary>Why a pick was picked, as its card and its Earlier row show it. All of it is kept with the pick.</summary>
+/// <summary>What a pick says and why it was picked, as the side panel shows it. All of it is kept with the pick.</summary>
+/// <param name="Matched">The interest it matched. Null when it is outside the reader's interests.</param>
 public sealed record PickText(string Summary, string Why, IReadOnlyList<string> Quotes, string? Matched, IReadOnlyList<AlsoLink> Also);
 
 public sealed record AlsoLink(string Label, string? Href);
 
-public sealed record EarlierRow(long PickId, string Title, string? Href, string Source, string? TopicLabel, string Day, PickText Text)
-{
-    public string? IconSrc { get; init; }
-}
+/// <param name="Pick">The pick.</param>
+/// <param name="Day">The day of its digest.</param>
+public sealed record EarlierRow(PickCard Pick, string Day);
 
 public sealed record ReadRow(long PickId, string Title, string? Href, string Source, string State, bool WorthIt)
 {

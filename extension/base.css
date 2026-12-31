@@ -1,5 +1,6 @@
 /* A copy of the site's tokens and of the shared rules this extension uses; each part names its source. Copied as
-   they are, except: the themes follow prefers-color-scheme (the site uses data-theme), and the font URLs are local. */
+   they are, except: the themes follow prefers-color-scheme (the site uses data-theme), and the URLs of the fonts and
+   the paper are local. */
 
 /* From src/Tokama/Styles/Shared/Tokens/tokens.css and Themes/light.css */
 :root {
@@ -10,92 +11,97 @@
   --font-weight-medium: 500;
   --font-weight-strong: 600;
   --font-weight-display: 700;
-  --font-size-small: 0.8125rem;
+  --font-size-small: 0.875rem;
   --font-size-body: 0.9375rem;
   --font-size-lead: 1rem;
   --font-size-title: 1.25rem;
-  --font-size-heading: 1.75rem;
+  --font-size-heading: 2.5rem;
   --font-size-mono: 0.875rem;
   --line-height-tight: 1.2;
-  --line-height-heading: 1.3;
+  --line-height-heading: 1.35;
   --line-height-ui: 1.5;
-  --line-height-reader: 1.6;
-  --tracking-heading: -0.015em;
+  --line-height-reader: 1.55;
+  --tracking-display: -0.02em;
+  --tracking-heading: -0.01em;
   --space-2: 4px;
   --space-3: 8px;
   --space-4: 12px;
   --space-5: 16px;
   --space-6: 24px;
-  --space-7: 32px;
+  --space-8: 48px;
+  --space-nav: 10px;
   --space-icon-offset: 0.15em;
   --space-icon-offset-sm: 0.1em;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
   --size-control-sm: 32px;
-  --size-control: 44px;
-  --size-control-lg: 52px;
+  --size-control: 36px;
+  --size-control-lg: 44px;
   --size-icon: 18px;
-  --size-logo-mark: 26px;
-  --size-logo-word: 18px;
-  --width-form: 640px;
+  --size-logo-mark: 22px;
+  --size-logo-word: 15px;
+  --size-paper: 512px;
   --measure: 66ch;
   --border-width: 1px;
-  --border-width-strong: 2px;
   --focus-ring-width: 2px;
-  --focus-ring-offset: 2px;
+  --focus-ring-offset: 1px;
   --duration-fast: 120ms;
   --logo-body: #1F5BFF;
   --logo-eye: #FF6B1A;
   --logo-pupil: #0B0F17;
   --logo-line: #081A5C;
-  --color-hover: color-mix(in srgb, var(--color-text) 7%, transparent);
+  --paper: linear-gradient(var(--color-veil), var(--color-veil)), var(--paper-grain);
+  --color-hover: color-mix(in srgb, var(--color-text) 6%, transparent);
   --color-ok-wash: color-mix(in srgb, var(--color-ok) 12%, transparent);
   --color-warn-wash: color-mix(in srgb, var(--color-warn) 12%, transparent);
   --color-danger-wash: color-mix(in srgb, var(--color-danger) 12%, transparent);
-  --color-info-wash: color-mix(in srgb, var(--color-link) 10%, transparent);
-  --color-bg: #F4F6FA;
+  --paper-grain: url("paper/paper-light-1.webp");
+  --color-bg: #FCFBF8;
+  --color-veil: rgba(252, 251, 248, 0.22);
+  --color-box: rgba(55, 53, 47, 0.04);
   --color-surface: #FFFFFF;
-  --color-border: #DCE2EA;
-  --color-border-strong: #8793A3;
-  --color-border-control: #788494;
-  --color-text: #0B0F17;
-  --color-text-secondary: #2F3B4D;
-  --color-text-muted: #566273;
-  --color-link: #1A4FE0;
-  --color-link-hover: #0A2590;
-  --color-focus: #1A4FE0;
-  --color-brand: #1F5BFF;
-  --color-on-brand: #FFFFFF;
-  --color-brand-hover: #1A4FE0;
+  --color-border-strong: rgba(55, 53, 47, 0.18);
+  --color-border-control: #8C8A83;
+  --color-text: #37352F;
+  --color-text-secondary: #5F5D57;
+  --color-text-muted: #6B6963;
+  --color-primary: #37352F;
+  --color-primary-hover: #21201C;
+  --color-on-primary: #FCFBF8;
+  --color-accent: #1666B8;
+  --color-focus: #2383E2;
+  --color-ok: #256B45;
   --color-warn: #8A5300;
-  --color-danger: #B42318;
-  --color-ok: #156B3E;
-  --color-glow-brand: rgba(31, 91, 255, 0.10);
+  --color-danger: #A32D24;
+}
+/* A finger needs 44 px. */
+@media (pointer: coarse) {
+  :root { --size-control: 44px; }
 }
 
 /* From src/Tokama/Styles/Shared/Tokens/Themes/dark.css: Night when the system is dark. */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --color-bg: #0B0F17;
-    --color-surface: #121826;
-    --color-border: #222B3A;
-    --color-border-strong: #3A475C;
-    --color-border-control: #62718A;
-    --color-text: #E6EDF3;
-    --color-text-secondary: #C3CCD6;
-    --color-text-muted: #8A95A3;
-    --color-link: #7FB2FF;
-    --color-link-hover: #B7D2FF;
-    --color-focus: #7FB2FF;
-    --color-brand: #1F5BFF;
-    --color-on-brand: #FFFFFF;
-    --color-brand-hover: #1A4FE0;
-    --color-warn: #F5B544;
-    --color-danger: #F0877C;
-    --color-ok: #4CC38A;
-    --color-glow-brand: rgba(31, 91, 255, 0.22);
+    --paper-grain: url("paper/paper-dark-1.webp");
+    --color-bg: #1A1918;
+    --color-veil: rgba(26, 25, 24, 0.22);
+    --color-box: rgba(255, 250, 240, 0.045);
+    --color-surface: #242220;
+    --color-border-strong: rgba(255, 250, 240, 0.18);
+    --color-border-control: #7F7C76;
+    --color-text: #DEDBD5;
+    --color-text-secondary: #B0ADA6;
+    --color-text-muted: #A3A099;
+    --color-primary: #DEDBD5;
+    --color-primary-hover: #F1EEE8;
+    --color-on-primary: #1A1918;
+    --color-accent: #7DB6F5;
+    --color-focus: #4C9BEA;
+    --color-ok: #6CBF8B;
+    --color-warn: #E0B062;
+    --color-danger: #FF9A8F;
   }
 }
 
@@ -130,45 +136,49 @@ body {
   line-height: var(--line-height-ui);
   -webkit-font-smoothing: antialiased;
 }
-h1 { font-size: var(--font-size-heading); font-weight: var(--font-weight-display); line-height: var(--line-height-tight); letter-spacing: var(--tracking-heading); text-wrap: balance; }
-a { color: var(--color-link); text-underline-offset: 0.18em; }
-a:hover { color: var(--color-link-hover); }
+h1 { font-size: var(--font-size-heading); font-weight: var(--font-weight-display); line-height: var(--line-height-tight); letter-spacing: var(--tracking-display); text-wrap: balance; }
+a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 0.2em; }
+a:hover { text-decoration-color: currentColor; }
 :focus-visible { outline: var(--focus-ring-width) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
 [hidden] { display: none !important; }
+
+/* From src/Tokama/Styles/Shared/Components/Shell/shell.css */
+body { background-image: var(--paper); background-size: auto, var(--size-paper); }
 
 /* From src/Tokama/Styles/Shared/Base/utilities.css */
 .u-stack { display: flex; flex-direction: column; gap: var(--space-5); }
 .u-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); }
+.u-break { overflow-wrap: anywhere; }
 
 /* From src/Tokama/Styles/Shared/Components/Button/button.css */
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3);
-  min-height: var(--size-control); padding: 0 var(--space-5);
+  min-height: var(--size-control); padding: 0 var(--space-4);
   border: var(--border-width) solid var(--color-border-strong); border-radius: var(--radius-md);
   background: transparent; color: var(--color-text);
-  font: inherit; font-size: var(--font-size-body); font-weight: var(--font-weight-medium); line-height: var(--line-height-tight); text-decoration: none; white-space: nowrap; cursor: pointer;
+  font: inherit; font-size: var(--font-size-small); font-weight: var(--font-weight-medium); line-height: var(--line-height-tight); text-decoration: none; white-space: nowrap; cursor: pointer;
   transition: background-color var(--duration-fast), border-color var(--duration-fast), color var(--duration-fast);
 }
-.button:hover:where(:not(:disabled, [aria-disabled="true"])) { background: var(--color-hover); color: var(--color-text); }
-.button--primary { background: var(--color-brand); border-color: var(--color-brand); color: var(--color-on-brand); font-weight: var(--font-weight-strong); }
-.button--primary:hover:where(:not(:disabled, [aria-disabled="true"])) { background: var(--color-brand-hover); border-color: var(--color-brand-hover); color: var(--color-on-brand); }
-.button--quiet { border-color: transparent; color: var(--color-text-secondary); padding: 0 var(--space-4); }
-.button--sm { min-height: var(--size-control-sm); padding: 0 var(--space-4); font-size: var(--font-size-small); border-radius: var(--radius-sm); }
-.button--lg { min-height: var(--size-control-lg); padding: 0 var(--space-6); font-size: var(--font-size-lead); }
+.button:hover:where(:not(:disabled, [aria-disabled="true"])) { background: var(--color-hover); }
+.button--primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+.button--primary:hover:where(:not(:disabled, [aria-disabled="true"])) { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+.button--quiet { border-color: transparent; color: var(--color-text-muted); }
+.button--quiet:hover:where(:not(:disabled, [aria-disabled="true"])) { color: var(--color-text); }
+.button--sm { min-height: var(--size-control-sm); padding: 0 var(--space-nav); }
+.button--lg { min-height: var(--size-control-lg); padding: 0 var(--space-5); font-size: var(--font-size-lead); }
 .button--block { display: flex; width: 100%; }
 .button:disabled, .button[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 
 /* From src/Tokama/Styles/Shared/Components/Notice/notice.css */
-/* A message with an icon. Inline by default; --block is a banner with a title and actions. */
-.notice { display: flex; align-items: flex-start; gap: var(--space-3); font-size: var(--font-size-body); color: var(--color-text-secondary); }
-.notice__icon { margin-top: var(--space-icon-offset); color: var(--color-link); }
+.notice { display: flex; align-items: flex-start; gap: var(--space-nav); font-size: var(--font-size-body); color: var(--color-text-secondary); }
+.notice__icon { margin-top: var(--space-icon-offset); color: var(--color-accent); }
 .notice__body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; flex: 1 1 auto; }
 .notice__title { font-weight: var(--font-weight-strong); color: var(--color-text); }
 .notice__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); }
 .notice--ok .notice__icon { color: var(--color-ok); }
 .notice--warn .notice__icon { color: var(--color-warn); }
 .notice--danger .notice__icon { color: var(--color-danger); }
-.notice--block { padding: var(--space-5); border-radius: var(--radius-lg); background: var(--color-info-wash); }
+.notice--block { padding: var(--space-5); border-radius: var(--radius-lg); background: var(--color-box); }
 .notice--block.notice--ok { background: var(--color-ok-wash); }
 .notice--block.notice--warn { background: var(--color-warn-wash); }
 .notice--block.notice--danger { background: var(--color-danger-wash); }
@@ -176,31 +186,26 @@ a:hover { color: var(--color-link-hover); }
 
 /* From src/Tokama/Styles/Shared/Components/Field/field.css */
 .field { display: flex; flex-direction: column; gap: var(--space-3); }
-.field__label { align-self: flex-start; font-size: var(--font-size-body); font-weight: var(--font-weight-strong); color: var(--color-text); }
+.field__label { align-self: flex-start; font-size: var(--font-size-small); font-weight: var(--font-weight-medium); color: var(--color-text); }
 .field__control {
   width: 100%; min-height: var(--size-control); padding: 0 var(--space-4);
-  border: var(--border-width-strong) solid var(--color-border-control); border-radius: var(--radius-md);
+  border: var(--border-width) solid var(--color-border-control); border-radius: var(--radius-md);
   background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--font-size-lead);
 }
 .field__control::placeholder { color: var(--color-text-muted); opacity: 1; }
-.field__control:focus-visible { border-color: var(--color-focus); }
+.field__control:focus-visible { border-color: var(--color-focus); outline-offset: 0; }
 .field__control--mono { font-family: var(--font-mono); font-size: var(--font-size-mono); }
 .field__control[aria-invalid="true"] { border-color: var(--color-danger); }
 .field__help { font-size: var(--font-size-small); color: var(--color-text-muted); }
-.field__error { display: flex; align-items: flex-start; gap: var(--space-3); font-size: var(--font-size-small); font-weight: var(--font-weight-strong); color: var(--color-danger); }
+.field__error { display: flex; align-items: flex-start; gap: var(--space-3); font-size: var(--font-size-small); font-weight: var(--font-weight-medium); color: var(--color-danger); }
 .field__error .field__icon { margin-top: var(--space-icon-offset-sm); width: 14px; height: 14px; }
 
-/* From src/Tokama/Styles/Shared/Components/Divider/divider.css */
-/* A rule with a word in it. */
-.divider { display: flex; align-items: center; gap: var(--space-4); font-size: var(--font-size-small); color: var(--color-text-muted); }
-.divider::before, .divider::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--color-border); }
-
 /* From src/Tokama/Styles/Shared/Components/Page/page.css */
-.page__lead { max-width: var(--measure); font-size: var(--font-size-lead); line-height: var(--line-height-reader); color: var(--color-text-secondary); text-wrap: pretty; }
+.page__lead { max-width: var(--measure); font-size: var(--font-size-lead); line-height: var(--line-height-reader); color: var(--color-text); text-wrap: pretty; }
 .page__note { font-size: var(--font-size-small); color: var(--color-text-muted); max-width: var(--measure); }
 
 /* From src/Tokama/Styles/Shared/Components/Icon/icon.css */
-.icon { width: var(--size-icon); height: var(--size-icon); flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon { width: var(--size-icon); height: var(--size-icon); flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
 /* From src/Tokama/Styles/Shared/Components/Logo/logo.css */
 .logo { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--color-text); text-decoration: none; border-radius: var(--radius-sm); }

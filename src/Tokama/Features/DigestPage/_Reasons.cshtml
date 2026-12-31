@@ -1,11 +1,18 @@
-<div class="digest-page-pick__reasons" data-feedback-reasons hidden>
-  <p class="digest-page-pick__reasons-title">What was wrong with it?</p>
-  <div class="u-cluster">
-    <button class="button" type="button" data-reason="off-topic">Off-topic</button>
-    <button class="button" type="button" data-reason="shallow">Shallow</button>
-    <button class="button" type="button" data-reason="duplicate">Duplicate</button>
-    <button class="button" type="button" data-reason="already-knew">Already knew</button>
-    <button class="button button--quiet" type="button" data-act="cancel">Cancel</button>
+@* The model says whether there is room for what a reason does. *@
+@model bool
+<div class="digest-page__reasons" data-feedback-reasons hidden>
+  <div class="digest-page__reasons-title">
+    <p>What was wrong with it?</p>
+    <button class="button button--icon" type="button" data-act="cancel" aria-label="Cancel"><tk-icon name="x" /></button>
   </div>
-  <p class="page__note">Off-topic and Shallow lower similar articles a little. Duplicate and Already knew change nothing. Your feeds are not affected.</p>
+  <div class="digest-page__reasons-row">
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="off-topic">Off-topic</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="shallow">Shallow</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="duplicate">Duplicate</button>
+    <button class="button button--quiet button--sm digest-page__reason" type="button" data-reason="already-knew">Already knew</button>
+  </div>
+  @if (Model)
+  {
+    <p class="page__note">Off-topic and Shallow lower similar articles a little. Duplicate and Already knew change nothing. Your feeds are not affected.</p>
+  }
 </div>

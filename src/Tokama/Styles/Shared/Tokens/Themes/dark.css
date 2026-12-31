@@ -3,44 +3,62 @@
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
+  /* The grain of the paper: one tile that repeats, drawn for this ground. */
+  --paper-grain: url("/_content/Tokama/shared/paper/paper-dark-1.webp");
+
   /* Group: The page */
-  --color-bg: #0B0F17;                               /* The page itself */
-  --color-surface: #121826;                          /* Cards, panels and text fields */
-  --color-surface-2: #182032;                        /* A control on a panel, and the phone tab bar */
-  --color-selected: #1B2740;                         /* The chosen item: a nav link, a tab, a choice */
+  --color-bg: #1A1918;                               /* The page itself, and the phone tab bar */
+  --color-veil: rgba(26, 25, 24, 0.22);              /* Over the grain of the paper, so that it stays soft */
+  --color-side: rgba(255, 250, 240, 0.022);          /* The side bar, over the paper */
+  --color-card: rgba(255, 250, 240, 0.035);          /* Cards, over the paper */
+  --color-box: rgba(255, 250, 240, 0.045);           /* A box inside a page or a card: a quote, a command */
+  --color-surface: #242220;                          /* Text fields and menus, where no paper shows through */
+  --color-surface-2: #2A2826;                        /* A control on a field, and the letter of a feed */
+  --color-selected: rgba(255, 250, 240, 0.085);      /* Where you are: a nav link, a menu item */
 
   /* Group: Lines */
-  --color-border: #222B3A;                           /* Hairlines between rows and around cards */
-  --color-border-strong: #3A475C;                    /* Outlines of buttons and chips */
-  --color-border-control: #62718A;                   /* Outlines of fields, checkboxes and choices */
+  --color-border: rgba(255, 250, 240, 0.1);          /* Hairlines between rows and around cards */
+  --color-border-strong: rgba(255, 250, 240, 0.18);  /* Outlines of buttons, and the card that is open */
+  --color-border-control: #7F7C76;                   /* Outlines of fields, checkboxes and choices */
 
   /* Group: Text */
-  --color-text: #E6EDF3;                             /* Titles and body text */
-  --color-text-secondary: #C3CCD6;                   /* Longer text under a title */
-  --color-text-muted: #8A95A3;                       /* Help text and the small line under a row */
-  --color-link: #7FB2FF;                             /* Links, and the icon of a plain notice */
-  --color-link-hover: #B7D2FF;                       /* A link under the pointer */
-  --color-focus: #7FB2FF;                            /* The ring around the element that has the focus */
+  --color-text: #DEDBD5;                             /* Titles, body text and links */
+  --color-text-secondary: #B0ADA6;                   /* Longer text under a title */
+  --color-text-muted: #A3A099;                       /* Help text and the small line under a row */
 
-  /* Group: Brand */
-  --color-brand: #1F5BFF;                            /* The one filled button on a page */
-  --color-brand-hover: #1A4FE0;                      /* That button under the pointer */
-  --color-on-brand: #FFFFFF;                         /* Text on the brand colour */
-  --color-accent: #5C8CFF;                           /* The outline of a selected item */
-  --color-flame: #FF6B1A;                            /* Rank numbers, the highlighter, the unread dot */
-  --color-flame-text: #FF7A30;                       /* Flame when it is text */
+  /* Group: Controls */
+  --color-primary: #DEDBD5;                          /* The one filled button on a page */
+  --color-primary-hover: #F1EEE8;                    /* That button under the pointer */
+  --color-on-primary: #1A1918;                       /* Text on it */
+  --color-accent: #7DB6F5;                           /* What you pressed or chose, and the icon of a plain notice */
+  --color-accent-wash: rgba(35, 131, 226, 0.24);     /* Behind it */
+  --color-focus: #4C9BEA;                            /* The ring around the element that has the focus */
+  --color-mark: #574621;                             /* The highlighter behind a word */
 
   /* Group: Messages */
-  --color-ok: #4CC38A;                               /* It worked */
-  --color-warn: #F5B544;                             /* Look at this */
-  --color-danger: #F0877C;                           /* It failed, or this removes something */
-  --color-verified: #2DD4D4;                         /* A checked quote: its line and the “Matched” chip */
-  --color-verified-wash: rgba(20, 200, 200, 0.16);   /* Behind a checked quote */
+  --color-ok: #6CBF8B;                               /* It worked */
+  --color-warn: #E0B062;                             /* Look at this */
+  --color-danger: #FF9A8F;                           /* It failed, or this removes something */
+  --color-urgent: #FF9A8F;                           /* The tag “Act now” */
+  --color-urgent-wash: rgba(224, 62, 48, 0.24);      /* Behind it */
 
-  /* Group: Light behind a page */
-  --color-glow-brand: rgba(31, 91, 255, 0.22);       /* Soft blue light at the top of a page */
-  --color-glow-flame: rgba(255, 107, 26, 0.10);      /* Soft orange light at its side */
+  /* Group: Topics */
+  --color-topic-1: #F6D6BD;                          /* The tag of the first topic. The colours repeat after the sixth */
+  --color-topic-1-wash: #5A3820;                     /* Behind it */
+  --color-topic-2: #CBE6D2;                          /* The second topic */
+  --color-topic-2-wash: #2C4735;                     /* Behind it */
+  --color-topic-3: #F3DFAF;                          /* The third topic */
+  --color-topic-3-wash: #574621;                     /* Behind it */
+  --color-topic-4: #E3D3F2;                          /* The fourth topic */
+  --color-topic-4-wash: #46345A;                     /* Behind it */
+  --color-topic-5: #C8E0F5;                          /* The fifth topic */
+  --color-topic-5-wash: #28445C;                     /* Behind it */
+  --color-topic-6: #F5D2DF;                          /* The sixth topic */
+  --color-topic-6-wash: #5A2F43;                     /* Behind it */
+  --color-tag: #D8D5CE;                              /* Every other tag, such as “Update” or “Other” */
+  --color-tag-wash: #403E3A;                         /* Behind it */
 
-  --shadow-card: 0 24px 64px rgba(0, 0, 0, 0.5);     /* moment card, popups */
-  --shadow-cta: 0 8px 28px rgba(31, 91, 255, 0.45);  /* under the one main action on a moment page */
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.2);       /* a card on the page */
+  --shadow-raised: 0 3px 10px rgba(0, 0, 0, 0.32);   /* a card under the pointer */
+  --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.5);    /* menus, and the side panel over the page */
 }

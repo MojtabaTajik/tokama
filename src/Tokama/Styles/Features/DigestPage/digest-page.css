@@ -1,97 +1,105 @@
-.digest-page { display: flex; flex-direction: column; gap: var(--space-7); }
-.digest-page__run-notice { max-width: 46rem; }
-.digest-page__notices { display: flex; flex-direction: column; gap: var(--space-7); }
-.digest-page__head { display: flex; flex-direction: column; gap: var(--space-3); max-width: 46rem; }
-.digest-page__headline { font-size: var(--font-size-digest-headline); line-height: var(--line-height-digest-headline); letter-spacing: var(--tracking-display); overflow-wrap: anywhere; }
-.digest-page__summary { color: var(--color-text-secondary); text-wrap: pretty; }
-.digest-page__layout { display: flex; align-items: flex-start; gap: var(--space-8); }
-.digest-page__rail { display: flex; flex-direction: column; flex: none; width: var(--width-rail); position: sticky; top: var(--space-5); max-height: calc(100dvh - var(--space-5) * 2); }
-/* The tabs scroll when there are many; the link under them stays in view. */
-.digest-page__tabs { display: flex; flex-direction: column; gap: var(--space-1); min-height: 0; overflow-y: auto; }
-.digest-page__tab {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 40px; padding: 0 var(--space-4);
-  border-radius: var(--radius-md); color: var(--color-text-secondary); text-decoration: none; white-space: nowrap;
+.digest-page { display: flex; flex-direction: column; gap: var(--space-6); }
+.digest-page__time { font-size: var(--font-size-title); font-weight: var(--font-weight-regular); letter-spacing: var(--tracking-normal); color: var(--color-text-muted); }
+.digest-page__fold { margin-top: var(--space-2); }
+
+/* The topics, and at the end of their row the link to change them. On a phone the row also has the three lists. */
+.digest-page__rail { display: flex; }
+.digest-page__tabs { flex: 1 1 auto; margin-right: 0; }
+.digest-page__tab--empty { color: var(--color-text-muted); opacity: 0.75; }
+.digest-page__count { font-variant-numeric: tabular-nums; font-weight: var(--font-weight-regular); }
+.digest-page__edit { display: flex; flex: none; align-items: center; justify-content: center; margin-right: calc(var(--space-nav) * -1); padding: 0 var(--space-nav); box-shadow: inset 0 calc(var(--border-width) * -1) var(--color-border); color: var(--color-text-muted); font-size: var(--font-size-small); font-weight: var(--font-weight-medium); text-decoration: none; white-space: nowrap; }
+.digest-page__edit:hover { color: var(--color-text); }
+.digest-page__edit-icon { display: none; }
+
+.digest-page__layout { display: flex; flex-direction: column; gap: var(--space-5); }
+.digest-page__panel { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+.digest-page__panel-note { max-width: var(--measure); font-size: var(--font-size-lead); line-height: var(--line-height-reader); }
+.digest-page__list-title + .digest-page__panel-note { margin-top: calc(var(--space-4) * -1); }
+.digest-page__group { margin-bottom: calc(var(--space-5) * -1); }
+.digest-page__end { display: flex; flex-direction: column; gap: var(--space-4); padding-top: var(--space-5); font-size: var(--font-size-small); color: var(--color-text-muted); }
+
+/* One paragraph: what was read, when the next digest comes, and the button that starts one now. */
+.digest-page__summary, .digest-page__next { display: inline; }
+
+/* Two cards beside each other where both have room. The first pick of the day has the whole width. */
+.digest-page__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--space-card); }
+.digest-page__cards--all > :first-child, .digest-page__cards > :only-child { grid-column: 1 / -1; }
+.digest-page-pick {
+  display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-5) var(--space-5) var(--space-nav);
+  border: var(--border-width) solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-card); box-shadow: var(--shadow-card); cursor: pointer;
+  transition: box-shadow var(--duration-fast);
 }
-.digest-page__tab:hover { background: var(--color-hover); color: var(--color-text); }
-.digest-page__tab[aria-selected="true"] { background: var(--color-selected); color: var(--color-text); font-weight: var(--font-weight-strong); }
-.digest-page__tab--empty { color: var(--color-text-muted); }
-.digest-page__edit { display: flex; flex: none; align-items: center; gap: var(--space-3); min-height: 40px; margin-top: var(--space-3); padding: 0 var(--space-4); border-radius: var(--radius-md); color: var(--color-text-muted); text-decoration: none; }
-.digest-page__edit:hover { background: var(--color-hover); color: var(--color-text); }
-.digest-page__count { font-size: var(--font-size-small); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
-.digest-page__count--unread { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--color-text); font-weight: var(--font-weight-strong); }
-.digest-page__count--unread::before { content: ""; width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--color-flame); }
-.digest-page__tabs-rule { height: 1px; margin: var(--space-3) var(--space-4); background: var(--color-border); }
-.digest-page__panel { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; max-width: 44rem; }
-.digest-page__panel-note { padding-bottom: var(--space-5); color: var(--color-text-muted); max-width: var(--measure); }
-.digest-page__group { padding: var(--space-6) 0 var(--space-3); font-size: var(--font-size-small); font-weight: var(--font-weight-strong); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-muted); }
-.digest-page__panel-note + .digest-page__group { padding-top: 0; }
-.digest-page__end { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-7); padding-top: var(--space-6); border-top: var(--border-width) solid var(--color-border); color: var(--color-text-muted); }
-.digest-page__next { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); color: var(--color-text-secondary); }
-.digest-page__checked { display: flex; align-items: flex-start; gap: var(--space-3); font-size: var(--font-size-small); }
-.digest-page__checked-icon { flex: none; margin-top: var(--space-icon-offset-md); color: var(--color-verified); }
+.digest-page-pick:hover { box-shadow: var(--shadow-raised); }
+/* The card whose side panel is open. */
+.digest-page-pick[data-current] { border-color: var(--color-border-control); box-shadow: 0 0 0 var(--border-width) var(--color-border-control); }
+.digest-page-pick__tags { display: flex; flex-wrap: wrap; gap: var(--space-favicon); }
+/* No tag at all: the line takes no room. */
+.digest-page-pick__tags:not(:has(span)) { display: none; }
+.digest-page-pick__title { font-size: var(--font-size-lead); font-weight: var(--font-weight-strong); line-height: var(--line-height-heading); letter-spacing: var(--tracking-normal); text-wrap: pretty; overflow-wrap: anywhere; }
+.digest-page__cards--all > :first-child .digest-page-pick__title { font-size: var(--font-size-pick-first); }
+.digest-page-pick__title a { text-decoration: none; }
+.digest-page-pick__summary { color: var(--color-text-secondary); text-wrap: pretty; overflow-wrap: anywhere; }
+.digest-page-pick[data-read="true"] .digest-page-pick__title, .digest-page-pick[data-read="true"] .digest-page-pick__summary { color: var(--color-text-muted); }
+.digest-page-pick__foot { display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-nav); margin-top: auto; }
+.digest-page-pick__meta { display: flex; align-items: center; gap: var(--space-favicon); min-width: 0; font-size: var(--font-size-small); color: var(--color-text-muted); overflow-wrap: anywhere; }
+/* The icons end where the text ends. */
+.digest-page-pick__actions { display: flex; flex: none; margin: 0 calc(var(--space-3) * -1) 0 auto; }
+/* "Saved" takes the place of the source or the day, so nothing below it moves. */
+.digest-page__saved { display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--font-size-small); color: var(--color-text-secondary); white-space: nowrap; }
+.digest-page-pick__meta:has(+ [data-feedback-saved]:not([hidden])), .digest-page__day:has(+ [data-feedback-saved]:not([hidden])) { display: none; }
+
+.digest-page__reasons { display: flex; flex-direction: column; flex: 1 1 100%; cursor: auto; }
+.digest-page__reasons-title { display: flex; align-items: center; justify-content: space-between; margin-right: calc(var(--space-3) * -1); font-size: var(--font-size-small); color: var(--color-text-muted); }
+.digest-page__reasons-row { display: flex; flex-wrap: wrap; margin: 0 calc(var(--space-3) * -1); }
+.digest-page__reason { min-height: var(--size-nav); padding: 0 var(--space-3); }
+
+/* The three lists. The icon never wraps away from the name; a long name wraps beside it. */
+.digest-page__source { display: inline-flex; align-items: center; gap: var(--space-favicon); min-width: 0; overflow-wrap: anywhere; }
+.digest-page__earlier, .digest-page__miss-row { flex-wrap: wrap; }
+.digest-page__earlier { cursor: pointer; }
+/* No basis of its own: a long title wraps inside its column and does not push what is at the end under it. */
+.digest-page__earlier > :first-child, .digest-page__miss-main { flex-basis: 0; }
+.digest-page__earlier[data-current] { box-shadow: inset 0 -1px var(--color-border-control); }
+.digest-page__day { font-size: var(--font-size-small); color: var(--color-text-muted); white-space: nowrap; }
+.digest-page__row-error { flex: 1 1 100%; }
 .digest-page__miss-icon { display: none; }
 .digest-page__miss[aria-pressed="true"] .digest-page__miss-icon { display: block; }
-.digest-page__earlier, .digest-page__miss-row { flex-wrap: wrap; }
-.digest-page__earlier { row-gap: var(--space-2); }
-.digest-page__more { flex: 1 1 100%; min-width: 0; }
-.digest-page__more-summary { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--size-control-sm); font-size: var(--font-size-small); color: var(--color-link); cursor: pointer; list-style: none; }
-.digest-page__more-summary::-webkit-details-marker { display: none; }
-.digest-page__more[open] .digest-page__more-icon { transform: rotate(180deg); }
-.digest-page__more-body { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-3) 0 var(--space-4); }
-.digest-page__earlier .digest-page-pick__reasons, .digest-page__earlier .digest-page__row-error { margin-top: var(--space-2); }
-.digest-page__earlier-end { flex: 1 1 100%; flex-wrap: wrap; }
-/* No basis of its own: a long title wraps inside its column and does not push the button under it. */
-.digest-page__miss-main { flex-basis: 0; }
-.digest-page__row-error { flex: 1 1 100%; }
-/* The icon never wraps away from the name; a long name wraps beside it. */
-.digest-page__source, .digest-page-pick__source { display: inline-flex; align-items: center; gap: var(--space-favicon); min-width: 0; overflow-wrap: anywhere; }
-/* A topic name is the reader's own and can be long: its chip wraps instead of widening the page. */
-.digest-page__wrap { white-space: normal; overflow-wrap: anywhere; }
+/* A pick without an address: its title opens the side panel, and is no link. */
+.digest-page__open { padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
 
-.digest-page-pick { display: flex; align-items: flex-start; gap: var(--space-5); padding: var(--space-7) 0; border-top: var(--border-width) solid var(--color-border); }
-.digest-page-pick:first-of-type { padding-top: 0; border-top: 0; }
-.digest-page-pick__rank { flex: none; width: 2.5rem; font-size: var(--font-size-rank); font-weight: var(--font-weight-display); line-height: var(--line-height-rank); letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; color: var(--color-flame-text); }
-.digest-page-pick__body { display: flex; flex-direction: column; gap: var(--space-4); flex: 1 1 auto; min-width: 0; }
-.digest-page-pick__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-size: var(--font-size-small); color: var(--color-text-muted); }
-.digest-page-pick__source { font-weight: var(--font-weight-strong); color: var(--color-text-secondary); overflow-wrap: anywhere; }
-.digest-page-pick__title { font-size: var(--font-size-pick-title); font-weight: var(--font-weight-strong); line-height: var(--line-height-heading); letter-spacing: var(--tracking-heading); text-wrap: pretty; overflow-wrap: anywhere; }
-.digest-page-pick__title a { color: var(--color-text); text-decoration: none; }
-.digest-page-pick__title a:hover { color: var(--color-link-hover); text-decoration: underline; }
-.digest-page-pick__summary { font-size: var(--font-size-lead); line-height: var(--line-height-reader); color: var(--color-text-secondary); text-wrap: pretty; overflow-wrap: anywhere; }
-.digest-page-pick__why { font-size: var(--font-size-lead); line-height: var(--line-height-reader); color: var(--color-text); text-wrap: pretty; overflow-wrap: anywhere; }
-.digest-page-pick__why-label { font-weight: var(--font-weight-strong); }
-.digest-page-pick__quotes { display: flex; flex-direction: column; gap: var(--space-2); }
-.digest-page-pick__quote { overflow-wrap: anywhere; }
-.digest-page-pick__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-size: var(--font-size-small); color: var(--color-text-muted); overflow-wrap: anywhere; }
-.digest-page-pick__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
-.digest-page-pick__saved { display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--font-size-small); color: var(--color-text-muted); }
-.digest-page-pick__reasons { display: flex; flex-direction: column; flex: 1 1 100%; gap: var(--space-4); padding: var(--space-5); border-radius: var(--radius-lg); background: var(--color-surface); border: var(--border-width) solid var(--color-border); }
-.digest-page-pick__reasons-title { font-weight: var(--font-weight-strong); }
-.digest-page-pick[data-read="true"] .digest-page-pick__title a { color: var(--color-text-secondary); font-weight: var(--font-weight-medium); }
-.digest-page-pick[data-read="true"] .digest-page-pick__rank { color: var(--color-text-muted); }
-
-/* A quiet state's title starts level with the first tab's text. */
-@media (min-width: 721px) {
-  .digest-page__quiet { padding-top: var(--space-3); }
+/* The side panel. shell.css makes the room for it beside the page. */
+.digest-page-detail {
+  position: fixed; inset: 0 0 0 auto; z-index: 6; width: min(100%, var(--width-panel)); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0 var(--space-7) var(--space-8); overflow-y: auto;
+  border: 0; border-left: var(--border-width) solid var(--color-border); background-color: var(--color-bg); background-image: var(--paper); background-size: auto, var(--size-paper); box-shadow: var(--shadow-float); color: var(--color-text);
 }
+.digest-page-detail[open] { display: flex; flex-direction: column; gap: var(--space-5); }
+.digest-page-detail > * { flex: none; }
+.digest-page-detail__close { position: sticky; top: var(--space-3); align-self: flex-end; margin: var(--space-3) calc(var(--space-4) * -1) 0 0; background: var(--color-bg); }
+.digest-page-detail__title { font-size: var(--font-size-panel); font-weight: var(--font-weight-display); line-height: var(--line-height-tight); letter-spacing: var(--tracking-display); text-wrap: pretty; overflow-wrap: anywhere; }
+.digest-page-detail__facts { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: var(--space-3); margin: 0 0 var(--space-3); font-size: var(--font-size-small); }
+.digest-page-detail__facts dt { color: var(--color-text-muted); }
+.digest-page-detail__facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-favicon); min-width: 0; margin: 0; overflow-wrap: anywhere; }
 
+.digest-page-detail__text { font-size: var(--font-size-lead); line-height: var(--line-height-reader); text-wrap: pretty; overflow-wrap: anywhere; }
+.digest-page-detail__open { align-self: flex-start; margin-top: var(--space-2); }
+.digest-page-detail__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+@media (min-width: 721px) {
+  /* The three lists have their links in the side bar, and one that is open is a page of its own. */
+  .digest-page__tab--section, .digest-page__rail--lists { display: none; }
+  .digest-page:has(.digest-page__list:not([hidden])) > :not(.digest-page__layout, dialog), .digest-page__layout:has(.digest-page__list:not([hidden])) .digest-page__rail { display: none; }
+}
+@media (min-width: 1240px) {
+  .digest-page-detail { box-shadow: none; }
+}
 @media (max-width: 720px) {
-  .digest-page, .digest-page__notices { gap: var(--space-5); }
-  .digest-page__more-summary { min-height: var(--size-control); }
-  .digest-page__layout { flex-direction: column; align-items: stretch; gap: var(--space-5); }
-  .digest-page__rail { position: static; width: auto; max-height: none; }
-  /* The tabs scroll sideways, so the link has its own line: at the end of the row it would be out of sight. */
-  .digest-page__edit { align-self: flex-start; margin: var(--space-2) 0 0 calc(var(--space-3) * -1); padding: 0 var(--space-3); }
-  /* relative, not static: the hidden "unread" text must scroll with the row, or it widens the page. */
-  .digest-page__tabs { position: relative; flex-direction: row; margin: 0 calc(var(--space-5) * -1); padding: 0 var(--space-5); gap: var(--space-3); overflow-x: auto; scrollbar-width: none; }
-  .digest-page__tab { gap: var(--space-3); border: var(--border-width) solid var(--color-border-strong); border-radius: var(--radius-pill); }
-  .digest-page__tab[aria-selected="true"] { border-color: var(--color-accent); }
-  .digest-page__tabs-rule { flex: none; width: 1px; height: 24px; margin: var(--space-3) var(--space-2); }
-  .digest-page-pick { flex-direction: column; gap: var(--space-3); padding: var(--space-6) 0; }
-  .digest-page-pick__rank { width: auto; }
-  .digest-page-pick__action { flex: 1 1 0; padding: 0 var(--space-3); }
-  .digest-page-pick__action-icon { display: none; }
-  .digest-page-pick__action[aria-pressed="true"] .digest-page-pick__action-icon { display: block; }
-  /* A chosen reason stands for the rating: the three buttons stay on one line. Hidden from sight only, so the name stays whole. */
-  .digest-page-pick__action:has([data-reason-label]:not([hidden])) .digest-page-pick__action-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .digest-page__lists, .digest-page__list-title { display: none; }
+  .digest-page__time { display: block; }
+  /* The end of the row is the end of the screen, so that it shows that there is more. */
+  .digest-page__edit { width: var(--size-control); margin-right: calc(var(--space-5) * -1); padding: 0; }
+  .digest-page__edit-icon { display: block; }
+  .digest-page__edit-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .digest-page-pick__actions, .digest-page__reasons-title { margin-right: calc(var(--space-4) * -1); }
+  .digest-page__day { margin-right: auto; }
+  .digest-page-detail { padding: 0 var(--space-5) var(--space-8); border-left: 0; }
 }

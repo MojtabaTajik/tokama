@@ -1,2 +1,3 @@
-/* A plain list with hairlines (feeds, earlier picks, settings summaries). */
-.rows { display: flex; flex-direction: column; border-top: var(--border-width) solid var(--color-border); }
+/* A plain list with hairlines between the rows (feeds, earlier picks, settings summaries). */
+.rows { display: flex; flex-direction: column; }
+.rows > :last-child { border-bottom: 0; }

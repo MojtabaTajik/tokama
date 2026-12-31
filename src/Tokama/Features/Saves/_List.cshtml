@@ -13,7 +13,7 @@
   </nav>
   <div class="empty-state">
     <tk-mascot />
-    <h1 class="empty-state__title empty-state__title--display">Nothing saved yet</h1>
+    <h1 class="empty-state__title">Nothing saved yet</h1>
     <p class="empty-state__reason">Save the page you’re on with one click in Chrome. It waits here as a bookmark, and your next digest tells you what it says and whether the whole piece is worth your time.</p>
     <div class="empty-state__actions">
       @if (ChromeStore.Url.Length > 0)
@@ -76,7 +76,7 @@ else
             <p class="saves__meta">
               @if (link is not null)
               {
-                <span class="saves__site">@link.Host</span>
+                <span>@link.Host</span>
               }
               @if (row.ReadMinutes > 0)
               {
@@ -173,7 +173,7 @@ else
               <form method="post" asp-page-handler="moveback">
                 <input type="hidden" name="saveId" value="@row.Id">
                 <input type="hidden" name="from" value="@list.Number">
-                <button class="button button--soft button--sm" type="submit" aria-label="Move back: @row.Title"><tk-icon name="rotate-ccw" class="icon--sm" />Move back</button>
+                <button class="button button--quiet button--sm" type="submit" aria-label="Move back: @row.Title"><tk-icon name="rotate-ccw" class="icon--sm" />Move back</button>
               </form>
               <form method="post" asp-page-handler="delete">
                 <input type="hidden" name="saveId" value="@row.Id">
@@ -186,7 +186,7 @@ else
               <form method="post" asp-page-handler="archive">
                 <input type="hidden" name="saveId" value="@row.Id">
                 <input type="hidden" name="from" value="@list.Number">
-                <button class="button button--soft button--sm" type="submit" aria-label="Archive: @row.Title"><tk-icon name="archive" class="icon--sm" />Archive</button>
+                <button class="button button--quiet button--sm" type="submit" aria-label="Archive: @row.Title"><tk-icon name="archive" class="icon--sm" />Archive</button>
               </form>
             }
           </div>

@@ -5,8 +5,8 @@ puts the picks on one page. Every pick says why it was chosen and quotes the ite
 really there.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="site/img/today-dark.png">
-  <img src="site/img/today-light.png" width="1440" alt="Tokama's Today page: a headline, tabs by topic, and ranked picks, each with a reason and a quote.">
+  <source media="(prefers-color-scheme: dark)" srcset="site/img/today-dark.webp">
+  <img src="site/img/today-light.webp" width="1440" alt="Tokama's Today page: the day, tabs by topic, and the picks as cards, each with its topic, a summary and its source.">
 </picture>
 
 The Today page. The reader and the articles are made up.

@@ -1,13 +1,13 @@
-/* A message with an icon. Inline by default; --block is a banner with a title and actions. */
-.notice { display: flex; align-items: flex-start; gap: var(--space-3); font-size: var(--font-size-body); color: var(--color-text-secondary); }
-.notice__icon { margin-top: var(--space-icon-offset); color: var(--color-link); }
+/* A message with an icon. Inline by default; --block is a box with a title and actions. */
+.notice { display: flex; align-items: flex-start; gap: var(--space-nav); font-size: var(--font-size-body); color: var(--color-text-secondary); }
+.notice__icon { margin-top: var(--space-icon-offset); color: var(--color-accent); }
 .notice__body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; flex: 1 1 auto; }
 .notice__title { font-weight: var(--font-weight-strong); color: var(--color-text); }
 .notice__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); }
 .notice--ok .notice__icon { color: var(--color-ok); }
 .notice--warn .notice__icon { color: var(--color-warn); }
 .notice--danger .notice__icon { color: var(--color-danger); }
-.notice--block { padding: var(--space-5); border-radius: var(--radius-lg); background: var(--color-info-wash); }
+.notice--block { padding: var(--space-5); border-radius: var(--radius-lg); background: var(--color-box); }
 .notice--block.notice--ok { background: var(--color-ok-wash); }
 .notice--block.notice--warn { background: var(--color-warn-wash); }
 .notice--block.notice--danger { background: var(--color-danger-wash); }

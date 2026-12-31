@@ -69,7 +69,7 @@
                 </select>
                 <label class="u-visually-hidden" for="@(topic)-details">What you want from it</label>
                 <input id="@(topic)-details" class="field__control interests__topic-details" type="text" name="@(field).details" value="@row.Details" placeholder="What you want from it (optional)" aria-invalid="@(detailsError is null ? null : "true")" aria-describedby="@(detailsError is null ? null : $"{topic}-details-error")">
-                <button class="button button--quiet interests__remove" type="submit" formaction="/interests?handler=RemoveTopic&amp;tab=@n&amp;topic=@m#tab-@n" aria-label="Remove @(row.Name.Length > 0 ? row.Name : "topic")"><tk-icon name="x" /></button>
+                <button class="button button--icon" type="submit" formaction="/interests?handler=RemoveTopic&amp;tab=@n&amp;topic=@m#tab-@n" aria-label="Remove @(row.Name.Length > 0 ? row.Name : "topic")"><tk-icon name="x" /></button>
                 <partial name="/Features/Interests/_FieldError.cshtml" model='(topic, nameError, "interests__topic-error")' />
                 <partial name="/Features/Interests/_FieldError.cshtml" model='($"{topic}-details", detailsError, "interests__topic-error")' />
               </li>

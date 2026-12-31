@@ -54,15 +54,15 @@ public sealed class DigestPageSecurityTests(TestDb db) : IClassFixture<TestDb>
             Assert.DoesNotContain(payload, page.Html, StringComparison.Ordinal);
         }
 
-        Assert.Equal(_script + " headline", page.TextOf("h1"));
+        Assert.Equal(_script + " headline", page.TextOf(".page__lead"));
         Assert.Equal(_script + " title", page.TextOf("#panel-all .digest-page-pick__title"));
         Assert.Equal(_image + " summary", page.TextOf("#panel-all .digest-page-pick__summary"));
-        Assert.Equal(["“<mark>x</mark> <script>y</script>”", "“wrapped”"], page.Texts("#panel-all blockquote"));
+        Assert.Equal(["“<mark>x</mark> <script>y</script>”", "“wrapped”"], page.Texts("[data-side-panel] blockquote").Take(2));
         Assert.Equal(_script + " tab", page.Document.QuerySelector("#tab-home bdi")!.TextContent);
         Assert.Equal(_breakout + " earlier", page.TextOf("#panel-earlier .row__title"));
         Assert.Equal(_script + " item", page.TextOf("#panel-not-picked .row__title"));
         Assert.Contains(_script + " feed isn’t updating", page.TextOf(".notice"), StringComparison.Ordinal);
-        Assert.Contains("evil \u202E source", page.Texts(".digest-page-pick__source bdi"));
+        Assert.Contains("evil \u202E source", page.Texts(".digest-page-pick__meta bdi"));
         Assert.DoesNotContain("AUTHOR-MARKER", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("REASON-MARKER", page.Html, StringComparison.Ordinal);
     }
@@ -96,10 +96,10 @@ public sealed class DigestPageSecurityTests(TestDb db) : IClassFixture<TestDb>
         Assert.DoesNotContain(
             page.Document.QuerySelectorAll("a").Select(a => a.GetAttribute("href")!),
             href => href.Contains("script:", StringComparison.OrdinalIgnoreCase) || href.Contains("data:", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(0, page.Count("article h2 a, article .digest-page-pick__foot a, .rows a:not([href^='/signin'])"));
+        Assert.Equal(0, page.Count("article a[target], [data-side-panel] a[target], .rows a:not([href^='/signin'])"));
         Assert.Equal("Pick title", page.TextOf("#panel-all .digest-page-pick__title"));
-        Assert.Contains("Also covered by Also source", page.Text, StringComparison.Ordinal);
-        Assert.Contains("Also covered by Also earlier", page.Text, StringComparison.Ordinal);
+        Assert.Contains("Also source", page.Texts("[data-side-panel] bdi"));
+        Assert.Contains("Also earlier", page.Texts("[data-side-panel] bdi"));
         Assert.Equal(["Earlier title"], page.Texts("#panel-earlier .row__title"));
         Assert.Equal(["Read title"], page.Texts("#panel-read .row__title"));
         Assert.Equal(["Left out title"], page.Texts("#panel-not-picked .row__title"));

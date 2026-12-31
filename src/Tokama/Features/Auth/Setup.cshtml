@@ -7,16 +7,16 @@
 <div class="page page--center">
   <div class="auth">
     <tk-mascot class="auth__mascot" />
-    <section class="card card--float auth__card">
+    <section class="card card--solo auth__card">
       <div class="page__head">
         @if (Model.AfterReset)
         {
-          <h1 class="auth__title">Choose a new <span class="mark">password.</span></h1>
+          <h1 class="display">Choose a new <span class="mark">password.</span></h1>
           <p class="page__lead">The old one is gone. Your feeds, digests and settings are as you left them.</p>
         }
         else
         {
-          <h1 class="auth__title">Meet <span class="mark">Tokama.</span></h1>
+          <h1 class="display">Meet <span class="mark">Tokama.</span></h1>
           <p class="page__lead">It reads your feeds and brings you what’s worth your time. @(Model.AsksSchedule ? "Two questions" : "One question"), then it’s yours.</p>
         }
       </div>

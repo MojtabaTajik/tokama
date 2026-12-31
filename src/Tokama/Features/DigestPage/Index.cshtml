@@ -6,11 +6,30 @@
     var view = Model.View;
     var keys = view.Rail.Count > 0 ? view.Rail.Select(t => t.Key).ToList() : [TabKeys.All];
     var tabbed = view.Rail.Count > 0;
+    var lists = view.Rail.Where(t => t.Section).ToList();
+    PickModel Of(PickCard card, bool inOwnTab = false) => new(card, view.Feedback, view.NextBook.Contains(card.PickId), inOwnTab);
+}
+@section Side {
+  @if (lists.Count > 0)
+  {
+    <nav class="subnav digest-page__lists" aria-label="Digests">
+      <p class="subnav__label" aria-hidden="true">Digests</p>
+      @foreach (var list in lists)
+      {
+        <a class="subnav__link" href="#@list.Key" data-list="@list.Key">@list.Label@if (list.Unread is { } unread)
+          {
+            <span class="subnav__count">@unread<span class="u-visually-hidden"> unread</span></span>
+          }</a>
+      }
+    </nav>
+  }
 }
 @if (view.State is TodayState.NoDigest or TodayState.Running)
 {
-  <div class="digest-page__notices"><tk-slot name="today.notice" /></div>
-  <partial name="/Features/DigestPage/_State.cshtml" model="view" />
+  <div class="digest-page">
+    <tk-slot name="today.notice" />
+    <partial name="/Features/DigestPage/_State.cshtml" model="view" />
+  </div>
 }
 else
 {
@@ -22,26 +41,15 @@ else
     <tk-slot name="today.notice" />
     @if (view.Head is { } head)
     {
-      <header class="digest-page__head">
-        @if (view.State == TodayState.Picks && head.Headline is null)
+      <header class="page__head">
+        <h1>@head.Date <span class="digest-page__time">@head.Time</span></h1>
+        @if (head.Headline is not null)
         {
-          <h1 class="digest-page__headline">@head.Eyebrow</h1>
-        }
-        else
-        {
-          <p class="page__eyebrow">@head.Eyebrow</p>
-          @if (head.Headline is not null)
-          {
-            <h1 class="digest-page__headline" dir="auto">@head.Headline</h1>
-          }
-        }
-        @if (head.Summary is not null)
-        {
-          <p class="digest-page__summary">@head.Summary</p>
+          <p class="page__lead" dir="auto">@head.Headline</p>
         }
         @if (head.LeftOut is { } left)
         {
-          <details class="disclosure">
+          <details class="disclosure digest-page__fold">
             <summary class="disclosure__summary"><tk-icon name="info" /><span>@Wording.LeftOutTitle(left.Dropped)</span><tk-icon name="chevron-down" class="disclosure__icon" /></summary>
             <div class="disclosure__body">
               <p>@Wording.LeftOutBody(left.InWindow, left.Considered, left.Dropped)</p>
@@ -56,38 +64,48 @@ else
       </header>
     }
     <tk-slot name="today.offer" />
-    <div class="digest-page__layout">
+    <div class="digest-page__layout" data-tabs>
       @if (tabbed)
       {
         <partial name="/Features/DigestPage/_Rail.cshtml" model="view.Rail" />
       }
       @foreach (var key in keys)
       {
-        <section class="digest-page__panel" id="panel-@key" role="@(tabbed ? "tabpanel" : null)" aria-labelledby="@(tabbed ? "tab-" + key : null)" hidden="@(key != TabKeys.All)">
+        var section = lists.Exists(t => t.Key == key);
+        <section class="digest-page__panel @(section ? "digest-page__list" : null)" id="panel-@key" role="@(tabbed ? "tabpanel" : null)" aria-labelledby="@(tabbed ? "tab-" + key : null)" hidden="@(key != TabKeys.All)">
+          @if (section)
+          {
+            <h1 class="digest-page__list-title">@lists.First(t => t.Key == key).Label</h1>
+          }
           @switch (key)
           {
             case TabKeys.All when view.State == TodayState.Picks:
-              @foreach (var pick in view.Picks)
-              {
-                <partial name="/Features/DigestPage/_Pick.cshtml" model="new PickModel(pick, false, view.Feedback, view.NextBook.Contains(pick.PickId))" />
-              }
+              <div class="digest-page__cards digest-page__cards--all">
+                @foreach (var pick in view.Picks)
+                {
+                  <partial name="/Features/DigestPage/_Pick.cshtml" model="Of(pick)" />
+                }
+              </div>
               <tk-slot name="today.tune" />
               <tk-slot name="today.saved" />
               <div class="digest-page__end">
-                <p class="digest-page__checked"><tk-icon name="check" class="icon--sm digest-page__checked-icon" /><span>@(view.Picks.Any(p => p.Text.Matched is null) ? Wording.CheckedWithExceptional : Wording.Checked)</span></p>
                 @if (view.RunNotice?.Copy.Button is not null)
                 {
                   @* The notice has the one button: Run now, or what to fix before a run can work. *@
-                  <p class="digest-page__next">@view.EndSentence</p>
+                  <p><span class="digest-page__summary">@view.Summary</span> <span class="digest-page__next">@view.EndSentence</span></p>
                 }
                 else
                 {
-                  <partial name="/Features/DigestPage/_RunNow.cshtml" model='new RunNowModel("digest-page__next", "button button--sm", "Run one now", false, view.EndSentence, null, view.WaitText, view.RunNowWaiting)' />
+                  <div>
+                    <span class="digest-page__summary">@view.Summary</span>
+                    <partial name="/Features/DigestPage/_RunNow.cshtml" model='new RunNowModel("digest-page__next", "button button--link", "Run one now", false, view.EndSentence, null, view.WaitText, view.RunNowWaiting)' />
+                  </div>
                   @if (view.RunNowSince is not null)
                   {
-                    <p class="page__note">Run one now ranks only what your feeds have published since @view.RunNowSince. It uses your API key, like every digest.</p>
+                    <p>Run one now ranks only what your feeds have published since @view.RunNowSince. It uses your API key, like every digest.</p>
                   }
                 }
+                <p>@(view.Picks.Any(p => p.Text.Matched is null) ? Wording.CheckedWithExceptional : Wording.Checked)</p>
               </div>
               break;
             case TabKeys.All:
@@ -99,7 +117,7 @@ else
               <ul class="rows">
                 @foreach (var row in view.Earlier)
                 {
-                  <partial name="/Features/DigestPage/_EarlierRow.cshtml" model="(row, view.Feedback, view.NextBook.Contains(row.PickId))" />
+                  <partial name="/Features/DigestPage/_EarlierRow.cshtml" model="new EarlierModel(Of(row.Pick), row.Day)" />
                 }
               </ul>
               break;
@@ -152,15 +170,21 @@ else
               {
                 <p class="digest-page__panel-note">No picks under “<bdi>@view.Rail.First(t => t.Key == key).Label</bdi>” in this digest.</p>
               }
-              @foreach (var pick in view.Picks.Where(p => p.TabKey == key))
-              {
-                <partial name="/Features/DigestPage/_Pick.cshtml" model="new PickModel(pick, true, view.Feedback, view.NextBook.Contains(pick.PickId))" />
-              }
+              <div class="digest-page__cards">
+                @foreach (var pick in view.Picks.Where(p => p.TabKey == key))
+                {
+                  <partial name="/Features/DigestPage/_Pick.cshtml" model="Of(pick, inOwnTab: true)" />
+                }
+              </div>
               break;
           }
         </section>
       }
     </div>
+    @foreach (var card in view.Picks.Concat(view.Earlier.Select(r => r.Pick)))
+    {
+      <partial name="/Features/DigestPage/_Detail.cshtml" model="Of(card)" />
+    }
   </div>
 }
 <tk-slot name="today.feedback" />

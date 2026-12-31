@@ -3,10 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace Tokama.Features.Tags.Components;
 
 /// <summary>Whether this is the first run, all starter tags and the chosen ones.</summary>
-/// <param name="Alone">The reader has no feeds, so no column beside the list sets the width of the card.</param>
 /// <param name="Unseen">By tag key: the new feeds its page has not shown yet.</param>
 public sealed record TagsTopModel(
-    bool FirstRun, bool Alone, IReadOnlyList<CatalogTag> Tags, IReadOnlyList<CatalogTag> Chosen,
+    bool FirstRun, IReadOnlyList<CatalogTag> Tags, IReadOnlyList<CatalogTag> Chosen,
     IReadOnlyDictionary<string, int> Unseen, bool SuggestTopics);
 
 /// <summary>Tags on <c>/feeds</c>: the picker on the first run, a small card after that.</summary>
@@ -29,7 +28,7 @@ public sealed class TagsTopViewComponent(TagCatalog catalog, TagStore store) : V
         return View(
             "/Features/Tags/Components/TagsTop.cshtml",
             new TagsTopModel(
-                chosen.Count == 0 && !hasFeeds, !hasFeeds, catalog.Tags, chosen,
+                chosen.Count == 0 && !hasFeeds, catalog.Tags, chosen,
                 await store.UnseenAsync(chosen, ct), ViewContext.TempData[AddedFlag] is true));
     }
 }

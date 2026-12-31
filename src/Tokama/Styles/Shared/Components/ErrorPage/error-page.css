@@ -1,5 +1,2 @@
-/* The error and 404 page (Shared/Web/Error.cshtml, board AppErrors). */
-.error-page { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-5); padding-top: var(--space-8); max-width: 36rem; }
-@media (max-width: 720px) {
-  .error-page { padding-top: var(--space-6); }
-}
+/* The error and 404 page (Shared/Web/Error.cshtml). */
+.error-page { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-5); max-width: 36rem; }

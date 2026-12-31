@@ -1,35 +1,31 @@
 @using Tokama.Features.DigestPage
-@model (EarlierRow Row, bool Feedback, bool NextBook)
+@model EarlierModel
 @{
-    var row = Model.Row;
+    var pick = Model.Pick.Card;
 }
-<li class="row row--stack digest-page__earlier" data-pick-id="@row.PickId">
+<li class="row row--stack digest-page__earlier" data-pick-id="@pick.PickId" data-opens-panel>
   <div class="row__main">
-    <partial name="/Features/DigestPage/_Title.cshtml" model="(row.Title, row.Href)" />
-    <p class="row__meta">
-      <span class="digest-page__source"><tk-favicon src="@row.IconSrc" name="@row.Source" /><bdi>@row.Source</bdi></span>
-      @if (row.TopicLabel is not null)
-      {
-        <span><bdi>@row.TopicLabel</bdi></span>
-      }
-      <span>@row.Day</span>
-    </p>
+    @if (pick.Href is not null)
+    {
+      <a class="row__title" data-open data-panel-link href="@pick.Href" target="_blank" rel="noopener noreferrer" dir="auto">@pick.Title</a>
+    }
+    else
+    {
+      <button class="row__title digest-page__open" type="button" data-panel-link dir="auto">@pick.Title</button>
+    }
+    <p class="row__meta"><span class="digest-page__source"><tk-favicon src="@pick.IconSrc" name="@pick.Source" /><bdi>@pick.Source</bdi></span></p>
   </div>
-  <details class="digest-page__more">
-    <summary class="digest-page__more-summary">Why Tokama picked it<tk-icon name="chevron-down" class="icon--sm digest-page__more-icon" /></summary>
-    <div class="digest-page__more-body">
-      <partial name="/Features/DigestPage/_PickText.cshtml" model="row.Text" />
-    </div>
-  </details>
-  @if (Model.Feedback)
+  <div class="row__end">
+    <span class="digest-page__day">@Model.Day</span>
+    @if (Model.Pick.Feedback)
+    {
+      <partial name="/Features/DigestPage/_Saved.cshtml" model="Model.Pick.NextBook" />
+      <div class="digest-page-pick__actions"><partial name="/Features/DigestPage/_Actions.cshtml" model="new ActionsModel(pick, false)" /></div>
+    }
+  </div>
+  @if (Model.Pick.Feedback)
   {
-    <div class="row__end digest-page__earlier-end">
-      <button class="button button--sm" type="button" data-act="worth_it" aria-pressed="false">Worth it</button>
-      <button class="button button--sm" type="button" data-act="not_interested" aria-pressed="false">Not interested</button>
-      <button class="button button--sm" type="button" data-act="mark_read" aria-pressed="false"><span data-read-label="no">Mark read</span><span data-read-label="yes" hidden>Read</span></button>
-      <span class="digest-page-pick__saved" role="status" data-feedback-saved hidden><partial name="/Features/DigestPage/_SavedLabel.cshtml" model="Model.NextBook" /> <button class="button button--quiet button--sm" type="button" data-act="undo"><tk-icon name="undo" class="button__icon icon--sm" />Undo</button></span>
-    </div>
-    <partial name="/Features/DigestPage/_Reasons.cshtml" />
+    <partial name="/Features/DigestPage/_Reasons.cshtml" model="false" />
     <partial name="/Features/DigestPage/_SaveError.cshtml" model='"digest-page__row-error"' />
   }
 </li>

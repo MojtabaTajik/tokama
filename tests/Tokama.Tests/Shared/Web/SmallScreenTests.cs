@@ -101,30 +101,27 @@ public sealed class SmallScreenTests(TestDb db, BrowserFixture browser) : IClass
         Assert.NotEqual("auto", await page.EvaluateAsync<string>("getComputedStyle(document.documentElement).scrollPaddingTop"));
     }
 
+    /// <summary>The bar shows icons only: a finger has to hit each one, and a screen reader has to name it.</summary>
     [Fact]
-    public async Task With_large_text_no_two_labels_of_the_tab_bar_overlap()
+    public async Task Each_icon_of_the_tab_bar_is_big_enough_and_has_a_name()
     {
         await using var session = await OpenAsync(390, 844);
         var page = session.Page;
         await page.GotoAsync("/interests");
-        await page.EvaluateAsync("document.documentElement.style.fontSize = '24px'");
+        await page.EvaluateAsync("document.documentElement.style.fontSize = '24px'"); // large text
+        var links = page.Locator(".nav__link");
 
-        // The text itself: the links share the width equally, so their boxes never overlap.
-        var edges = await page.EvaluateAsync<double[][]>(
-            """
-            () => [...document.querySelectorAll('.nav__link')].map(link => {
-              const range = document.createRange();
-              const texts = document.createTreeWalker(link, NodeFilter.SHOW_TEXT, n => n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP);
-              range.selectNodeContents(texts.nextNode());
-              const box = range.getBoundingClientRect();
-              return [box.left, box.right];
-            }).sort((a, b) => a[0] - b[0])
-            """);
+        Assert.True(await links.CountAsync() >= 3);
+        var end = 0f;
+        foreach (var link in await links.AllAsync())
+        {
+            var box = (await link.BoundingBoxAsync())!;
+            Assert.True(box is { Width: >= 44, Height: >= 44 }, $"{box.Width} by {box.Height}");
+            Assert.True(box.X >= end, $"{box.X} is before {end}");
+            end = box.X + box.Width;
+        }
 
-        // They do not touch at this size even before they stop growing, so the size is checked too.
-        Assert.Equal("14px", await page.EvaluateAsync<string>("getComputedStyle(document.querySelector('.nav__link')).fontSize"));
-        Assert.True(edges.Length >= 3);
-        Assert.All(edges.Zip(edges.Skip(1)), pair => Assert.True(pair.First[1] < pair.Second[0], $"{pair.First[1]} reaches {pair.Second[0]}"));
+        await Expect(page.Locator(".nav").GetByRole(AriaRole.Link, new() { Name = "Interests", Exact = true })).ToHaveCountAsync(1);
     }
 
     [Theory]

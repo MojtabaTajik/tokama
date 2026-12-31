@@ -115,7 +115,7 @@ public sealed partial class ColoursPageTests
             - Text must stay readable: 4.5 to 1 against its ground, 3 to 1 for the outline of a control.
             - Then run the tests. `ColoursPageTests` fails and says how to write this page and its two pictures again. Never edit them by hand.
 
-            A few colours are made from these and are not listed: the wash behind a message is its colour at 10 to 12 %, and a hover is the text colour at 7 % (`tokens.css`). The logo and the mascot keep their own colours in every theme. They are not covered by the license.
+            A few colours are made from these and are not listed: the wash behind a message is its colour at 12 %, and a hover is the text colour at 6 % (`tokens.css`). The logo and the mascot keep their own colours in every theme. They are not covered by the license.
 
             """);
     }

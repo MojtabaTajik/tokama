@@ -267,9 +267,11 @@ public static partial class TokamaHost
         {
             OnPrepareResponse = file =>
             {
-                // Fonts have the version in the file name, so they never change under a URL.
-                var fonts = file.Context.Request.Path.StartsWithSegments("/_content/Tokama/shared/fonts", StringComparison.Ordinal);
-                file.Context.Response.Headers.CacheControl = fonts ? "public, max-age=31536000, immutable" : "no-cache";
+                // The fonts and the paper have the version in the file name, so they never change under a URL.
+                var path = file.Context.Request.Path;
+                var versioned = path.StartsWithSegments("/_content/Tokama/shared/fonts", StringComparison.Ordinal)
+                    || path.StartsWithSegments("/_content/Tokama/shared/paper", StringComparison.Ordinal);
+                file.Context.Response.Headers.CacheControl = versioned ? "public, max-age=31536000, immutable" : "no-cache";
             },
         });
         app.UseRouting();   // after static files: the fallback endpoint below must not hide them

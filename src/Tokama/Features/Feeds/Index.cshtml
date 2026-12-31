@@ -20,7 +20,7 @@
     <partial name="/Features/Feeds/_Notice.cshtml" model="Model" />
     <div class="empty-state">
       <tk-mascot />
-      <h1 class="empty-state__title empty-state__title--display">Which sites do you <span class="mark">read?</span></h1>
+      <h1 class="empty-state__title">Which sites do you <span class="mark">read?</span></h1>
       <p class="empty-state__reason">Add the blogs, news sites and newsletters you follow. Tokama reads all of them and shows you only what matches your interests.</p>
     </div>
     <tk-slot name="feeds.top" />
@@ -47,99 +47,95 @@ else
     </div>
     @if (Model.Several is not null)
     {
-      <div class="feeds__choose">
-        <partial name="/Features/Feeds/_Add.cshtml" model="Model" />
-      </div>
+      <partial name="/Features/Feeds/_Add.cshtml" model="Model" />
     }
     else
     {
-      <div class="feeds__layout">
-        @if (Model.Notice != FeedNotice.None && !Model.NoticeInList)
-        {
-          <div class="feeds__notice"><partial name="/Features/Feeds/_Notice.cshtml" model="Model" /></div>
-        }
-        <div class="feeds__side">
-          <partial name="/Features/Feeds/_Add.cshtml" model="Model" />
-          <partial name="/Features/Feeds/_HomeNetwork.cshtml" model="Model" />
-          <tk-slot name="feeds.top" />
-        </div>
-        <section class="page__section feeds__list">
-          <div class="u-cluster">
-            <h2>Your feeds @if (Model.CountText.Length > 0) { <span class="feeds__count">@Model.CountText</span>}</h2>
-            <div class="u-end">
-              <div class="feeds__tools">
-                <a class="button button--sm" href="/feeds/import"><tk-icon name="upload" class="icon--sm" />Import OPML</a>
-                <a class="button button--sm" href="/feeds/export.opml"><tk-icon name="download" class="icon--sm" />Export OPML</a>
-              </div>
+      @if (Model.Notice != FeedNotice.None && !Model.NoticeInList)
+      {
+        <partial name="/Features/Feeds/_Notice.cshtml" model="Model" />
+      }
+      <div class="feeds__side">
+        <partial name="/Features/Feeds/_Add.cshtml" model="Model" />
+        <partial name="/Features/Feeds/_HomeNetwork.cshtml" model="Model" />
+        <tk-slot name="feeds.top" />
+      </div>
+      <section class="page__section">
+        <div class="u-cluster">
+          <h2>Your feeds @if (Model.CountText.Length > 0) { <span class="feeds__count">@Model.CountText</span>}</h2>
+          <div class="u-end">
+            <div class="feeds__tools">
+              <a class="button button--sm" href="/feeds/import"><tk-icon name="upload" class="icon--sm" />Import OPML</a>
+              <a class="button button--sm" href="/feeds/export.opml"><tk-icon name="download" class="icon--sm" />Export OPML</a>
             </div>
           </div>
-          @if (Model.CanSort)
+        </div>
+        @if (Model.CanSort)
+        {
+          <p class="feeds__sort">
+            <span>Posts and picks are from the last 30 days.</span>
+            <span class="feeds__sort-links">Sort: <a href="/feeds" aria-current="@(Model.BusiestFirst ? null : "true")">A to Z</a><a href="/feeds?sort=busy" aria-current="@(Model.BusiestFirst ? "true" : null)">Busiest first</a></span>
+          </p>
+        }
+        <ul class="rows">
+          @for (var i = 0; i < Model.Rows.Count; i++)
           {
-            <p class="feeds__sort">
-              <span>Posts and picks are from the last 30 days.</span>
-              <span class="feeds__sort-links">Sort: <a href="/feeds" aria-current="@(Model.BusiestFirst ? null : "true")">A to Z</a><a href="/feeds?sort=busy" aria-current="@(Model.BusiestFirst ? "true" : null)">Busiest first</a></span>
-            </p>
-          }
-          <ul class="rows">
-            @for (var i = 0; i < Model.Rows.Count; i++)
-            {
-              var row = Model.Rows[i];
-              if (Model.NoticeInList && Model.NoticeBefore == row.Id)
-              {
-                await NoticeRow();
-              }
-              var title = FeedRowText.DisplayTitle(row);
-              var problem = FeedRowText.IsProblem(row);
-              <li class="@(problem ? "row row--problem" : "row")">
-                <tk-favicon src="@FaviconAddress.Of(row.Id, row.IconVersion)" name="@title" size="lg" class="feeds__icon" />
-                <div class="row__main">
-                  <span class="row__title">@title</span>
-                  @if (problem)
-                  {
-                    <p class="row__meta"><span class="chip chip--danger">@FeedRowText.Chip(row)</span><span>@FeedRowText.ProblemText(row, Model.Now)</span></p>
-                  }
-                  else
-                  {
-                    <p class="row__meta">
-                      @if (FeedRowText.NothingPicked(row, Model.Now))
-                      {
-                        <span class="chip">0 of @row.Ranked picked</span>
-                      }
-                      @if (Tokama.Shared.Text.WebAddress.TryParse(row.SiteUrl, out var site))
-                      {
-                        <a href="@site.AbsoluteUri" rel="noopener noreferrer" target="_blank">@site.Host</a>
-                      }
-                      <span>@(FeedRowText.PostsPerDay(row, Model.Now) is { } rate ? FeedRowText.RateText(rate) : FeedRowText.WorkingText(row, Model.Now))</span>
-                      @if (FeedRowText.PicksText(row, Model.Now) is { } picks)
-                      {
-                        <span>@picks</span>
-                      }
-                    </p>
-                  }
-                </div>
-                <div class="row__end">
-                  <form method="post" asp-page-handler="remove">
-                    <input type="hidden" name="feedId" value="@row.Id">
-                    @if (i + 1 < Model.Rows.Count)
-                    {
-                      <input type="hidden" name="next" value="@Model.Rows[i + 1].Id">
-                    }
-                    @if (Model.BusiestFirst)
-                    {
-                      <input type="hidden" name="sort" value="busy">
-                    }
-                    <button class="button button--quiet button--sm" type="submit" aria-label="Remove @title">Remove</button>
-                  </form>
-                </div>
-              </li>
-            }
-            @if (Model.NoticeInList && Model.NoticeBefore is null)
+            var row = Model.Rows[i];
+            if (Model.NoticeInList && Model.NoticeBefore == row.Id)
             {
               await NoticeRow();
             }
-          </ul>
-        </section>
-      </div>
+            var title = FeedRowText.DisplayTitle(row);
+            var problem = FeedRowText.IsProblem(row);
+            <li class="@(problem ? "row row--problem" : "row")">
+              <tk-favicon src="@FaviconAddress.Of(row.Id, row.IconVersion)" name="@title" size="lg" class="feeds__icon" />
+              <div class="row__main">
+                <span class="row__title">@title</span>
+                @if (problem)
+                {
+                  <p class="row__meta"><span class="chip chip--danger">@FeedRowText.Chip(row)</span><span>@FeedRowText.ProblemText(row, Model.Now)</span></p>
+                }
+                else
+                {
+                  <p class="row__meta">
+                    @if (FeedRowText.NothingPicked(row, Model.Now))
+                    {
+                      <span class="chip">0 of @row.Ranked picked</span>
+                    }
+                    @if (Tokama.Shared.Text.WebAddress.TryParse(row.SiteUrl, out var site))
+                    {
+                      <a href="@site.AbsoluteUri" rel="noopener noreferrer" target="_blank">@site.Host</a>
+                    }
+                    <span>@(FeedRowText.PostsPerDay(row, Model.Now) is { } rate ? FeedRowText.RateText(rate) : FeedRowText.WorkingText(row, Model.Now))</span>
+                    @if (FeedRowText.PicksText(row, Model.Now) is { } picks)
+                    {
+                      <span>@picks</span>
+                    }
+                  </p>
+                }
+              </div>
+              <div class="row__end">
+                <form method="post" asp-page-handler="remove">
+                  <input type="hidden" name="feedId" value="@row.Id">
+                  @if (i + 1 < Model.Rows.Count)
+                  {
+                    <input type="hidden" name="next" value="@Model.Rows[i + 1].Id">
+                  }
+                  @if (Model.BusiestFirst)
+                  {
+                    <input type="hidden" name="sort" value="busy">
+                  }
+                  <button class="button button--quiet button--sm" type="submit" aria-label="Remove @title">Remove</button>
+                </form>
+              </div>
+            </li>
+          }
+          @if (Model.NoticeInList && Model.NoticeBefore is null)
+          {
+            await NoticeRow();
+          }
+        </ul>
+      </section>
     }
   </div>
 }

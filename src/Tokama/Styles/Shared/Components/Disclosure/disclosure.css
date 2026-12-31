@@ -1,6 +1,7 @@
 /* <details> for the long explanation nobody needs twice. */
-.disclosure { border: var(--border-width) solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
-.disclosure__summary { display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-row); padding: 0 var(--space-5); font-weight: var(--font-weight-strong); cursor: pointer; list-style: none; }
+.disclosure { border-radius: var(--radius-lg); background: var(--color-box); }
+.disclosure__summary { display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-row); padding: 0 var(--space-5); border-radius: var(--radius-lg); font-weight: var(--font-weight-medium); cursor: pointer; list-style: none; }
 .disclosure__summary::-webkit-details-marker { display: none; }
 .disclosure__summary .disclosure__icon { color: var(--color-text-muted); margin-left: auto; }
-.disclosure__body { display: flex; flex-direction: column; gap: var(--space-4); padding: 0 var(--space-5) var(--space-5); color: var(--color-text-secondary); }
+.disclosure[open] .disclosure__icon { transform: rotate(180deg); }
+.disclosure__body { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-2) var(--space-5) var(--space-5); color: var(--color-text-secondary); }

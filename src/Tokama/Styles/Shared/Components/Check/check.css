@@ -1,15 +1,15 @@
-/* A checkbox or radio with its label, 44 px tall. The box is drawn here: the browser's own is a grey box in the night theme. */
-.check { display: flex; align-items: flex-start; gap: var(--space-4); min-height: var(--size-control); padding: var(--space-3) 0; cursor: pointer; }
+/* A checkbox or radio with its label. The box is drawn here: the browser's own is a grey box in the night theme. */
+.check { display: flex; align-items: flex-start; gap: var(--space-nav); min-height: var(--size-control); padding: var(--space-3) 0; cursor: pointer; }
 .check__input {
-  appearance: none; display: grid; place-content: center; flex: none; width: 20px; height: 20px; margin: var(--space-1) 0 0;
-  border: var(--border-width-strong) solid var(--color-border-control); border-radius: var(--radius-sm); background: var(--color-surface); cursor: pointer;
+  appearance: none; display: grid; place-content: center; flex: none; width: var(--size-check); height: var(--size-check); margin: var(--space-1) 0 0;
+  border: var(--border-width) solid var(--color-border-control); border-radius: var(--radius-sm); background: var(--color-surface); cursor: pointer;
 }
-.check__input:is([type="radio"]) { border-radius: var(--radius-pill); }
-.check__input::before { content: ""; width: 12px; height: 12px; background: var(--color-on-brand); clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%); transform: scale(0); }
-.check__input:is([type="radio"])::before { width: 8px; height: 8px; border-radius: var(--radius-pill); clip-path: none; }
-.check__input:checked { border-color: var(--color-brand); background: var(--color-brand); }
+.check__input:is([type="radio"]) { border-radius: var(--radius-round); }
+.check__input::before { content: ""; width: 10px; height: 10px; background: var(--color-bg); clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%); transform: scale(0); }
+.check__input:is([type="radio"])::before { width: 6px; height: 6px; border-radius: var(--radius-round); clip-path: none; }
+.check__input:checked { border-color: var(--color-accent); background: var(--color-accent); }
 .check__input:checked::before { transform: scale(1); }
-.check:hover .check__input:where(:not(:checked, :disabled)) { border-color: var(--color-text-muted); }
+.check:hover .check__input:where(:not(:checked, :disabled)) { border-color: var(--color-text); }
 .check__input:disabled { opacity: 0.5; cursor: not-allowed; }
 .check__text { display: flex; flex-direction: column; gap: var(--space-1); }
 .check__help { font-size: var(--font-size-small); color: var(--color-text-muted); }

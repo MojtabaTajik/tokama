@@ -15,6 +15,7 @@ public sealed class BookPagesTests(TestDb db) : IClassFixture<TestDb>
 {
     private const string _settings = "/settings/book";
     private const string _next = "/saved/next-book";
+    private const string _offer = "section:has(> form[action='/settings/book'] [name='later'])";
     private const string _estimate = "A book costs an estimated";
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -137,18 +138,18 @@ public sealed class BookPagesTests(TestDb db) : IClassFixture<TestDb>
 
         await using var factory = new TokamaWebFactory(db.ConnectionString);
         using var client = factory.CreateSignedInClient();
-        Assert.Equal(0, (await TodayPage.GetAsync(client)).Count(".books__offer"));
+        Assert.Equal(0, (await TodayPage.GetAsync(client)).Count(_offer));
 
         await reader.SaveAsync("save 5");
         var page = await TodayPage.GetAsync(client);
-        Assert.Contains("You saved or liked 5 pieces", page.TextOf(".books__offer"), StringComparison.Ordinal);
+        Assert.Contains("You saved or liked 5 pieces", page.TextOf(_offer), StringComparison.Ordinal);
 
         // No key yet, so no figure.
         Assert.DoesNotContain(_estimate, page.Html, StringComparison.Ordinal);
         await reader.Reader.KeyAsync();
         await reader.Reader.SqlAsync($"UPDATE api_keys SET model = 'claude-sonnet-5-6'");
         page = await TodayPage.GetAsync(client);
-        Assert.Contains(_estimate, page.TextOf(".books__offer"), StringComparison.Ordinal);
+        Assert.Contains(_estimate, page.TextOf(_offer), StringComparison.Ordinal);
 
         using (var sent = await RenderedForm.SubmitAsync(client, page.Response, answer, (answer, "1")))
         {
@@ -157,12 +158,12 @@ public sealed class BookPagesTests(TestDb db) : IClassFixture<TestDb>
         }
 
         Assert.Equal(answer == "on", (await reader.SettingsAsync())!.Enabled);
-        Assert.Equal(0, (await TodayPage.GetAsync(client)).Count(".books__offer"));
+        Assert.Equal(0, (await TodayPage.GetAsync(client)).Count(_offer));
 
         // Turned on and off again, the offer stays answered.
         await PostAsync(client, ("on", "1"));
         await PostAsync(client, ("off", "1"));
-        Assert.Equal(0, (await TodayPage.GetAsync(client)).Count(".books__offer"));
+        Assert.Equal(0, (await TodayPage.GetAsync(client)).Count(_offer));
     }
 
     [Fact]
@@ -324,7 +325,7 @@ public sealed class BookPagesTests(TestDb db) : IClassFixture<TestDb>
         Assert.Equal(0, (await TodayPage.GetAsync(client, "/settings/schedule")).Count("a[href='/settings/book']"));
         Assert.Equal(["Saved", "Archive"], (await TodayPage.GetAsync(client, "/saved")).Texts(".tabs__link"));
         var today = await TodayPage.GetAsync(client);
-        Assert.Equal(0, today.Count(".books__offer"));
+        Assert.Equal(0, today.Count(_offer));
         Assert.Equal(0, today.Count("[data-saved-label]"));
     }
 

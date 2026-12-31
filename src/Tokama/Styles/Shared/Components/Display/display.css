@@ -1,1 +1,2 @@
-.display { font-size: var(--font-size-display); font-weight: var(--font-weight-display); line-height: var(--line-height-display); letter-spacing: var(--tracking-display); text-wrap: balance; }
+/* The one line of a moment page (sign-in, first run, error). */
+.display { font-size: var(--font-size-heading); font-weight: var(--font-weight-display); line-height: var(--line-height-tight); letter-spacing: var(--tracking-display); text-wrap: balance; }

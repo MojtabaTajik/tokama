@@ -23,6 +23,9 @@ internal static class TodayQuery
     private const int _earlierMax = 30;
     private const int _readMax = 100;
 
+    /// <summary>How many <c>chip--topic-N</c> there are. A seventh topic gets the first one's colour.</summary>
+    private const int _topicColours = 6;
+
     public static async Task<TodayView> LoadAsync(TokamaDbContext db, DateTimeOffset now, CancellationToken ct)
     {
         var schedule = await db.Schedules.AsNoTracking().SingleOrDefaultAsync(ct);
@@ -88,15 +91,14 @@ internal static class TodayQuery
         var earlier = await EarlierAsync(db, shown.Id, now, clock, ct);
         var read = await ReadAsync(db, ct);
         var icons = await IconsAsync(
-            db, [.. picks.Select(p => p.PickId), .. earlier.Select(e => e.PickId), .. read.Select(r => r.PickId)], ct);
+            db, [.. picks.Select(p => p.PickId), .. earlier.Select(e => e.Pick.PickId), .. read.Select(r => r.PickId)], ct);
         picks = [.. picks.Select(p => p with { IconSrc = icons.GetValueOrDefault(p.PickId) })];
-        earlier = [.. earlier.Select(e => e with { IconSrc = icons.GetValueOrDefault(e.PickId) })];
+        earlier = [.. earlier.Select(e => e with { Pick = e.Pick with { IconSrc = icons.GetValueOrDefault(e.Pick.PickId) } })];
         read = [.. read.Select(r => r with { IconSrc = icons.GetValueOrDefault(r.PickId) })];
         var leftOut = shown.ItemsDropped > 0
             ? new LeftOut(shown.ItemsInWindow, shown.ItemsConsidered, shown.ItemsDropped)
             : null;
         var finished = shown.FinishedAt ?? shown.StartedAt;
-        var eyebrow = clock.Eyebrow(finished);
         var today = clock.IsToday(finished);
         // Another digest still comes today, so this one does not close the day.
         var nextToday = due is { } next && next > now && clock.IsToday(next);
@@ -106,13 +108,11 @@ internal static class TodayQuery
         {
             State = state,
             RunNotice = notice,
-            Head = state == TodayState.Picks
-                ? new DigestHead(
-                    eyebrow,
-                    string.IsNullOrWhiteSpace(shown.Headline) ? null : shown.Headline,
-                    ReadSentence.Summary(shown.ItemsInWindow, shown.ItemsConsidered, shown.ItemsDropped, feeds, picks.Count),
-                    leftOut)
-                : new DigestHead(eyebrow, null, null, leftOut),
+            Head = new DigestHead(
+                clock.Date(finished),
+                clock.Clock(finished),
+                state == TodayState.Picks && !string.IsNullOrWhiteSpace(shown.Headline) ? shown.Headline : null,
+                leftOut),
             // Under a notice the next run is already named there.
             Copy = state == TodayState.NoPicks
                 ? NoPicksCopy(shown, today && !nextToday, feeds, notPicked is not null, notice is null ? nextRun : null)
@@ -123,6 +123,9 @@ internal static class TodayQuery
             Earlier = earlier,
             Read = read,
             NotPicked = notPicked,
+            Summary = state == TodayState.Picks
+                ? ReadSentence.Summary(shown.ItemsInWindow, shown.ItemsConsidered, shown.ItemsDropped, feeds, picks.Count)
+                : null,
             EndSentence = nextRun is null ? end : $"{end} Next digest: {nextRun}.",
             RunNowSince = shown.FinishedAt is { } done ? clock.Since(done) : null,
             RunNowWaiting = waiting,
@@ -141,28 +144,24 @@ internal static class TodayQuery
             .Where(s => ids.Contains(s.PickId))
             .ToDictionaryAsync(s => s.PickId, ct);
 
-        // The numeral is the position here, not picks.rank: a rejected pick leaves a gap in the ranks.
-        return [.. picks.Select((p, index) =>
-        {
-            var state = states.GetValueOrDefault(p.Id);
-            return new PickCard(
-                p.Id,
-                index + 1,
-                p.Tab,
-                Label(digest, p.Tab),
-                p.IsUrgent,
-                p.IsUpdate,
-                p.Title,
-                WebLink.Href(p.Url),
-                p.SourceTitle,
-                p.PublishedAt,
-                clock.Published(p.PublishedAt),
-                TextOf(p),
-                state?.Rating,
-                state?.Reason,
-                state?.ReadAt is not null);
-        })];
+        return [.. picks.Select(p => CardOf(p, digest, states.GetValueOrDefault(p.Id), clock))];
     }
+
+    private static PickCard CardOf(Pick pick, Digest digest, PickState? state, DigestClock clock) => new(
+        pick.Id,
+        pick.Tab,
+        TopicOf(digest, pick),
+        pick.IsUrgent,
+        pick.IsUpdate,
+        pick.Title,
+        WebLink.Href(pick.Url),
+        pick.SourceTitle,
+        pick.PublishedAt,
+        clock.Published(pick.PublishedAt),
+        TextOf(pick),
+        state?.Rating,
+        state?.Reason,
+        state?.ReadAt is not null);
 
     private static async Task<IReadOnlyList<EarlierRow>> EarlierAsync(
         TokamaDbContext db, long shownId, DateTimeOffset now, DigestClock clock, CancellationToken ct)
@@ -183,8 +182,7 @@ internal static class TodayQuery
         var digestIds = rows.Select(r => r.DigestId).Distinct().ToList();
         var digests = await db.Digests.AsNoTracking().Where(d => digestIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, ct);
         return [.. rows.Select(r => new EarlierRow(
-            r.Id, r.Title, WebLink.Href(r.Url), r.SourceTitle,
-            Label(digests[r.DigestId], r.Tab), clock.Day(digests[r.DigestId].StartedAt), TextOf(r)))];
+            CardOf(r, digests[r.DigestId], null, clock), clock.Day(digests[r.DigestId].StartedAt)))];
     }
 
     private static async Task<IReadOnlyList<ReadRow>> ReadAsync(TokamaDbContext db, CancellationToken ct)
@@ -283,22 +281,18 @@ internal static class TodayQuery
     {
         List<RailTab> tabs =
         [
-            state == TodayState.Picks ? new(TabKeys.All, "All", picks.Count) : new(TabKeys.All, day),
+            new(TabKeys.All, state == TodayState.Picks ? "All" : day),
         ];
 
         var topics = TabKeys.Usable(snapshot);
         if (state == TodayState.Picks && topics.Count >= 2)
         {
-            tabs.AddRange(topics.Select(t =>
-            {
-                var count = picks.Count(p => p.TabKey == t.Key);
-                return new RailTab(t.Key, t.Label, count == 0 ? null : count, Empty: count == 0);
-            }));
+            tabs.AddRange(topics.Select(t => new RailTab(t.Key, t.Label, Empty: !picks.Any(p => p.TabKey == t.Key))));
         }
 
         if (earlier > 0)
         {
-            tabs.Add(new(TabKeys.Earlier, "Earlier", earlier, Unread: true, Section: true));
+            tabs.Add(new(TabKeys.Earlier, "Earlier", earlier, Section: true));
         }
 
         if (read > 0)
@@ -449,7 +443,14 @@ internal static class TodayQuery
     private static string Then(string text, string lead, string? nextRun) =>
         nextRun is null ? text : $"{text} {lead}{nextRun}.";
 
-    private static string? Label(Digest digest, string key) => digest.Tabs.FirstOrDefault(t => t.Key == key)?.Label;
+    /// <summary>A topic's colour is its place in the digest. What is outside the reader's interests has no topic, so it is grey.</summary>
+    private static TopicTag? TopicOf(Digest digest, Pick pick)
+    {
+        var place = digest.Tabs.FindIndex(t => t.Key == pick.Tab);
+        return place < 0
+            ? null
+            : new TopicTag(digest.Tabs[place].Label, pick.Weight == PickWeight.Exceptional ? 0 : (place % _topicColours) + 1);
+    }
 
     private static string Weight(PickWeight weight) => weight switch
     {
@@ -470,7 +471,7 @@ internal static class TodayQuery
         pick.Summary,
         pick.Why,
         [.. pick.Evidence.Select(QuoteMarks.Unquoted)],
-        pick.Weight == PickWeight.Exceptional ? null : $"Matched: {pick.Rule} · {Weight(pick.Weight)}",
+        pick.Weight == PickWeight.Exceptional ? null : $"{pick.Rule} · {Weight(pick.Weight)}",
         [.. pick.AlsoCovered.Select(Also).OfType<AlsoLink>()]);
 
     private static AlsoLink? Also(AlsoCoveredLink link)

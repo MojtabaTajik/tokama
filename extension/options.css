@@ -1,5 +1,4 @@
 /* The options page's own rules. */
-.options { display: flex; flex-direction: column; gap: var(--space-6); max-width: var(--width-form); margin-inline: auto; padding: var(--space-7) var(--space-6); }
-.options__head { display: flex; flex-direction: column; gap: var(--space-4); }
+.options { display: flex; flex-direction: column; gap: var(--space-6); max-width: 680px; margin-inline: auto; padding: var(--space-8) var(--space-6); }
+.options__head { display: flex; flex-direction: column; gap: var(--space-5); }
 .options__state { display: flex; flex-direction: column; gap: var(--space-6); }
-.u-break { overflow-wrap: anywhere; }

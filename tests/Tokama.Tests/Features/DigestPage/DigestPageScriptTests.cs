@@ -59,12 +59,11 @@ public sealed partial class DigestPageScriptTests(TestDb db, BrowserFixture brow
         await AssertSelectedAsync(session.Page, key);
     }
 
-    /// <summary>On a phone the tabs scroll sideways; on a desktop the rail stays beside a long list, and on a low screen its tabs scroll above the link.</summary>
+    /// <summary>On a phone the tabs scroll sideways, and the link stays at the end of their row.</summary>
     [Theory]
-    [InlineData(390, 844, 0)]
-    [InlineData(1440, 600, 1200)]
-    [InlineData(1440, 240, 1200)]
-    public async Task The_link_to_the_topics_is_in_sight(int width, int height, int scrolled)
+    [InlineData(390, 844)]
+    [InlineData(1440, 600)]
+    public async Task The_link_to_the_topics_is_in_sight(int width, int height)
     {
         var reader = await ReaderAsync(more: 8);
         await using var session = await browser.OpenAsync(db.ConnectionString);
@@ -73,9 +72,6 @@ public sealed partial class DigestPageScriptTests(TestDb db, BrowserFixture brow
         await page.GotoAsync("/today");
         var link = page.GetByRole(AriaRole.Link, new() { Name = "Edit topics" });
 
-        await page.EvaluateAsync($"window.scrollTo(0, {scrolled})");
-
-        Assert.Equal(scrolled, await page.EvaluateAsync<int>("Math.round(window.scrollY)"));
         await Expect(link).ToBeInViewportAsync(new() { Ratio = 1 });
         Assert.Equal(width, await page.EvaluateAsync<int>("document.documentElement.scrollWidth"));
         await link.ClickAsync();
@@ -88,6 +84,7 @@ public sealed partial class DigestPageScriptTests(TestDb db, BrowserFixture brow
         var reader = await ReaderAsync();
         await using var session = await browser.OpenAsync(db.ConnectionString);
         var page = session.Page;
+        await page.SetViewportSizeAsync(390, 844); // a wide window has the lists in its side bar
         await page.GotoAsync("/today");
 
         await page.Locator("#tab-read").ClickAsync();
@@ -108,6 +105,107 @@ public sealed partial class DigestPageScriptTests(TestDb db, BrowserFixture brow
         await AssertSelectedAsync(page, "all");
         await page.Keyboard.PressAsync("ArrowLeft");
         await AssertSelectedAsync(page, "not-picked");
+    }
+
+    [Fact]
+    public async Task On_a_wide_window_a_list_opens_from_the_side_bar_and_back_leaves_it()
+    {
+        var reader = await ReaderAsync();
+        await using var session = await browser.OpenAsync(db.ConnectionString);
+        var page = session.Page;
+        await page.GotoAsync("/today");
+        await Expect(page.Locator("#tab-read")).ToBeHiddenAsync();
+
+        await page.Locator("[data-list=read]").ClickAsync();
+
+        await AssertSelectedAsync(page, "read");
+        await Expect(page.Locator("[data-list][aria-current]")).ToHaveTextAsync("Read");
+        await Expect(page.Locator("h1:visible")).ToHaveTextAsync("Read"); // the list is a page of its own
+        await page.GoBackAsync();
+        await AssertSelectedAsync(page, "all");
+        await Expect(page.Locator("[data-list][aria-current]")).ToHaveCountAsync(0);
+
+        // The keys pass over the tabs that are not there.
+        await page.Locator("#tab-all").PressAsync("End");
+        await AssertSelectedAsync(page, "home");
+        await page.Keyboard.PressAsync("ArrowRight");
+        await AssertSelectedAsync(page, "all");
+    }
+
+    /// <summary>Beside the page on a wide window, over all of it on a phone.</summary>
+    [Theory]
+    [InlineData(1440, false)]
+    [InlineData(390, true)]
+    public async Task A_card_opens_its_side_panel_and_escape_or_the_cross_closes_it(int width, bool modal)
+    {
+        var reader = await ReaderAsync(more: 1);
+        await using var session = await browser.OpenAsync(db.ConnectionString);
+        var page = session.Page;
+        await page.SetViewportSizeAsync(width, 844);
+        await page.GotoAsync("/today");
+        var first = page.Locator("#panel-all article").First;
+        var open = page.Locator("dialog[open]");
+
+        await first.Locator(".digest-page-pick__summary").ClickAsync();
+
+        await Expect(open).ToHaveCountAsync(1);
+        await Expect(open.Locator("h2")).ToHaveTextAsync("A pick");
+        await Expect(open.Locator("h2")).ToBeFocusedAsync();
+        await Expect(first).ToHaveAttributeAsync("data-current", "");
+        Assert.Equal(modal, await open.EvaluateAsync<bool>("d => d.matches(':modal')"));
+        Assert.Single(page.Context.Pages); // the article itself is one step further
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(open).ToHaveCountAsync(0);
+        await Expect(first.Locator("h2 a")).ToBeFocusedAsync();
+        await Expect(page.Locator("[data-current]")).ToHaveCountAsync(0);
+
+        await page.Keyboard.PressAsync("Enter"); // on the title
+        await open.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+        await Expect(open).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task One_side_panel_is_open_at_a_time_and_none_beside_another_list()
+    {
+        var reader = await ReaderAsync(more: 1);
+        await using var session = await browser.OpenAsync(db.ConnectionString);
+        var page = session.Page;
+        await page.SetViewportSizeAsync(1440, 900);
+        await page.GotoAsync("/today");
+        var open = page.Locator("dialog[open]");
+        await page.Locator("#panel-all article h2 a").First.ClickAsync();
+
+        await page.Locator("#panel-all article h2 a").Last.ClickAsync();
+
+        await Expect(open).ToHaveCountAsync(1);
+        await Expect(open.Locator("h2")).ToHaveTextAsync("Pick 2");
+        // The page made room: the panel covers no card.
+        var card = (await page.Locator("#panel-all article").Last.BoundingBoxAsync())!;
+        Assert.True(card.X + card.Width <= (await open.BoundingBoxAsync())!.X);
+        await page.Locator("[data-list=earlier]").ClickAsync();
+        await Expect(open).ToHaveCountAsync(0);
+        await page.Locator("a.row__title").First.ClickAsync();
+        await Expect(open.Locator("h2")).ToHaveTextAsync("Unread");
+    }
+
+    [Fact]
+    public async Task Escape_leaves_the_reasons_of_a_side_panel_first()
+    {
+        var reader = await ReaderAsync();
+        await using var session = await browser.OpenAsync(db.ConnectionString);
+        var page = session.Page;
+        await page.GotoAsync("/today");
+        await page.Locator("#panel-all article h2 a").ClickAsync();
+        var panel = page.Locator("dialog[open]");
+        await panel.Locator("[data-act=not_interested]").ClickAsync();
+        await Expect(panel.Locator("[data-feedback-reasons]")).ToBeVisibleAsync();
+
+        await page.Keyboard.PressAsync("Escape");
+
+        await Expect(panel.Locator("[data-feedback-reasons]")).ToBeHiddenAsync();
+        await Expect(panel).ToHaveCountAsync(1);
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(panel).ToHaveCountAsync(0);
     }
 
     [Fact]
@@ -134,7 +232,7 @@ public sealed partial class DigestPageScriptTests(TestDb db, BrowserFixture brow
         await Expect(page).ToHaveURLAsync(EndsWithRead());
         await Expect(page).Not.ToHaveURLAsync(HasQuery());
         await AssertSelectedAsync(page, "read");
-        await page.Locator("#tab-all").ClickAsync();
+        await page.EvaluateAsync("location.hash = ''");
         await Expect(page.GetByText("You can run another digest in 8 minutes.")).ToBeVisibleAsync();
         await Expect(page.GetByRole(AriaRole.Button, new() { Name = "Run one now" })).ToBeDisabledAsync();
     }
@@ -175,7 +273,7 @@ public sealed partial class DigestPageScriptTests(TestDb db, BrowserFixture brow
         await session.Page.GotoAsync("/today");
         await session.Page.Locator("#panel-all article").Last.ScrollIntoViewIfNeededAsync();
 
-        await session.Page.Locator("#tab-not-picked").ClickAsync();
+        await session.Page.Locator("[data-list=not-picked]").ClickAsync();
 
         await Expect(session.Page.Locator("#panel-not-picked .digest-page__panel-note")).ToBeInViewportAsync();
     }

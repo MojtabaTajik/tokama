@@ -126,7 +126,7 @@ public sealed class DigestPageLogicTests
         var saturday = At("2026-12-19T06:02Z");
         var old = At("2026-12-12T06:02Z");
 
-        Assert.Equal("Monday 21 December · 07:02", clock.Eyebrow(today));
+        Assert.Equal(("Monday 21 December", "07:02"), (clock.Date(today), clock.Clock(today)));
         Assert.Equal(["Today", "Saturday", "12 December"], new[] { today, saturday, old }.Select(clock.Day));
         Assert.Equal(["07:02", "Saturday at 07:02", "12 December at 07:02"], new[] { today, saturday, old }.Select(clock.Since));
         Assert.Equal(

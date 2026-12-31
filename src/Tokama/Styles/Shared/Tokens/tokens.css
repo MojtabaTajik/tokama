@@ -1,44 +1,42 @@
 :root {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;   /* only for verbatim text: the evidence quote, the interests file */
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;   /* only for text a machine reads: a command, a code, the interests file */
   --font-weight-regular: 400;
-  --font-weight-medium: 500;        /* controls: nav links, buttons, chips, toggles */
+  --font-weight-medium: 500;        /* controls: nav links, buttons, tabs, toggles */
   --font-weight-strong: 600;
   --font-weight-display: 700;       /* page titles and display lines */
 
   --font-size-favicon: 0.625rem;    /* 10: the letter on a 16 px favicon tile, decoration only */
-  --font-size-label: 0.75rem;       /* 12: chips, column heads. No text in the app is smaller, but for the letter on a 16 px favicon */
-  --font-size-tabbar: min(var(--font-size-label), 14px); /* px on purpose, so that it stops growing with the reader's text size: five labels share a phone's width */
-  --font-size-small: 0.8125rem;     /* 13: help text, meta line */
-  --font-size-body: 0.9375rem;      /* 15: body, buttons, nav, rows */
-  --font-size-lead: 1rem;           /* 16: reading text, inputs (iOS zooms into smaller fields) */
-  --font-size-title: 1.25rem;       /* 20: pick title, section title */
-  --font-size-heading: 1.75rem;     /* 28: page title (24 on a phone) */
-  --font-size-display: 2.5rem;      /* 40: one line on a moment page (sign-in, first run, error) (32 on a phone) */
-  --font-size-rank: 1.75rem;        /* 28: the rank numeral */
+  --font-size-label: 0.75rem;       /* 12: the head of a group of links. No text in the app is smaller, but for the letter on a 16 px favicon */
+  --font-size-chip: 0.8125rem;      /* 13: tags */
+  --font-size-small: 0.875rem;      /* 14: controls, nav, help text, the small line under a row */
+  --font-size-body: 0.9375rem;      /* 15: body, the text on a card */
+  --font-size-lead: 1rem;           /* 16: reading text, row and card titles, inputs (iOS zooms into smaller fields) */
+  --font-size-pick-first: 1.1875rem;   /* 19: the title of the first pick */
+  --font-size-title: 1.25rem;       /* 20: section title */
+  --font-size-panel: 1.625rem;      /* 26: the title in the side panel (22 on a phone) */
+  --font-size-heading: 2.5rem;      /* 40: page title (32 on a phone) */
   --font-size-mono: 0.875rem;       /* 14: .field__control--mono (the interests editor) */
   --font-size-code: 0.92em;         /* code, kbd */
-  --font-size-digest-headline: 2.25rem;   /* 36: the digest's headline (26 on a phone) */
-  --font-size-pick-title: var(--font-size-title);   /* 18 on a phone */
-  --line-height-display: 1.05;
   --line-height-tight: 1.2;
-  --line-height-heading: 1.3;
+  --line-height-heading: 1.35;
   --line-height-ui: 1.5;
-  --line-height-reader: 1.6;
-  --line-height-digest-headline: 1.12;
-  --line-height-rank: 1.15;
-  --tracking-display: -0.025em;
-  --tracking-heading: -0.015em;
-  --tracking-label: 0.04em;
-  --tracking-normal: 0;             /* .card__title */
+  --line-height-reader: 1.55;
+  --line-height-chip: 20px;
+  --tracking-display: -0.02em;
+  --tracking-heading: -0.01em;
+  --tracking-normal: 0;             /* a title at reading size */
 
   --space-1: 2px;  --space-2: 4px;  --space-3: 8px;  --space-4: 12px;
   --space-5: 16px; --space-6: 24px; --space-7: 32px; --space-8: 48px;
   --space-9: 64px;
+  --space-chip: 7px;                /* the room at both ends of a tag */
+  --space-nav: 10px;                /* a side bar's own edge, and between an icon and its label */
+  --space-card: 14px;               /* between two cards of one list */
   --space-field-below: 6rem;        /* the scroll room under a marked control: a button that stacks there and a message of three lines */
   --space-code-block: 0.1em;
   --space-code-inline: 0.35em;
-  --space-mark: 0.06em;             /* the flame highlighter's inset */
+  --space-mark: 0.12em;             /* the highlighter's reach at both ends of a word */
   --space-icon-offset: 0.15em;      /* .notice__icon */
   --space-icon-offset-sm: 0.1em;    /* the icon in .field__error and the link icon of a quiz title */
   --space-icon-offset-md: 0.2em;    /* the check beside the digest's last line */
@@ -52,53 +50,57 @@
   --space-below-caret: 6rem;        /* the rest of a four-row text area under its first line */
   --space-mascot-overlap: calc(var(--size-mascot) * 0.62);     /* the room a card leaves above it for the mascot's head */
 
-  --radius-sm: 6px;                 /* chips, code */
-  --radius-md: 10px;                /* controls, rows */
-  --radius-lg: 16px;                /* cards, panels */
-  --radius-pill: 999px;             /* tabs on a phone, day toggles, status */
+  --radius-sm: 4px;                 /* tags, code, checkboxes */
+  --radius-md: 6px;                 /* controls, nav links */
+  --radius-lg: 10px;                /* cards, boxes, popups */
   --radius-round: 50%;
 
   --size-control-sm: 32px;          /* compact buttons in rows */
-  --size-control: 44px;             /* every button and input: one touch-safe height */
-  --size-control-lg: 52px;          /* the one main action on a moment page */
-  --size-row: 56px;                 /* list rows */
-  --size-header: 64px;
-  --size-header-phone: 56px;
-  --size-tabbar: 64px;              /* phone tab bar */
+  --size-nav: 32px;                 /* a link in the side bar, a button that is only an icon: 44 like a control */
+  --size-control: 36px;             /* every button and input: 44 on a phone or a touch screen (below) */
+  --size-control-lg: 44px;          /* the one main action on a moment page */
+  --size-row: 44px;                 /* list rows */
+  --size-header: 44px;              /* the bar on top */
+  --size-tabbar: 56px;              /* phone tab bar */
   --size-icon: 18px;
+  --size-check: 16px;
   /* The site icon of a feed: two sizes, and the gap to the source name */
   --size-favicon: 16px;
   --size-favicon-lg: 20px;
   --radius-favicon: 4px;
   --radius-favicon-lg: 5px;
   --space-favicon: 6px;
-  --color-favicon-tile: #DEE1E6;    /* the ground of a site icon, the same in every theme: a white icon still shows */
-  --size-logo-mark: 26px;
-  --size-logo-word: 18px;           /* ratio 1.44 */
+  --color-favicon-tile: #E4E2DD;    /* the ground of a site icon, the same in every theme: a white icon still shows */
+  --size-logo-mark: 22px;
+  --size-logo-word: 15px;           /* ratio 1.44 */
   --size-mascot: 112px;
-  --width-page: 1120px;
-  --width-form: 640px;              /* settings and forms */
-  --width-rail: 232px;              /* tabs rail, settings menu */
-  --width-aside: 320px;             /* the rail beside a main column: help beside the editor, add beside the list */
+  --size-paper: 512px;              /* one tile of the paper */
+  --width-page: 804px;              /* the one column of every page, with its gutters */
+  --width-side: 240px;              /* the side bar */
+  --width-panel: 480px;             /* the side panel */
+  --width-moment: 27rem;            /* a card that is alone on its page */
   --measure: 66ch;
   --border-width: 1px;
-  --border-width-strong: 2px;       /* inputs, selected choices */
   --focus-ring-width: 2px;
-  --focus-ring-offset: 2px;
+  --focus-ring-offset: 1px;
   --duration-fast: 120ms;
 
   /* Brand constants: the logo. The same in every theme. */
   --logo-body: #1F5BFF; --logo-eye: #FF6B1A; --logo-pupil: #0B0F17; --logo-line: #081A5C;
 
   /* Derived */
-  --color-hover: color-mix(in srgb, var(--color-text) 7%, transparent);
+  --paper: linear-gradient(var(--color-veil), var(--color-veil)), var(--paper-grain);   /* with background-size: auto, var(--size-paper) */
+  --color-hover: color-mix(in srgb, var(--color-text) 6%, transparent);
   --color-ok-wash: color-mix(in srgb, var(--color-ok) 12%, transparent);
   --color-warn-wash: color-mix(in srgb, var(--color-warn) 12%, transparent);
   --color-danger-wash: color-mix(in srgb, var(--color-danger) 12%, transparent);
-  --color-info-wash: color-mix(in srgb, var(--color-link) 10%, transparent);
 }
 
 /* Phone sizes are token overrides, so no rule repeats them. */
 @media (max-width: 720px) {
-  :root { --font-size-heading: 1.5rem; --font-size-display: 2rem; --font-size-digest-headline: 1.625rem; --line-height-digest-headline: 1.18; --font-size-pick-title: 1.125rem; }
+  :root { --font-size-heading: 2rem; --font-size-panel: 1.375rem; --size-control-lg: 48px; }
+}
+/* A finger needs 44 px. */
+@media (max-width: 720px), (pointer: coarse) {
+  :root { --size-control: 44px; --size-nav: 44px; }
 }

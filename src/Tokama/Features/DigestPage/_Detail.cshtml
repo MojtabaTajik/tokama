@@ -1,0 +1,61 @@
+@* All of one pick, beside the page: digest-page.js opens it from a card or a row. feedback.js sees one more copy of the pick. *@
+@using Tokama.Features.DigestPage
+@model PickModel
+@{
+    var pick = Model.Card;
+    var text = pick.Text;
+}
+<dialog class="digest-page-detail" aria-label="@pick.Title" data-pick-id="@pick.PickId" data-side-panel>
+  <button class="button button--icon digest-page-detail__close" type="button" data-panel-close aria-label="Close"><tk-icon name="x" /></button>
+  <h2 class="digest-page-detail__title" dir="auto" tabindex="-1" autofocus>@pick.Title</h2>
+  <dl class="digest-page-detail__facts">
+    @if (pick.Topic is not null || pick.Urgent || pick.Update)
+    {
+      <dt>Topic</dt>
+      <dd><partial name="/Features/DigestPage/_Tags.cshtml" model="Model" /></dd>
+    }
+    <dt>Source</dt>
+    <dd><tk-favicon src="@pick.IconSrc" name="@pick.Source" /><span><bdi>@pick.Source</bdi>, <span class="u-nowrap">@pick.Published</span></span></dd>
+    <dt>Interest</dt>
+    <dd>@(text.Matched ?? "Outside your interests")</dd>
+    @if (text.Also.Count > 0)
+    {
+      <dt>Also in</dt>
+      <dd><span>
+        @for (var i = 0; i < text.Also.Count; i++)
+        {
+          var also = text.Also[i];
+          var comma = i < text.Also.Count - 1 ? "," : "";
+          if (also.Href is not null)
+          {
+            <a href="@also.Href" target="_blank" rel="noopener noreferrer"><bdi>@also.Label</bdi></a>@comma
+          }
+          else
+          {
+            <bdi>@also.Label</bdi>@comma
+          }
+        }
+      </span></dd>
+    }
+  </dl>
+  <p class="digest-page-detail__text" dir="auto">@text.Summary</p>
+  <p class="digest-page-detail__text" dir="auto">@text.Why</p>
+  <figure class="quote">
+    <figcaption class="quote__label">From the article, word for word</figcaption>
+    @foreach (var quote in text.Quotes)
+    {
+      <blockquote dir="auto">“@quote”</blockquote>
+    }
+  </figure>
+  @if (pick.Href is not null)
+  {
+    <a class="button button--primary digest-page-detail__open" data-open href="@pick.Href" target="_blank" rel="noopener noreferrer">Open article</a>
+  }
+  @if (Model.Feedback)
+  {
+    <div class="digest-page-detail__actions"><partial name="/Features/DigestPage/_Actions.cshtml" model="new ActionsModel(pick, true)" /></div>
+    <partial name="/Features/DigestPage/_Saved.cshtml" model="Model.NextBook" />
+    <partial name="/Features/DigestPage/_Reasons.cshtml" model="true" />
+    <partial name="/Features/DigestPage/_SaveError.cshtml" model="(string?)null" />
+  }
+</dialog>

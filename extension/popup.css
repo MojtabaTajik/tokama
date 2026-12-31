@@ -1,6 +1,6 @@
 /* The popup's own rules. */
 body { min-height: 0; }
-.popup { display: flex; flex-direction: column; gap: var(--space-5); width: 360px; padding: var(--space-5); background-image: radial-gradient(22rem 10rem at 0% -4rem, var(--color-glow-brand), transparent 70%); }
+.popup { display: flex; flex-direction: column; gap: var(--space-5); width: 360px; padding: var(--space-5); }
 .popup__head { display: flex; align-items: center; min-height: var(--size-control-sm); }
 .popup__view { display: flex; flex-direction: column; gap: var(--space-5); }
 .popup__title { font-size: var(--font-size-title); font-weight: var(--font-weight-display); line-height: var(--line-height-heading); letter-spacing: var(--tracking-heading); text-wrap: balance; }

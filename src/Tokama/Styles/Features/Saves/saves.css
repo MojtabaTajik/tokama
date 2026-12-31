@@ -1,31 +1,38 @@
-.saves { display: flex; flex-direction: column; gap: var(--space-6); max-width: 46rem; }
-.saves__list { display: flex; flex-direction: column; }
-.saves__pager { display: flex; gap: var(--space-3); padding-top: var(--space-5); }
-.saves__item { display: flex; align-items: flex-start; gap: var(--space-5); padding: var(--space-5) 0; border-bottom: var(--border-width) solid var(--color-border); }
-.saves__main { display: flex; flex-direction: column; gap: var(--space-3); flex: 1 1 auto; min-width: 0; }
+.saves { display: flex; flex-direction: column; gap: var(--space-6); }
+.saves__list { display: grid; gap: var(--space-card); }
+.saves__pager { display: flex; gap: var(--space-3); }
+/* A saved page is a card, as a pick is. */
+.saves__item {
+  display: flex; flex-direction: column; gap: var(--space-nav); min-width: 0; padding: var(--space-5) var(--space-5) var(--space-nav);
+  border: var(--border-width) solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-card); box-shadow: var(--shadow-card);
+}
+.saves__main { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .saves__title { font-size: var(--font-size-lead); font-weight: var(--font-weight-strong); line-height: var(--line-height-heading); letter-spacing: var(--tracking-normal); text-wrap: pretty; overflow-wrap: anywhere; }
-.saves__title a { color: var(--color-text); text-decoration: none; }
-.saves__title a:hover { color: var(--color-link-hover); text-decoration: underline; }
+.saves__title a { text-decoration: none; }
+.saves__title a:hover { text-decoration: underline; }
 .saves__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-size: var(--font-size-small); color: var(--color-text-muted); }
-.saves__site { font-weight: var(--font-weight-strong); color: var(--color-text-secondary); }
-.saves__end { display: flex; align-items: center; gap: var(--space-3); flex: none; }
+.saves__end { display: flex; align-items: center; gap: var(--space-2); margin: 0 calc(var(--space-3) * -1); }
 .saves__note { display: flex; flex-direction: column; gap: var(--space-4); padding-top: var(--space-2); }
-.saves__verdict { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); color: var(--color-text); text-wrap: pretty; }
-.saves__summary { font-size: var(--font-size-lead); line-height: var(--line-height-reader); color: var(--color-text-secondary); text-wrap: pretty; }
-.saves__points-toggle { display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--size-control-sm); font-size: var(--font-size-small); font-weight: var(--font-weight-strong); color: var(--color-text-secondary); cursor: pointer; list-style: none; }
+.saves__verdict { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); color: var(--color-text); text-wrap: pretty; }
+.saves__summary { line-height: var(--line-height-reader); color: var(--color-text-secondary); text-wrap: pretty; }
+.saves__points-toggle { display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--size-control-sm); font-size: var(--font-size-small); font-weight: var(--font-weight-medium); color: var(--color-text-muted); cursor: pointer; list-style: none; }
+.saves__points-toggle:hover { color: var(--color-text); }
 .saves__points-toggle::-webkit-details-marker { display: none; }
 .saves__points[open] .saves__chevron { transform: rotate(180deg); }
-.saves__points-list { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-3) 0 var(--space-2); list-style: none; }
+.saves__points-list { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-3) 0 var(--space-4); list-style: none; }
 .saves__point { display: flex; flex-direction: column; gap: var(--space-3); color: var(--color-text); }
 .saves__problem { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); color: var(--color-text-secondary); }
 .saves__problem-text { display: inline-flex; align-items: flex-start; gap: var(--space-3); }
 .saves__problem-icon { margin-top: var(--space-icon-offset); color: var(--color-danger); }
-.saves-today { display: flex; flex-direction: column; margin-top: var(--space-7); padding-top: var(--space-6); border-top: var(--border-width) solid var(--color-border); }
-.saves-today__title { padding-bottom: var(--space-2); font-size: var(--font-size-small); font-weight: var(--font-weight-strong); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-muted); }
-.saves-today__more { align-self: flex-start; margin-top: var(--space-4); }
-.saves-today .saves__item:last-of-type { border-bottom: 0; }
 .saves__code { display: flex; flex-direction: column; gap: var(--space-4); }
 .saves__more-tabs:has(> :only-child) { display: none; }
-@media (max-width: 720px) {
-  .saves__item { flex-direction: column; gap: var(--space-4); }
-}
+/* Under the digest: plain rows, because the picks are the cards there. */
+.saves-today { display: flex; flex-direction: column; padding-top: var(--space-5); }
+.saves-today__title { padding-bottom: var(--space-2); }
+.saves-today__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-5); }
+.saves-today__time { flex: none; font-size: var(--font-size-small); color: var(--color-text-muted); }
+.saves-today__more { align-self: flex-start; margin-top: var(--space-4); }
+.saves-today .saves__item { gap: var(--space-3); padding: var(--space-4) 0; border: 0; border-bottom: var(--border-width) solid var(--color-border); border-radius: 0; background: none; box-shadow: none; }
+.saves-today .saves__item:last-of-type { border-bottom: 0; }
+.saves-today .saves__title { font-weight: var(--font-weight-medium); }
+.saves-today .saves__verdict { gap: var(--space-2); color: var(--color-text-secondary); }

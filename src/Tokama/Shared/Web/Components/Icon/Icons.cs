@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 namespace Tokama.Shared.Web.Components.Icon;
 
 /// <summary>
-/// The icons the app uses: path data from Lucide 1.94.0 (ISC, see <c>LICENSE-lucide.txt</c>), drawn with stroke 2,
+/// The icons the app uses: path data from Lucide 1.94.0 (ISC, see <c>LICENSE-lucide.txt</c>), drawn with stroke 1.75,
 /// round caps and no fill (<c>icon.css</c>). Add an icon here when a page needs it.
 /// </summary>
 internal static class Icons

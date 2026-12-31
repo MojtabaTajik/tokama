@@ -49,13 +49,15 @@ public sealed class DigestPageTests(TestDb db) : IClassFixture<TestDb>
 
         var page = await reader.GetAsync();
 
-        Assert.Equal("Monday 21 December · 07:02", page.TextOf(".page__eyebrow"));
-        Assert.Equal("The headline", page.TextOf("h1"));
-        Assert.Equal("Tokama read 3 new articles from 2 feeds and picked 3.", page.TextOf(".digest-page__summary"));
+        Assert.Equal("Monday 21 December 07:02", page.TextOf("h1"));
+        Assert.Equal("The headline", page.TextOf(".page__lead"));
 
         Assert.Equal(["all", "home", "running", "travel", "earlier", "not-picked"], page.Tabs);
         Assert.Equal(
-            ["All 3", "Home 2", "Running 1", "Travel", "Earlier 1 unread", "Not picked"], page.Texts("[role=tab]"));
+            ["All", "Home", "Running", "Travel", "Earlier 1 unread", "Not picked"], page.Texts("[role=tab]"));
+        // The same lists, as links in the side bar of a wide window.
+        Assert.Equal(["Earlier 1 unread", "Not picked"], page.Texts("[data-list]"));
+        Assert.Equal(["#earlier", "#not-picked"], page.Document.QuerySelectorAll("[data-list]").Select(a => a.GetAttribute("href")));
         Assert.Equal("travel", page.Document.QuerySelector(".digest-page__tab--empty")!.GetAttribute("data-tab"));
         Assert.Equal("No picks under “Travel” in this digest.", page.TextOf("#panel-travel .digest-page__panel-note"));
         Assert.Equal(0, page.Count("#panel-home .digest-page__panel-note"));
@@ -68,29 +70,35 @@ public sealed class DigestPageTests(TestDb db) : IClassFixture<TestDb>
             Assert.Equal(key != "all", panel.HasAttribute("hidden"));
         });
 
-        Assert.Equal(["1", "2", "3"], page.Texts("#panel-all .digest-page-pick__rank"));
         Assert.Equal(["First", "Second", "Third"], page.Texts("#panel-all .digest-page-pick__title"));
-        // A pick keeps its number inside its topic, where its topic chip is left out.
-        Assert.Equal(["3"], page.Texts("#panel-running .digest-page-pick__rank"));
-        Assert.Equal(["1", "2"], page.Texts("#panel-home .digest-page-pick__rank"));
-        Assert.Contains("Home", page.Texts("#panel-all .digest-page-pick__meta .chip"));
-        Assert.DoesNotContain("Home", page.Texts("#panel-home .digest-page-pick__meta .chip"));
+        // A topic's tag is left out inside its own tab.
+        Assert.Equal(["Third"], page.Texts("#panel-running .digest-page-pick__title"));
+        Assert.Equal(["First", "Second"], page.Texts("#panel-home .digest-page-pick__title"));
+        Assert.Contains("Home", page.Texts("#panel-all .digest-page-pick__tags .chip"));
+        Assert.DoesNotContain("Home", page.Texts("#panel-home .digest-page-pick__tags .chip"));
 
         var first = "#panel-all article:first-of-type";
-        Assert.Equal(["Act now", "Update", "Home"], page.Texts($"{first} .digest-page-pick__meta .chip"));
-        Assert.Contains("The Warm House 2 h ago", page.TextOf($"{first} .digest-page-pick__meta"), StringComparison.Ordinal);
-        Assert.Equal("Why it matters: A reason.", page.TextOf($"{first} .digest-page-pick__why"));
-        Assert.Equal(1, page.Count($"{first} .digest-page-pick__quotes"));
-        Assert.Equal(["“one”", "“two”", "“three”"], page.Texts($"{first} .digest-page-pick__quotes blockquote.quote"));
-        Assert.Equal(3, page.Count($"{first} blockquote[aria-label='Quote from the article, checked word for word']"));
-        Assert.Equal("Matched: Home energy · high", page.TextOf($"{first} .chip--verified"));
+        Assert.Equal(["Home", "Act now", "Update"], page.Texts($"{first} .digest-page-pick__tags .chip"));
+        Assert.EndsWith("The Warm House, 2 h ago", page.TextOf($"{first} .digest-page-pick__meta"), StringComparison.Ordinal);
+        Assert.Equal(1, page.Count($"{first} .chip--topic-1"));
+        Assert.Equal(1, page.Count("#panel-all article:nth-of-type(3) .chip--topic-2"));
+
+        // The rest of a pick is in its side panel: one for each pick, whatever tabs it is in.
+        Assert.Equal(["First", "Second", "Third"], page.Texts(".digest-page-detail__title").Take(3));
+        Assert.Equal(4, page.Count("dialog.digest-page-detail:not([open])"));
+        var detail = ".digest-page-detail:first-of-type";
+        Assert.Contains("A reason.", page.Texts($"{detail} .digest-page-detail__text"));
+        Assert.Equal("From the article, word for word", page.TextOf($"{detail} .quote__label"));
+        Assert.Equal(["“one”", "“two”", "“three”"], page.Texts($"{detail} .quote blockquote"));
+        Assert.Equal(["Topic", "Source", "Interest", "Also in"], page.Texts($"{detail} dt"));
         Assert.Equal(
-            "Matched: Home energy · high Also covered by Parent Desk, Only a title, host.example",
-            page.TextOf($"{first} .digest-page-pick__foot"));
-        Assert.Equal(["Matched: Home energy · med"], page.Texts("#panel-all article:nth-of-type(2) .chip--verified"));
+            ["Home energy · high", "Parent Desk, Only a title, host.example"], page.Texts($"{detail} dd").Skip(2));
+        Assert.Equal("Home energy · med", page.TextOf(".digest-page-detail:nth-of-type(2) dd:last-of-type"));
 
         Assert.Contains(Wording.Checked, page.Text, StringComparison.Ordinal);
-        Assert.Contains("That’s everything for today. Next digest: tomorrow at 07:00.", page.Text, StringComparison.Ordinal);
+        Assert.StartsWith(
+            "Tokama read 3 new articles from 2 feeds and picked 3. That’s everything for today. Next digest: tomorrow at 07:00.",
+            page.TextOf(".digest-page__end"), StringComparison.Ordinal);
         Assert.Contains(
             "Run one now ranks only what your feeds have published since 07:02.", page.Text, StringComparison.Ordinal);
         var form = page.Document.QuerySelector("form[action='/digests/run-now']")!;
@@ -112,9 +120,8 @@ public sealed class DigestPageTests(TestDb db) : IClassFixture<TestDb>
 
         var page = await reader.GetAsync();
 
-        Assert.Equal("Outside your interests", page.TextOf(".digest-page-pick__foot .chip"));
-        Assert.Equal(0, page.Count(".chip--verified"));
-        Assert.DoesNotContain("Matched:", page.Text, StringComparison.Ordinal);
+        Assert.Equal("Outside your interests", page.TextOf(".digest-page-detail dd:last-of-type"));
+        Assert.DoesNotContain("exceptional", page.Text, StringComparison.Ordinal);
         Assert.Contains(Wording.CheckedWithExceptional, page.Text, StringComparison.Ordinal);
         Assert.DoesNotContain(Wording.Checked, page.Text, StringComparison.Ordinal);
     }
@@ -132,8 +139,8 @@ public sealed class DigestPageTests(TestDb db) : IClassFixture<TestDb>
         var withEarlier = await reader.GetAsync();
 
         Assert.Empty(alone.Tabs);
-        Assert.Equal(0, alone.Count("[role=tablist], [role=tabpanel]"));
-        Assert.Equal("Monday 21 December · 07:02", alone.TextOf("h1")); // no headline: the day is the heading
+        Assert.Equal(0, alone.Count("[role=tablist], [role=tabpanel], [data-list]"));
+        Assert.Equal(0, alone.Count(".page__lead")); // no headline
         Assert.Equal(["all", "earlier"], withEarlier.Tabs);
     }
 
@@ -167,8 +174,8 @@ public sealed class DigestPageTests(TestDb db) : IClassFixture<TestDb>
 
         var page = await reader.GetAsync();
 
-        Assert.Equal(["House"], page.Texts("#panel-all .digest-page-pick__meta .chip"));
-        Assert.Equal("TThe Warm House Home Sunday", page.TextOf("#panel-earlier .row__meta"));
+        Assert.Equal(["House"], page.Texts("#panel-all .digest-page-pick__tags .chip"));
+        Assert.Equal(["House", "Home"], page.Texts(".digest-page-detail .chip")); // the new pick, then the earlier one
     }
 
     [Fact]
@@ -212,7 +219,8 @@ public sealed class DigestPageTests(TestDb db) : IClassFixture<TestDb>
         Assert.Equal(2, page.Count($"[data-pick-id='{liked}'].digest-page-pick")); // in All and in its topic
         Assert.Equal(0, page.Count("article [id]"));
         Assert.Equal("true", page.Document.QuerySelector($"[data-item-id='{missed}'] button")!.GetAttribute("aria-pressed"));
-        Assert.Equal(3, page.Count("#panel-earlier .row__end > button"));
+        Assert.Equal(3, page.Count("#panel-earlier .digest-page-pick__actions > button"));
+        Assert.Equal(4 * 3, page.Count(".digest-page-detail__actions > button"));
         Assert.Contains("press “Should have picked”", page.TextOf("#panel-not-picked .digest-page__panel-note"), StringComparison.Ordinal);
         var probe = page.Html.IndexOf("probe-slot-a", StringComparison.Ordinal);
         Assert.True(probe > page.Html.LastIndexOf("</section>", StringComparison.Ordinal));
@@ -238,16 +246,16 @@ public sealed class DigestPageTests(TestDb db) : IClassFixture<TestDb>
         var page = await reader.GetAsync();
 
         Assert.Equal(["Saturday first", "Saturday second", "At the edge"], page.Texts("#panel-earlier .row__title"));
-        Assert.Equal("TThe Warm House Home 7 December", page.Texts("#panel-earlier .row__meta")[^1]);
+        Assert.Equal("7 December", page.Texts("#panel-earlier .digest-page__day")[^1]);
     }
 
     [Fact]
-    public async Task An_earlier_row_keeps_why_it_was_picked_behind_a_closed_line_also_without_its_item()
+    public async Task An_earlier_pick_keeps_why_it_was_picked_in_its_side_panel_also_without_its_item()
     {
         var reader = await DigestPageSeed.CreateAsync(db);
         var item = await reader.ItemAsync(await reader.FeedAsync(), "The article");
         var older = await reader.DigestAsync(started: Now.AddDays(-1));
-        await reader.PickAsync(older, 1, "Earlier one", p =>
+        var earlier = await reader.PickAsync(older, 1, "Earlier one", p =>
         {
             p.ItemId = item;
             p.Summary = "What it says.";
@@ -261,25 +269,23 @@ public sealed class DigestPageTests(TestDb db) : IClassFixture<TestDb>
         {
             var page = await reader.GetAsync();
 
-            var more = Assert.Single(page.Document.QuerySelectorAll("#panel-earlier details"));
-            Assert.False(more.HasAttribute("open"));
-            Assert.Equal("Why Tokama picked it", page.TextOf("#panel-earlier summary"));
-            Assert.Equal("What it says.", page.TextOf("#panel-earlier details .digest-page-pick__summary"));
-            Assert.Equal("Why it matters: You asked for it.", page.TextOf("#panel-earlier details .digest-page-pick__why"));
-            Assert.Equal(["“first words”", "“second words”"], page.Texts("#panel-earlier details blockquote"));
-            Assert.Equal("Matched: Home energy · high Also covered by Parent Desk", page.TextOf("#panel-earlier details .digest-page-pick__foot"));
+            var detail = $"dialog[data-pick-id='{earlier}']";
+            Assert.Equal(1, page.Count(detail));
+            Assert.Equal(["What it says.", "You asked for it."], page.Texts($"{detail} .digest-page-detail__text"));
+            Assert.Equal(["“first words”", "“second words”"], page.Texts($"{detail} blockquote"));
+            Assert.Equal(["Home energy · high", "Parent Desk"], page.Texts($"{detail} dd").Skip(2));
         }
 
         await AssertAsync();
         await reader.SqlAsync($"DELETE FROM items WHERE id = {item}");
         await AssertAsync();
 
-        // Without the feedback buttons the line is still there.
+        // Without the feedback buttons the panel is still there.
         await using var off = new TokamaWebFactory(db.ConnectionString, new Dictionary<string, string?> { ["Feedback:Enabled"] = "false" });
         using var client = off.CreateSignedInClient();
         var without = await TodayPage.GetAsync(client);
-        Assert.Equal(1, without.Count("#panel-earlier details"));
-        Assert.Equal(0, without.Count("#panel-earlier button"));
+        Assert.Equal(1, without.Count($"dialog[data-pick-id='{earlier}']"));
+        Assert.Equal(0, without.Count("[data-act]"));
     }
 
     [Fact]
