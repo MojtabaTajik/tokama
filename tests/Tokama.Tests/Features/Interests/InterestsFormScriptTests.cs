@@ -69,7 +69,7 @@ public sealed class InterestsFormScriptTests(TestDb db, BrowserFixture browser) 
         await page.GotoAsync("/interests");
         // The first Remove of tab 3, scrolled to where "Remove tab" of that tab is after the answer.
         var remove = Button(page, "Remove Topic 31");
-        var (x, y) = (1150f, 75f);
+        var (x, y) = (1276f, 75f);
         await remove.EvaluateAsync("(b, y) => scrollBy(0, b.getBoundingClientRect().top + b.offsetHeight / 2 - y)", y);
         session.Clock.Advance(TimeSpan.FromMinutes(1));
         var box = (await remove.BoundingBoxAsync())!;

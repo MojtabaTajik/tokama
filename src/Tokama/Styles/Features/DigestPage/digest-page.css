@@ -20,8 +20,10 @@
 /* One paragraph: what was read, when the next digest comes, and the button that starts one now. */
 .digest-page__summary, .digest-page__next { display: inline; }
 
-/* Two cards beside each other where both have room. The first pick of the day has the whole width. */
-.digest-page__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--space-card); }
+/* Two cards beside each other where both have room, and never more: the least width of a column is its share of the row,
+   a pixel less, so that rounding can't lose it. A very wide window has three. The first pick of the day has the whole
+   width. */
+.digest-page__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(260px, calc((100% - var(--space-card)) / 2 - 1px))), 1fr)); gap: var(--space-card); }
 .digest-page__cards--all > :first-child, .digest-page__cards > :only-child { grid-column: 1 / -1; }
 .digest-page-pick {
   display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-5) var(--space-5) var(--space-nav);
@@ -89,6 +91,9 @@
   .digest-page__tab--section, .digest-page__rail--lists { display: none; }
   .digest-page__list-title + .digest-page__panel-note { margin-top: calc(var(--space-4) * -1); }
   .digest-page:has(.digest-page__list:not([hidden])) > :not(.digest-page__layout, dialog), .digest-page__layout:has(.digest-page__list:not([hidden])) .digest-page__rail { display: none; }
+}
+@media (min-width: 1640px) {
+  .digest-page__cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(260px, calc((100% - 2 * var(--space-card)) / 3 - 1px))), 1fr)); }
 }
 @media (min-width: 1240px) {
   .digest-page-detail { box-shadow: none; }
