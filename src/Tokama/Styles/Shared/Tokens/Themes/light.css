@@ -1,29 +1,31 @@
 :root[data-theme="light"] {
   color-scheme: light;
-  --paper-grain: url("/_content/Tokama/shared/paper/paper-light-1.webp");
-  --color-bg: #FCFBF8;
-  --color-veil: rgba(252, 251, 248, 0.22);
-  --color-side: rgba(52, 56, 40, 0.03);
-  --color-card: rgba(255, 255, 255, 0.62);
-  --color-box: rgba(55, 53, 47, 0.04);
+  --paper-grain: url("/_content/Tokama/shared/paper/paper-light-2.webp");
+  --color-bg: #F6F8FC;
+  --color-veil: rgba(246, 248, 252, 0.3);
+  --color-side: rgba(31, 91, 255, 0.04);
+  --color-card: rgba(255, 255, 255, 0.78);
+  --color-box: rgba(31, 91, 255, 0.045);
   --color-surface: #FFFFFF;
-  --color-surface-2: #F1F0EC;
-  --color-selected: rgba(55, 53, 47, 0.08);
-  --color-border: rgba(55, 53, 47, 0.11);
-  --color-border-strong: rgba(55, 53, 47, 0.18);
-  --color-border-control: #8C8A83;  /* 3.3:1 on the page, 3.4:1 on white */
-  --color-text: #37352F;
-  --color-text-secondary: #5F5D57;
-  --color-text-muted: #6B6963;
+  --color-surface-2: #EDF1F8;
+  --color-selected: rgba(31, 91, 255, 0.1);
+  --color-border: rgba(11, 31, 77, 0.12);
+  --color-border-strong: rgba(11, 31, 77, 0.2);
+  --color-border-control: #788494;  /* 3.6:1 on the page, 3.8:1 on white */
+  --color-text: #0F1729;
+  --color-text-secondary: #3A465A;
+  --color-text-muted: #566273;
   --color-primary: #1F5BFF;
   --color-primary-hover: #1A4FE0;
   --color-primary-active: #1743C0;
   --color-on-primary: #FFFFFF;
-  --color-accent: #1666B8;
-  --color-accent-wash: rgba(35, 131, 226, 0.13);
-  --color-focus: #2383E2;
+  --color-current: #1F5BFF;
+  --color-accent: #1A4FE0;
+  --color-accent-wash: rgba(31, 91, 255, 0.12);
+  --color-focus: #1A4FE0;
   --color-mark: #F7E9C6;
-  --color-ok: #256B45;
+  --color-warn-wash: #FFF0D2;
+  --color-ok: #236642;
   --color-warn: #8A5300;
   --color-danger: #A32D24;
   --color-urgent: #A32D24;
@@ -40,8 +42,8 @@
   --color-topic-5-wash: #DBE8F3;
   --color-topic-6: #6B2C48;
   --color-topic-6-wash: #F6DFE7;
-  --color-tag: #4B4943;
-  --color-tag-wash: #E8E6E1;
-  --shadow-card: 0 1px 3px rgba(40, 36, 28, 0.05);
-  --shadow-float: 0 12px 40px rgba(40, 36, 28, 0.16);
+  --color-tag: #3A465A;
+  --color-tag-wash: #E4EAF4;
+  --shadow-card: 0 1px 3px rgba(11, 31, 77, 0.06);
+  --shadow-float: 0 12px 40px rgba(11, 31, 77, 0.16);
 }

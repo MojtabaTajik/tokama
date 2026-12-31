@@ -71,7 +71,7 @@
   --radius-favicon: 4px;
   --radius-favicon-lg: 5px;
   --space-favicon: 6px;
-  --color-favicon-tile: #E4E2DD;    /* the ground of a site icon, the same in every theme: a white icon still shows */
+  --color-favicon-tile: #E0E5EF;    /* the ground of a site icon, the same in every theme: a white icon still shows */
   --size-logo-mark: 22px;
   --size-logo-word: 15px;           /* ratio 1.44 */
   --size-mascot: 112px;
@@ -94,7 +94,6 @@
   --paper: linear-gradient(var(--color-veil), var(--color-veil)), var(--paper-grain);   /* with background-size: auto, var(--size-paper) */
   --color-hover: color-mix(in srgb, var(--color-text) 6%, transparent);
   --color-ok-wash: color-mix(in srgb, var(--color-ok) 12%, transparent);
-  --color-warn-wash: color-mix(in srgb, var(--color-warn) 12%, transparent);
   --color-danger-wash: color-mix(in srgb, var(--color-danger) 12%, transparent);
 }
 

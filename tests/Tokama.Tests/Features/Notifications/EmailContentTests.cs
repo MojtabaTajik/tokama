@@ -89,7 +89,7 @@ public sealed class EmailContentTests
         var values = Regex.Matches(EmailLayout.Html(Ready()), "(?:color|background):([^;\"]*)", RegexOptions.None, TimeSpan.FromSeconds(1))
             .Select(m => m.Groups[1].Value).ToList();
 
-        Assert.Contains("#37352F", values);
+        Assert.Contains("#0F1729", values);
         Assert.Contains("#1F5BFF", values); // the button, as in the app
         Assert.All(values, value => Assert.Matches("^#[0-9A-F]{6}$", value));
     }

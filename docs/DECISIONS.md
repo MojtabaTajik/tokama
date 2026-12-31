@@ -69,9 +69,9 @@ Rejected: taking "picked" from the model's score, which is not what the reader w
 ## A page of paper
 
 A change of mind about the look. The first one was a cool blue-grey with a bright blue, an orange highlight and a rank
-beside every pick. Now every screen is a quiet off-white page (or a warm dark one) with the grain of paper, one typeface
-and hairlines. Colour is left for what means something: the one main button and, on a phone, the icon of the page you
-are on, in Tokama's blue, the topic of a pick, urgent, an error, a newer version.
+beside every pick. Now every screen is a quiet pale page (or a deep navy one) with the grain of paper, one typeface and
+hairlines; the grounds are in the blue family of the logo, not beige. Colour is left for what means something: the one
+main button, the page and the tab you are on, the topic of a pick, urgent, an error, a newer version.
 
 - The pages of the app stand in a side bar; on a phone they are a tab bar, with a name under each icon.
 - The pages are wide enough for the cards and lists to use a desktop window; running text keeps a shorter line.
