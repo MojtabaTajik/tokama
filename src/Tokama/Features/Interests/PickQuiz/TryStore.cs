@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Tokama.Shared.Ai;
 using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
-using Tokama.Shared.Text;
 
 namespace Tokama.Features.Interests.PickQuiz;
 
@@ -47,21 +46,18 @@ internal sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProv
     private static readonly string[] _neverCalled =
         [AiErrorKinds.NoKey, AiErrorKinds.KeyUnreadable, AiErrorKinds.ModelUnavailable];
 
-    private const int _textChars = 1500;
-    private const int _authorChars = 100;
-
     private static readonly TimeSpan _window = TimeSpan.FromHours(24);
 
     /// <summary>
-    /// What a run of this text sends. The date is the quiz's, so that two runs of one quiz read the same. An article
-    /// whose text is not frozen yet is empty here, which an estimate counts as full length; a queued run has them all.
+    /// What a run of this text sends. The date is the quiz's, so that two runs of one quiz read the same. For a price
+    /// the articles must have gone through <see cref="QuizStore.RefreshAsync"/>; a run reads what a try stored.
     /// </summary>
     public static TrialRequest Request(
         Quiz quiz, IReadOnlyList<QuizArticle> articles, string provider, string model, string text) =>
         new(provider, model, DateOnly.FromDateTime(quiz.CreatedAt.UtcDateTime), text,
         [
             .. articles.Select(a => new TrialArticle(
-                a.Position, a.Title, a.Source, a.PublishedAt, a.TryText ?? "", a.Author)),
+                a.Position, a.Title, a.Source, a.PublishedAt, a.Excerpt, a.Author)),
         ]);
 
     /// <summary>
@@ -161,7 +157,7 @@ internal sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProv
         }
         else
         {
-            await FreezeTextsAsync(quiz.Id, articles, ct);
+            await StoreTextsAsync(articles, ct);
             if (baseline is null)
             {
                 baseline = Run(saved.Text);
@@ -309,36 +305,18 @@ internal sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProv
         return oldestThatCounts + _window;
     }
 
-    /// <summary>Gives each article the text a try sends, once. An item that was pruned leaves the excerpt.</summary>
-    private async Task FreezeTextsAsync(long quiz, IReadOnlyList<QuizArticle> articles, CancellationToken ct)
+    /// <summary>
+    /// Stores the text a try sends in the quiz's own copy, so that a later run reads the same when the item is pruned.
+    /// An item's text never changes, so this writes only the first time.
+    /// </summary>
+    private async Task StoreTextsAsync(IReadOnlyList<QuizArticle> articles, CancellationToken ct)
     {
-        var open = articles.Where(a => a.TryText is null).ToList();
-        if (open.Count == 0)
+        foreach (var article in await QuizStore.RefreshAsync(db, articles, ct))
         {
-            return;
-        }
-
-        var ids = open.Select(a => a.ItemId).ToList();
-        var prefix = Excerpt.Prefix(_textChars);
-        var items = await db.Items
-            .Where(i => ids.Contains(i.Id))
-            .Select(i => new { i.Id, i.Author, Prefix = i.Text.Substring(0, prefix) })
-            .ToDictionaryAsync(i => i.Id, ct);
-        foreach (var article in open)
-        {
-            var item = items.GetValueOrDefault(article.ItemId);
-            var text = Excerpt.Of(item?.Prefix, _textChars);
-            if (text.Length < article.Excerpt.Length)
-            {
-                text = article.Excerpt;
-            }
-
-            var author = HtmlText.CleanText(item?.Author, _authorChars);
-            var named = author.Length == 0 ? null : author;
             await db.QuizArticles
-                .Where(a => a.QuizId == quiz && a.Position == article.Position)
+                .Where(a => a.QuizId == article.QuizId && a.Position == article.Position)
                 .ExecuteUpdateAsync(
-                    s => s.SetProperty(a => a.TryText, text).SetProperty(a => a.Author, named), ct);
+                    s => s.SetProperty(a => a.Excerpt, article.Excerpt).SetProperty(a => a.Author, article.Author), ct);
         }
     }
 }

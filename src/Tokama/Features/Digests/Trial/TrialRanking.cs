@@ -23,7 +23,6 @@ internal sealed class TrialRanking(
     /// <summary>The time for the request and its one retry.</summary>
     public static readonly TimeSpan Budget = TimeSpan.FromMinutes(10);
 
-    private const int _assumedTextChars = 1500;
     private const double _charsPerToken = 3.2;
     private const int _assumedOutputTokens = 3500;
 
@@ -36,8 +35,7 @@ internal sealed class TrialRanking(
         }
 
         var chars = request.Interests.Length + request.Articles.Sum(a =>
-            a.Title.Length + a.Source.Length + (a.Author?.Length ?? 0)
-            + (a.Text.Length == 0 ? _assumedTextChars : a.Text.Length));
+            a.Title.Length + a.Source.Length + (a.Author?.Length ?? 0) + a.Text.Length);
         var system = Tokens(DigestPrompt.System.Length);
         return AiCost.Calculate(model, new AiUsage(
             Tokens(chars), _assumedOutputTokens, promptCached ? system : 0, promptCached ? 0 : system));

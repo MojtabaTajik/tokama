@@ -236,7 +236,7 @@ public sealed class TrialRankingTests(DatabaseFixture databases) : DigestTestBas
         var ranking = scope.ServiceProvider.GetRequiredService<ITrialRanking>();
         var request = _request with
         {
-            Articles = [.. Enumerable.Range(1, 20).Select(i => Article(i, $"n{i}") with { Text = "" })],
+            Articles = [.. Enumerable.Range(1, 20).Select(i => Article(i, $"n{i}") with { Text = new string('a', 1500) })],
         };
 
         var first = ranking.Estimate(request, promptCached: false)!.Value;

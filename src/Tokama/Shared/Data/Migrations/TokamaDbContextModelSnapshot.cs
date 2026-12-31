@@ -1535,10 +1535,6 @@ namespace Tokama.Shared.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("topic");
 
-                    b.Property<string>("TryText")
-                        .HasColumnType("TEXT")
-                        .HasColumnName("try_text");
-
                     b.Property<string>("Url")
                         .HasColumnType("TEXT")
                         .HasColumnName("url");

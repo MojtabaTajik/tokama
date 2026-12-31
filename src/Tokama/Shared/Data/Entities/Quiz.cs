@@ -36,10 +36,7 @@ public sealed class QuizArticle
 
     public string Excerpt { get; set; } = "";
 
-    /// <summary>What a try sends of the article: longer than <see cref="Excerpt"/>, and set once, at the first try.</summary>
-    public string? TryText { get; set; }
-
-    /// <summary>Set with <see cref="TryText"/>; null also when the article names none.</summary>
+    /// <summary>Set by a try, which sends it; null also when the article names none.</summary>
     public string? Author { get; set; }
 
     /// <summary>Whether a digest picked it, rather than leaving it out.</summary>

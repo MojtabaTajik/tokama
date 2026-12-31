@@ -16,12 +16,6 @@ namespace Tokama.Shared.Data.Migrations
                 type: "TEXT",
                 nullable: true);
 
-            migrationBuilder.AddColumn<string>(
-                name: "try_text",
-                table: "pick_quiz_articles",
-                type: "TEXT",
-                nullable: true);
-
             migrationBuilder.CreateTable(
                 name: "interest_tries",
                 columns: table => new
@@ -69,10 +63,6 @@ namespace Tokama.Shared.Data.Migrations
 
             migrationBuilder.DropColumn(
                 name: "author",
-                table: "pick_quiz_articles");
-
-            migrationBuilder.DropColumn(
-                name: "try_text",
                 table: "pick_quiz_articles");
         }
     }

@@ -39,6 +39,7 @@ internal sealed record QuizState(
 internal static class QuizStore
 {
     private const int _titleChars = 300;
+    private const int _authorChars = 100;
 
     private static readonly TimeSpan _reach = TimeSpan.FromDays(30);
 
@@ -128,24 +129,49 @@ internal static class QuizStore
     }
 
     /// <summary>
-    /// The text of each article by its position: of the item while it is there, else the quiz's own copy. A quiz started
-    /// with a shorter copy so gets the longer text at once.
+    /// Gives each article, in memory, the text and the author its item has now, as a digest would read them. An article
+    /// keeps its own copy when the item is gone.
     /// </summary>
-    public static async Task<Dictionary<int, ArticleText>> TextsAsync(
+    /// <returns>The articles that this changed.</returns>
+    public static async Task<IReadOnlyList<QuizArticle>> RefreshAsync(
         TokamaDbContext db, IReadOnlyList<QuizArticle> articles, CancellationToken ct)
     {
         var ids = articles.Select(a => a.ItemId).ToList();
         var prefix = Excerpt.Prefix(Excerpt.MaxChars);
         var live = await db.Items
             .Where(i => ids.Contains(i.Id))
-            .Select(i => new { i.Id, Prefix = i.Text.Substring(0, prefix) })
-            .ToDictionaryAsync(i => i.Id, i => i.Prefix, ct);
-        return articles.ToDictionary(
-            a => a.Position,
-            a => ArticleText.Of(
-                live.TryGetValue(a.ItemId, out var text) && Excerpt.Of(text, Excerpt.MaxChars) is { Length: > 0 } current
-                    ? current
-                    : a.Excerpt));
+            .Select(i => new { i.Id, i.Author, Prefix = i.Text.Substring(0, prefix) })
+            .ToDictionaryAsync(i => i.Id, ct);
+        var changed = new List<QuizArticle>();
+        foreach (var article in articles)
+        {
+            if (!live.TryGetValue(article.ItemId, out var item)
+                || Excerpt.Of(item.Prefix, Excerpt.MaxChars) is not { Length: > 0 } text)
+            {
+                continue;
+            }
+
+            var named = HtmlText.CleanText(item.Author, _authorChars);
+            var author = named.Length == 0 ? null : named;
+            if (text != article.Excerpt || author != article.Author)
+            {
+                (article.Excerpt, article.Author) = (text, author);
+                changed.Add(article);
+            }
+        }
+
+        return changed;
+    }
+
+    /// <summary>
+    /// The text of each article by its position: of the item while it is there, else the quiz's own copy. A quiz started
+    /// with a shorter copy so gets the longer text at once.
+    /// </summary>
+    public static async Task<Dictionary<int, ArticleText>> TextsAsync(
+        TokamaDbContext db, IReadOnlyList<QuizArticle> articles, CancellationToken ct)
+    {
+        await RefreshAsync(db, articles, ct);
+        return articles.ToDictionary(a => a.Position, a => ArticleText.Of(a.Excerpt));
     }
 
     /// <summary>Nothing changes when the quiz was replaced since the page was drawn.</summary>

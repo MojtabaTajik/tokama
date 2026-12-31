@@ -2,10 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
+using Tokama.Features.Digests.Run;
+using Tokama.Features.Digests.Window;
 using Tokama.Features.Interests.PickQuiz;
 using Tokama.Shared.Ai;
 using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
+using Tokama.Shared.Text;
 using Tokama.Tests.Features.Digests;
 using Tokama.Tests.Infrastructure;
 using Tokama.Tests.Shared.Ai;
@@ -458,43 +461,68 @@ public sealed class TryRunTests(DatabaseFixture databases) : DigestTestBase(data
     }
 
     [Fact]
-    public async Task An_article_is_sent_with_up_to_1500_characters_or_with_its_excerpt_when_its_item_is_gone()
+    public async Task A_try_reads_of_an_article_what_a_digests_ranking_reads_of_its_item()
     {
         await SeedAsync();
-        var articles = await ArticlesAsync();
-        var (kept, gone) = (articles[0], articles[1]);
-        var longer = QuizSeed.Excerpt + " " + string.Join(' ', Enumerable.Repeat("more", 500));
-        await SqlAsync($"UPDATE items SET text = {longer}, author = 'Ada Invented' WHERE id = {kept.ItemId}");
-        await SqlAsync($"DELETE FROM items WHERE id = {gone.ItemId}");
+        var item = (await ArticlesAsync())[0].ItemId;
+        var longer = string.Join(' ', Enumerable.Repeat("more words", 500));
+        await SqlAsync($"UPDATE items SET text = {longer}, author = 'Ada Invented' WHERE id = {item}");
+        // A quiz of an earlier release kept a short copy.
+        await SqlAsync($"UPDATE pick_quiz_articles SET excerpt = 'short'");
         using var harness = DigestHarness.Create(Db, [Picks()]);
+        await using var scope = harness.Services.CreateAsyncScope();
+        var digest = await scope.ServiceProvider.GetRequiredService<DigestStore>().ItemsAsync(
+            new WindowSelection([new WindowCandidate(item, 0, "", null, Now, true)], 1, 0, Excerpt.MaxChars), Ct);
 
         await StartAsync(harness, _changed);
         await DrainAsync(harness);
 
-        articles = await ArticlesAsync();
-        Assert.InRange(articles[0].TryText!.Length, 1400, 1500);
-        Assert.Equal(("Ada Invented", gone.Excerpt, null), (articles[0].Author, articles[1].TryText, articles[1].Author));
-        Assert.Equal(2, harness.Handler.Requests.Count);
-        Assert.Contains(articles[0].TryText!, harness.UserMessage(0), StringComparison.Ordinal);
-        Assert.Contains(articles[0].TryText!, harness.UserMessage(1), StringComparison.Ordinal);
+        var read = digest[0].Ranking;
+        var article = (await ArticlesAsync())[0];
+        Assert.InRange(read.Summary.Length, 1400, Excerpt.MaxChars);
+        Assert.Equal((read.Summary, "Ada Invented", read.Title, read.Source), (article.Excerpt, article.Author, article.Title, article.Source));
+        Assert.Contains(read.Summary, harness.UserMessage(0), StringComparison.Ordinal);
+        Assert.Contains(read.Summary, harness.UserMessage(1), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task Before_the_first_try_the_price_counts_every_article_at_full_length()
+    public async Task A_later_try_reads_the_same_text_when_the_item_is_pruned()
     {
         await SeedAsync();
+        var item = (await ArticlesAsync())[0].ItemId;
+        await SqlAsync($"UPDATE pick_quiz_articles SET excerpt = 'short'");
+        using var harness = DigestHarness.Create(Db, [Picks()]);
+        await StartAsync(harness, _changed);
+        await DrainAsync(harness);
+        var stored = (await ArticlesAsync())[0].Excerpt;
+
+        await SqlAsync($"DELETE FROM items WHERE id = {item}");
+        await StartAsync(harness, _other);
+        await DrainAsync(harness);
+
+        Assert.Equal(QuizSeed.Excerpt, stored);
+        Assert.Contains(stored, harness.UserMessage(2), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Before_the_first_try_the_price_counts_the_text_that_will_be_sent()
+    {
+        await SeedAsync();
+        await SqlAsync($"UPDATE pick_quiz_articles SET excerpt = 'short'");
         using var harness = DigestHarness.Create(Db, [Picks()]);
         await using var scope = harness.Services.CreateAsyncScope();
         var ranking = scope.ServiceProvider.GetRequiredService<ITrialRanking>();
         await using var context = Db.NewContext();
-        var request = TryStore.Request(
-            await context.Quizzes.SingleAsync(Ct), await ArticlesAsync(), "anthropic", DigestWorld.Model, _changed);
-        var full = request with
-        {
-            Articles = [.. request.Articles.Select(a => a with { Text = new string('a', 1500) })],
-        };
+        var quiz = await context.Quizzes.SingleAsync(Ct);
+        var articles = await ArticlesAsync();
+        await QuizStore.RefreshAsync(context, articles, Ct);
+        var before = TryStore.Request(quiz, articles, "anthropic", DigestWorld.Model, _changed);
 
-        Assert.Equal(ranking.Estimate(full, promptCached: false), ranking.Estimate(request, promptCached: false));
+        await StartAsync(harness, _changed);
+        var sent = TryStore.Request(quiz, await ArticlesAsync(), "anthropic", DigestWorld.Model, _changed);
+
+        Assert.Equal(ranking.Estimate(sent, promptCached: false), ranking.Estimate(before, promptCached: false));
+        Assert.Contains(before.Articles, a => a.Text == QuizSeed.Excerpt);
     }
 
     [Theory]
