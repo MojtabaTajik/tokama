@@ -256,6 +256,45 @@ public sealed partial class DigestPageScriptTests(TestDb db, BrowserFixture brow
         await Expect(card.Locator("[data-panel-link]")).ToBeHiddenAsync(); // it could open nothing
     }
 
+    [Theory]
+    [InlineData(1440, 390)]
+    [InlineData(390, 1440)]
+    public async Task A_window_that_crosses_the_phone_width_closes_the_side_panel(int from, int to)
+    {
+        var reader = await ReaderAsync();
+        await using var session = await browser.OpenAsync(db.ConnectionString);
+        var page = session.Page;
+        await page.SetViewportSizeAsync(from, 844);
+        await page.GotoAsync("/today");
+        await page.Locator("#panel-all article [data-panel-link]").ClickAsync();
+        await Expect(page.Locator("dialog[open]")).ToHaveCountAsync(1);
+
+        await page.SetViewportSizeAsync(to, 844);
+
+        await Expect(page.Locator("dialog[open]")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Closing_the_side_panel_cancels_its_open_reasons()
+    {
+        var reader = await ReaderAsync();
+        await using var session = await browser.OpenAsync(db.ConnectionString);
+        var page = session.Page;
+        await page.GotoAsync("/today");
+        var why = page.Locator("#panel-all article [data-panel-link]");
+        await why.ClickAsync();
+        var panel = page.Locator("dialog[open]");
+        await panel.Locator("[data-act=not_interested]").ClickAsync();
+        await Expect(panel.Locator("[data-feedback-reasons]")).ToBeVisibleAsync();
+
+        await panel.Locator("[data-panel-close]").ClickAsync();
+
+        await Expect(why).ToBeFocusedAsync();
+        await why.ClickAsync();
+        await Expect(panel.Locator("[data-feedback-reasons]")).ToBeHiddenAsync();
+        await Expect(panel.Locator("[data-act=not_interested]")).ToHaveAttributeAsync("aria-pressed", "false");
+    }
+
     [Fact]
     public async Task A_digest_without_picks_opens_what_was_left_out()
     {

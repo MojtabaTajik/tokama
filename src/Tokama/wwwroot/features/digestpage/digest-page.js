@@ -19,11 +19,15 @@
   };
   for (const panel of panels) {
     panel.addEventListener('close', () => {
+      // Reasons left open are cancelled: feedback.js takes this as a press on their cross.
+      panel.querySelector('[data-feedback-reasons]:not([hidden]) [data-act="cancel"]')?.click();
       if (current()) return; // another pick took its place
       mark(null);
       from?.focus({ preventScroll: true });
     });
   }
+  // Beside the page and over it are two ways to open: a panel does not change from one into the other.
+  phone.addEventListener('change', () => current()?.close());
   document.addEventListener('click', (ev) => {
     if (ev.target.closest('[data-panel-close]')) { current()?.close(); return; }
     const el = ev.target.closest('[data-panel-link]')?.closest('[data-opens-panel]');
