@@ -108,6 +108,7 @@ public sealed class SmallScreenTests(TestDb db, BrowserFixture browser) : IClass
     [InlineData(320, "16px", "normal")]
     [InlineData(320, "24px", "normal")]
     [InlineData(320, "16px", "0.03em")]
+    [InlineData(320, "24px", "0.03em")]
     [InlineData(390, "16px", "normal")]
     public async Task Each_name_of_the_tab_bar_stands_under_its_icon_and_clear_of_the_next(int width, string text, string spacing)
     {
@@ -116,6 +117,7 @@ public sealed class SmallScreenTests(TestDb db, BrowserFixture browser) : IClass
         await page.GotoAsync("/interests");
         await page.EvaluateAsync(
             $"document.documentElement.style.fontSize = '{text}'; document.querySelector('.nav').style.letterSpacing = '{spacing}'");
+        await page.EvaluateAsync("document.fonts.ready.then(() => 0)"); // a fallback font has other widths
         var links = page.Locator(".nav__link");
 
         // The text itself, not its box: the links share the width equally, so their boxes never overlap.
