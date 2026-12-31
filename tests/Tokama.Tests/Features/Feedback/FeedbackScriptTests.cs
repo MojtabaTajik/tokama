@@ -400,6 +400,24 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
     }
 
     [Fact]
+    public async Task The_tooltip_of_the_thumb_names_the_chosen_reason()
+    {
+        await using var screen = await OpenAsync();
+        var thumb = Screen.Button(screen.Card, "not_interested");
+        await Expect(thumb).ToHaveAttributeAsync("title", "Not interested");
+
+        await screen.PressAsync("not_interested");
+        await screen.ReasonAsync("shallow");
+
+        await Expect(thumb).ToHaveAttributeAsync("title", "Not interested · Shallow");
+        await Expect(screen.Card.Locator("[data-feedback-saved]")).ToBeVisibleAsync(); // the server has it
+        await screen.Page.ReloadAsync();
+        await Expect(thumb).ToHaveAttributeAsync("title", "Not interested · Shallow");
+        await screen.PressAsync("worth_it");
+        await Expect(thumb).ToHaveAttributeAsync("title", "Not interested");
+    }
+
+    [Fact]
     public async Task Opening_the_article_marks_it_read_and_the_other_links_do_not()
     {
         await using var screen = await OpenAsync();

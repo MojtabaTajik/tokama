@@ -55,6 +55,8 @@
       press(el, 'worth_it', !asking && rate.action === 'worth_it');
       press(el, 'not_interested', asking || rate.action === 'not_interested');
       for (const label of el.querySelectorAll('[data-reason-label]')) label.hidden = asking || label.dataset.reasonLabel !== rate.reason;
+      const thumb = button(el, 'not_interested');
+      if (thumb?.title) thumb.title = `Not interested${thumb.querySelector('[data-reason-label]:not([hidden])')?.textContent ?? ''}`;
       show(el, '[data-feedback-reasons]', asking);
       const read = now(`read ${id}`).action === 'mark_read';
       press(el, 'mark_read', read);
