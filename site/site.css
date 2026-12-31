@@ -72,5 +72,5 @@
 @media (max-width: 720px) {
   .site__frame--interests { aspect-ratio: 4 / 3; }
   .site__frame--interests .site__shot { width: 230%; max-width: none; }
-  .site__only-phone { aspect-ratio: 390 / 560; }
+  .site__only-phone { aspect-ratio: 390 / 607; }
 }
