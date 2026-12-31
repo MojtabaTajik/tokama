@@ -33,6 +33,12 @@ internal sealed record TryBox(QuizState State, QuizWords Words)
     /// <summary>The form or the saved list is not what the shown result ran.</summary>
     public bool OutOfDate { get; init; }
 
+    /// <summary>Another list is saved by now than the one the shown result compared with.</summary>
+    public bool SavedChanged { get; init; }
+
+    /// <summary>The open try, when it failed: the form holds its list, and the box offers to discard it.</summary>
+    public long? Failed { get; init; }
+
     /// <summary>The run of the saved list was made for this try, and it disagrees with the quiz's score.</summary>
     public bool FreshDiffers { get; init; }
 
@@ -59,7 +65,7 @@ internal sealed record TryBox(QuizState State, QuizWords Words)
         }
 
         var key = await db.ApiKeys.AsNoTracking()
-            .Select(k => new { k.Provider, k.Model })
+            .Select(k => new { k.Provider, k.Model, k.Status, k.InvalidReason })
             .SingleOrDefaultAsync(ct);
         var runs = await store.RunsAsync(state.Quiz.Id, page.Saved, key?.Provider, key?.Model, ct);
 
@@ -82,7 +88,8 @@ internal sealed record TryBox(QuizState State, QuizWords Words)
         {
             Trying = true,
             Price = price,
-            Number = runs.Number,
+            // A stored result shown again made no call, so it is no try to count.
+            Number = runs.Open?.CalledAt is null ? 0 : runs.Number,
             Saved = runs.Saved is null ? null : TryList.Of(state.Articles, runs.Saved.Picks),
         };
 
@@ -94,16 +101,22 @@ internal sealed record TryBox(QuizState State, QuizWords Words)
         else if (open is { Status: TryStatus.Ok } && baseline is not null)
         {
             var result = TryResult.Of(state.Articles, baseline.Picks, open.Picks);
+            var savedChanged = !InterestsLayout.SameList(page.Saved, baseline.Text);
             box = box with
             {
                 Outcome = (open, result),
-                OutOfDate = !InterestsLayout.SameList(page.Form, open.Text) || page.Saved != baseline.Text,
+                SavedChanged = savedChanged,
+                OutOfDate = savedChanged || !InterestsLayout.SameList(page.Form, open.Text),
                 FreshDiffers = baseline.CreatedAt == open.CreatedAt && result.Before.Agreed != state.Agreed,
             };
         }
         else if (open is { Status: TryStatus.Failed })
         {
-            box = box with { Notice = TryNotice.Failed(open.ErrorKind) };
+            // A key notice is over once the saved key is one a run can use again.
+            var keyFixed = open.ErrorKind is AiErrorKinds.NoKey or AiErrorKinds.KeyInvalid or AiErrorKinds.KeyUnreadable
+                    or AiErrorKinds.ModelUnavailable
+                && key is not null && store.KeyError(key.Provider, key.Model, key.Status, key.InvalidReason) is null;
+            box = box with { Failed = open.Id, Notice = keyFixed ? null : TryNotice.Failed(open.ErrorKind) };
         }
 
         return box with { Focus = !page.Problem && (box.Outcome is not null || box.Notice is not null) };

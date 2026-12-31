@@ -14,10 +14,11 @@
         TryVerdict.Worse => ("Worse", "chip--warn", "alert-triangle"),
         _ => ("About the same", null, null),
     };
-    TryChip[] better = [.. result.Better.Select(r => new TryChip(r, r.Picked ? "Now picked" : "Now left out", "chip--ok"))];
-    TryChip[] worse = [.. result.Worse.Select(r => new TryChip(r, r.Picked ? "Now picked" : "Now left out", "chip--warn"))];
+    // A row that changed says what happened to it, without the topic.
+    TryChip[] better = [.. result.Better.Select(r => new TryChip(r with { Topic = null }, r.Picked ? "Now picked" : "Now left out", "chip--ok"))];
+    TryChip[] worse = [.. result.Worse.Select(r => new TryChip(r with { Topic = null }, r.Picked ? "Now picked" : "Now left out", "chip--warn"))];
     TryChip[] wrong = [.. result.StillWrong.Select(r => new TryChip(r, r.Picked ? "Still picked" : "Still left out"))];
-    var times = Model.Number == 3 ? "That was your third try" : $"That was try {Model.Number}";
+    var times = Model.Number == 3 ? "That was your third try" : $"You have tried {Model.Number} times";
 }
 <section class="card interests-check" aria-labelledby="interests-check-title" tabindex="-1" autofocus="@(Model.Focus ? "autofocus" : null)" data-try="@(stale ? null : "current")">
   <div class="interests-check__head">
@@ -39,7 +40,7 @@
     <p class="interests-check__note" data-try-current hidden="@stale">One or two articles of difference can be chance: the AI doesn’t answer exactly the same way twice.</p>
   }
   <div data-try-stale hidden="@(!stale)">
-    <tk-notice kind="warn">You changed your interests after this try, so these numbers are for the earlier text. Press Try it to see the new ones.</tk-notice>
+    <tk-notice kind="warn">@(Model.SavedChanged ? "Your saved list changed" : "You changed your interests") after this try, so these numbers are for the earlier text. Press Try it to see the new ones.</tk-notice>
   </div>
   <div class="interests-check__group">
     <h3 class="interests-check__group-title">Got better</h3>

@@ -148,8 +148,11 @@ public sealed class IndexModel(
         }
 
         var list = await LoadAsync(ct);
+        // Read before anything else is asked, so that the flag never waits for a later visit.
+        var justSaved = TempData[_savedFlag] is true;
+        var open = await OpenTryAsync(list, ct);
         // An open try brings its list back into the form, not saved.
-        if (await OpenTryAsync(list, ct) is { } open)
+        if (open is not null)
         {
             Draw(list, open.Text, open.BaseId);
         }
@@ -158,7 +161,8 @@ public sealed class IndexModel(
             Draw(list, list.Stored, list.CurrentId);
         }
 
-        if (TempData[_savedFlag] is true && list.Versions.Count > 0)
+        // With another list in the form, "Saved" would be read as said of that one.
+        if (justSaved && open is null && list.Versions.Count > 0)
         {
             SavedMessage = SavedSummary.Text(InterestsParser.Parse(list.Versions[0].Text), Document is not null);
         }

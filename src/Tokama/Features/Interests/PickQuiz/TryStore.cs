@@ -77,16 +77,39 @@ public sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProvid
         var open = await runs.Where(t => t.BaselineId != null && t.ClosedAt == null)
             .OrderByDescending(t => t.Id)
             .FirstOrDefaultAsync(ct);
+        // A finished try of what is saved by now has nothing left to offer: the saved list's own run is the page.
+        if (open is { Status: TryStatus.Ok or TryStatus.Failed } && InterestsLayout.SameList(open.Text, saved))
+        {
+            open = null;
+        }
+
         var baseline = open is null ? null : await runs.SingleOrDefaultAsync(t => t.Id == open.BaselineId, ct);
-        var ofSaved = await runs
-            .Where(t => t.Text == saved && t.Status == TryStatus.Ok && t.Provider == provider && t.Model == model)
-            .OrderByDescending(t => t.Id)
-            .FirstOrDefaultAsync(ct);
+        var ofSaved = await NewestAsync(
+            runs.Where(t => t.Status == TryStatus.Ok && t.Provider == provider && t.Model == model), saved, ct);
         var upTo = open?.Id ?? long.MaxValue;
         // A stored result shown again made no call, so it is no new try.
         var number = await runs.CountAsync(
             t => t.BaselineId != null && t.Status == TryStatus.Ok && t.CalledAt != null && t.Id <= upTo, ct);
         return new TryRuns(open, baseline, ofSaved, number);
+    }
+
+    /// <summary>Why no run could use the saved key; null when one could.</summary>
+    internal string? KeyError(string provider, string model, ApiKeyStatus status, ApiKeyInvalidReason? reason) =>
+        status == ApiKeyStatus.Invalid
+            ? reason == ApiKeyInvalidReason.Unreadable ? AiErrorKinds.KeyUnreadable : AiErrorKinds.KeyInvalid
+            : registry.Find(provider)?.Models.Any(m => m.Enabled && m.Id == model) != true
+                ? AiErrorKinds.ModelUnavailable
+                : null;
+
+    /// <summary>
+    /// The newest of these runs whose list is this one. A text can end with or without a line end, by the view it came
+    /// from, so the texts are compared here and not in the query.
+    /// </summary>
+    private static async Task<InterestTry?> NewestAsync(IQueryable<InterestTry> runs, string list, CancellationToken ct)
+    {
+        var texts = await runs.OrderByDescending(t => t.Id).Select(t => new { t.Id, t.Text }).ToListAsync(ct);
+        var match = texts.Find(t => InterestsLayout.SameList(t.Text, list));
+        return match is null ? null : await runs.SingleAsync(t => t.Id == match.Id, ct);
     }
 
     /// <summary>The reader is done with every finished try up to <paramref name="upTo"/>. Nothing is deleted.</summary>
@@ -113,7 +136,7 @@ public sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProvid
             .FirstOrDefaultAsync(ct);
         if (underWay is not null)
         {
-            return new TryStart(underWay == text ? TryStartKind.UnderWay : TryStartKind.Busy);
+            return new TryStart(InterestsLayout.SameList(underWay, text) ? TryStartKind.UnderWay : TryStartKind.Busy);
         }
 
         var now = time.GetDbNow();
@@ -124,7 +147,7 @@ public sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProvid
             return new TryStart(TryStartKind.Unavailable);
         }
 
-        if (text == saved.Text)
+        if (InterestsLayout.SameList(text, saved.Text))
         {
             return new TryStart(TryStartKind.NothingToTry);
         }
@@ -139,8 +162,8 @@ public sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProvid
 
         var ran = db.InterestTries.AsNoTracking().Where(t => t.QuizId == quiz.Id && t.Provider == key.Provider
             && t.Model == key.Model && t.Status == TryStatus.Ok);
-        var baseline = await ran.Where(t => t.Text == saved.Text).OrderByDescending(t => t.Id).FirstOrDefaultAsync(ct);
-        var same = await ran.Where(t => t.Text == text).OrderByDescending(t => t.Id).FirstOrDefaultAsync(ct);
+        var baseline = await NewestAsync(ran, saved.Text, ct);
+        var same = await NewestAsync(ran, text, ct);
         // A stored result needs no call, so neither the key nor the limit stands in its way.
         var free = baseline is not null && same is not null;
         if (free)
@@ -149,20 +172,15 @@ public sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProvid
                 .Where(t => t.BaselineId != null && t.ClosedAt == null)
                 .OrderByDescending(t => t.Id)
                 .FirstOrDefaultAsync(ct);
-            if (open is { Status: TryStatus.Ok } && open.Text == text && open.BaselineId == baseline!.Id
-                && open.BaseId == baseId)
+            if (open is { Status: TryStatus.Ok } && InterestsLayout.SameList(open.Text, text)
+                && open.BaselineId == baseline!.Id && open.BaseId == baseId)
             {
                 return new TryStart(TryStartKind.Shown);
             }
         }
         else
         {
-            var keyError = key.Status == ApiKeyStatus.Invalid
-                ? key.InvalidReason == ApiKeyInvalidReason.Unreadable ? AiErrorKinds.KeyUnreadable : AiErrorKinds.KeyInvalid
-                : registry.Find(key.Provider)?.Models.Any(m => m.Enabled && m.Id == key.Model) != true
-                    ? AiErrorKinds.ModelUnavailable
-                    : null;
-            if (keyError is not null)
+            if (KeyError(key.Provider, key.Model, key.Status, key.InvalidReason) is { } keyError)
             {
                 return new TryStart(TryStartKind.NoKey, keyError);
             }

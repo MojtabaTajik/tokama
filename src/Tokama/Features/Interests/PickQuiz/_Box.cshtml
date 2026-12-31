@@ -67,6 +67,8 @@ else
       .. list.Missed.Select(r => new TryChip(r, "Missed")),
       .. list.Unwanted.Select(r => new TryChip(r, "Picked, not wanted")),
   ];
+  // After a failed try or at the limit the box promises nothing about the next digest.
+  var stopped = Model.Failed is not null || Model.Notice is { Title: not null };
   <section class="card interests-check" aria-labelledby="interests-check-title" tabindex="-1" autofocus="@focus">
     <div class="interests-check__head">
       <h2 class="interests-check__title" id="interests-check-title">@(fresh ? "Your saved list agrees" : "Tokama agreed") with you on @all(list.Agreed)</h2>
@@ -90,13 +92,13 @@ else
       <p class="interests-check__text">@(!Model.Trying
           ? $"It {parts("missed", "picked", list)}. Change your interests below so the next digests fit better."
           : fresh
-              ? $"On these {total} articles it still {parts("misses", "picks", list)}. Your next digest uses this list."
+              ? $"On these {total} articles it still {parts("misses", "picks", list)}.{(stopped ? "" : " Your next digest uses this list.")}"
               : $"It {parts("missed", "picked", list)}.")</p>
       <partial name="/Features/Interests/PickQuiz/_TryRows.cshtml" model="rows" />
     }
     @if (Model.Trying)
     {
-      if (!perfect && !fresh && Model.Notice is null)
+      if (!perfect && !fresh && !stopped && Model.Notice is null)
       {
         <tk-notice kind="info">Change your interests below, then press Try it. Tokama runs your changes on these same @total articles and shows what would be different. Nothing is saved until you press Save.</tk-notice>
       }
@@ -113,6 +115,16 @@ else
             <button class="interests-check__again" type="submit">Check my picks again</button>
           </form>
         }
+      </div>
+    }
+    @if (Model.Failed is { } failed)
+    {
+      <div class="interests-check__foot">
+        <span>Nothing is saved. Press Try it again, or discard your changes.</span>
+        <form method="post" action="/interests?handler=Discard" asp-antiforgery="true" data-discard>
+          <input type="hidden" name="id" value="@failed">
+          <button class="button button--sm" type="submit">Discard changes</button>
+        </form>
       </div>
     }
   </section>

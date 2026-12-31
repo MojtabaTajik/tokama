@@ -1,9 +1,12 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using AngleSharp.Dom;
+using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
+using Tokama.Features.Interests;
 using Tokama.Features.Interests.PickQuiz;
 using Tokama.Shared.Data.Entities;
 using Tokama.Tests.Features.Digests;
@@ -81,6 +84,26 @@ public sealed class TryPageTests(DatabaseFixture databases) : DigestTestBase(dat
     private static Task<HttpResponseMessage> TryAsync(HttpClient client, string text) =>
         PostAsync(client, "Try", ("view", "text"), ("base", "1"), ("text", text));
 
+    /// <summary>A list in the form's own layout, so that the page can draw it as a form.</summary>
+    private static string Laid(string about) => InterestsLayout.Write(new InterestsDocument(
+        about, "", [new InterestsTab("AI", [new InterestsTopicRow("Models", "high", "how they are measured")])], "", "", ""));
+
+    /// <summary>What a press of "Save" on the page's form would post.</summary>
+    private static async Task<HttpResponseMessage> SaveFormAsync(HttpClient client)
+    {
+        var html = await client.GetStringAsync("/interests", Ct);
+        var form = new HtmlParser().ParseDocument(html).QuerySelector("#interests-form")!;
+        var fields = form.QuerySelectorAll("input, textarea, select")
+            .Where(e => e.GetAttribute("name") is { Length: > 0 } name && name != "__RequestVerificationToken")
+            .Select(e => (e.GetAttribute("name")!, e switch
+            {
+                IHtmlTextAreaElement area => area.Value,
+                IHtmlSelectElement select => select.Value!,
+                _ => e.GetAttribute("value") ?? "",
+            }));
+        return await SignInTestClient.PostFormAsync(client, "/interests", html, [.. fields]);
+    }
+
     private static HttpClient Browser(TokamaWebFactory factory)
     {
         var client = factory.CreateSignInClient();
@@ -150,11 +173,138 @@ public sealed class TryPageTests(DatabaseFixture databases) : DigestTestBase(dat
         Assert.Equal((2, 2), (provider.Requests.Count, (await TriesAsync()).Count));
         Assert.DoesNotContain("canary-tried", string.Join('\n', factory.Logs.Lines), StringComparison.Ordinal);
 
+        Assert.Contains("<li>Trying changed interests cost ", await client.GetStringAsync("/settings/api-key", Ct), StringComparison.Ordinal);
+
         using var discarded = await PostAsync(client, "Discard", ("id", $"{(await TriesAsync())[1].Id}"));
         var after = await MainAsync(client);
         Assert.DoesNotContain("canary-tried", after.InnerHtml, StringComparison.Ordinal);
         Assert.Matches(@"^Your saved list agrees with you on \d+ of 20 ", Box(after));
         Assert.Equal(2, (await TriesAsync()).Count);
+    }
+
+    [Fact]
+    public async Task A_tried_text_without_a_last_line_end_keeps_its_result_when_the_form_saves_it()
+    {
+        await SeedAsync();
+        var provider = Provider(Picks("1"), Picks("1", "2", "3", "4"), Picks("2"));
+        await using var factory = App(provider);
+        using var client = Browser(factory);
+        using var started = await TryAsync(client, Laid("canary-tried").TrimEnd('\n'));
+        await RunAsync(factory);
+        var tried = Regex.Match(Box(await MainAsync(client)), @"With your changes: (\d+) of 20").Groups[1].Value;
+
+        using var save = await SaveFormAsync(client);
+        var after = await MainAsync(client);
+
+        Assert.Equal(HttpStatusCode.Redirect, save.StatusCode);
+        Assert.StartsWith($"Your saved list agrees with you on {tried} of 20 ", Box(after), StringComparison.Ordinal);
+        Assert.Contains("canary-tried", after.QuerySelector("#interests-form")!.OuterHtml, StringComparison.Ordinal);
+
+        // The saved list has run: the next try makes one call, not two.
+        using var next = await PostAsync(client, "Try", ("view", "text"), ("base", "2"), ("text", Laid("another")));
+        await RunAsync(factory);
+        Assert.Equal(3, provider.Requests.Count);
+    }
+
+    [Fact]
+    public async Task Saving_the_tried_text_while_it_runs_leaves_the_saved_lists_page()
+    {
+        await SeedAsync();
+        await using var factory = App(Provider(Picks("1"), Picks("1", "2", "3", "4")));
+        using var client = Browser(factory);
+        using var started = await TryAsync(client, _changed);
+        using var save = await PostAsync(client, "", ("view", "text"), ("base", "1"), ("text", _changed));
+
+        await RunAsync(factory);
+        var main = await MainAsync(client);
+
+        Assert.StartsWith("Your saved list agrees with you on ", Box(main), StringComparison.Ordinal);
+        Assert.Contains("Saved. Tokama read", Text(main), StringComparison.Ordinal);
+        Assert.DoesNotContain("Discard changes", Text(main), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Saving_another_text_while_a_try_runs_shows_the_try_without_saying_saved()
+    {
+        await SeedAsync();
+        await using var factory = App(Provider(Picks("1"), Picks("1", "2")));
+        using var client = Browser(factory);
+        using var started = await TryAsync(client, _changed);
+        using var save = await PostAsync(
+            client, "", ("view", "text"), ("base", "1"), ("text", "## AI\n- [low] saved meanwhile\n"));
+
+        await RunAsync(factory);
+        var main = await MainAsync(client);
+
+        Assert.DoesNotContain("Saved. Tokama read", Text(main), StringComparison.Ordinal);
+        Assert.Contains("Your saved list changed after this try, so these numbers", Box(main), StringComparison.Ordinal);
+        Assert.DoesNotContain("You changed your interests after this try", Box(main), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_failed_try_can_be_discarded_and_promises_nothing_about_the_next_digest()
+    {
+        await SeedAsync();
+        await using var factory = App(Provider(Picks("1"), DigestHarness.Answer("No list here.")));
+        using var client = Browser(factory);
+        using var started = await TryAsync(client, _changed);
+        await RunAsync(factory);
+
+        var failed = await MainAsync(client);
+        using var discarded = await PostAsync(client, "Discard", ("id", failed.QuerySelector("form[data-discard] [name=id]")!.GetAttribute("value")!));
+        var after = await MainAsync(client);
+
+        Assert.EndsWith("Nothing is saved. Press Try it again, or discard your changes. Discard changes", Box(failed), StringComparison.Ordinal);
+        Assert.Contains("On these 20 articles it still ", Box(failed), StringComparison.Ordinal);
+        Assert.DoesNotContain("Your next digest uses this list", Box(failed), StringComparison.Ordinal);
+        Assert.Contains("Your next digest uses this list", Box(after), StringComparison.Ordinal);
+        Assert.DoesNotContain("canary-tried", after.InnerHtml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_key_notice_goes_when_the_key_works_again_and_the_way_out_stays()
+    {
+        await SeedAsync();
+        await using var factory = App(Provider(StubStep.Respond("error-invalid-key")));
+        using var client = Browser(factory);
+        using var started = await TryAsync(client, _changed);
+        await RunAsync(factory);
+
+        var refused = Box(await MainAsync(client));
+        await using (var context = Db.NewContext())
+        {
+            await context.ApiKeys.ExecuteUpdateAsync(
+                s => s.SetProperty(k => k.Status, ApiKeyStatus.Valid)
+                    .SetProperty(k => k.InvalidReason, (ApiKeyInvalidReason?)null),
+                Ct);
+        }
+
+        var replaced = Box(await MainAsync(client));
+
+        Assert.Contains("Trying needs a working API key.", refused, StringComparison.Ordinal);
+        Assert.DoesNotContain("API key", replaced, StringComparison.Ordinal);
+        Assert.Contains("discard your changes", replaced, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_hint_starts_at_the_third_paid_try_and_a_stored_result_shows_none()
+    {
+        await SeedAsync();
+        await using var factory = App(Provider(Picks("1"), Picks("1"), Picks("1"), Picks("1"), Picks("1")));
+        using var client = Browser(factory);
+        var shown = new List<string>();
+        foreach (var list in new[] { "first", "second", "third", "fourth", "third" })
+        {
+            using var started = await TryAsync(client, _changed + list + "\n");
+            await RunAsync(factory);
+            shown.Add(Box(await MainAsync(client)));
+        }
+
+        Assert.All(shown, box => Assert.Contains("With your changes", box, StringComparison.Ordinal));
+        Assert.DoesNotContain("on these 20 articles. A list tuned", shown[1], StringComparison.Ordinal);
+        Assert.Contains("That was your third try on these 20 articles. A list tuned", shown[2], StringComparison.Ordinal);
+        Assert.Contains("You have tried 4 times on these 20 articles. A list tuned", shown[3], StringComparison.Ordinal);
+        Assert.DoesNotContain("A list tuned", shown[4], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -203,6 +353,7 @@ public sealed class TryPageTests(DatabaseFixture databases) : DigestTestBase(dat
     [InlineData("limit", "No more tries for now.")]
     [InlineData("no key", "Trying needs a working API key.")]
     [InlineData("nothing", "Nothing to try yet: the form holds your saved list.")]
+    [InlineData("nothing, no last line end", "Nothing to try yet: the form holds your saved list.")]
     [InlineData("list", "Not tried yet.")]
     public async Task A_refused_press_says_why_keeps_the_list_and_writes_nothing(string why, string words)
     {
@@ -210,6 +361,7 @@ public sealed class TryPageTests(DatabaseFixture databases) : DigestTestBase(dat
         var list = why switch
         {
             "nothing" => DigestAnswers.InterestsText,
+            "nothing, no last line end" => DigestAnswers.InterestsText.TrimEnd('\n'),
             "list" => _changed + "- [urgent] canary-tried\n",
             _ => _changed,
         };
@@ -243,7 +395,8 @@ public sealed class TryPageTests(DatabaseFixture databases) : DigestTestBase(dat
 
         var main = new HtmlParser().ParseDocument(await response.Content.ReadAsStringAsync(Ct)).QuerySelector("main")!;
         Assert.Contains(words, Text(main), StringComparison.Ordinal);
-        Assert.Contains("canary-tried", why == "nothing" ? "canary-tried" : main.QuerySelector("textarea")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains(list.Trim(), main.QuerySelector("textarea")!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Discard changes", Text(main), StringComparison.Ordinal);
         Assert.Equal(rows, (await TriesAsync()).Count);
         Assert.Empty(provider.Requests);
     }
@@ -288,6 +441,11 @@ public sealed class TryPageTests(DatabaseFixture databases) : DigestTestBase(dat
     {
         await SeedAsync();
         var off = why == "the ranking is off";
+        await using (var context = Db.NewContext())
+        {
+            await context.QuizArticles.Where(a => a.Position == 1).ExecuteUpdateAsync(s => s.SetProperty(a => a.Answer, a => !a.Picked), Ct);
+        }
+
         await using var factory = App(Provider(), off ? new() { ["Digests:Enabled"] = "false" } : null);
         if (!off)
         {
@@ -302,7 +460,7 @@ public sealed class TryPageTests(DatabaseFixture databases) : DigestTestBase(dat
         Assert.DoesNotContain("Try it", Text(main), StringComparison.Ordinal);
         Assert.Contains(
             off ? "Change your interests below so the next digests fit better" : "Its articles are too old to try changes on",
-            off ? Box(main).Replace("Nothing to fix.", "Change your interests below so the next digests fit better", StringComparison.Ordinal) : Box(main),
+            Box(main),
             StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Empty(await TriesAsync());
