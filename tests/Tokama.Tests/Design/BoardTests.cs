@@ -42,7 +42,7 @@ public sealed partial class BoardTests(DatabaseFixture databases, BrowserFixture
     public async Task The_boards_are_what_the_app_renders()
     {
         var folder = Path.Combine(ArchitectureTests.FindRepositoryRoot(), _folder);
-        var made = await BuildAsync();
+        var made = await BuildAsync(shareHosts: true);
         var committed = Directory.Exists(folder) ? Boards(folder).Select(f => Path.GetFileName(f)!).ToList() : [];
 
         string[] wrong =
@@ -57,6 +57,7 @@ public sealed partial class BoardTests(DatabaseFixture databases, BrowserFixture
         Assert.True(wrong.Length == 0, $"""
             The boards in {_folder} are not what the app renders. Do not edit them by hand; write them again with:
             {_write}
+            If they are stale again after that, a scene leaves something in its host's memory: mark it `OwnHost`.
             {string.Join('\n', wrong.Order(StringComparer.Ordinal))}
             """);
     }
@@ -65,7 +66,8 @@ public sealed partial class BoardTests(DatabaseFixture databases, BrowserFixture
     public async Task Write_the_boards()
     {
         var folder = Path.Combine(ArchitectureTests.FindRepositoryRoot(), _folder);
-        var made = await BuildAsync();
+        // A scene that leaves something behind must not put a wrong state into the committed files.
+        var made = await BuildAsync(shareHosts: false);
         Directory.CreateDirectory(folder);
         foreach (var old in Boards(folder).Where(f => !made.ContainsKey(Path.GetFileName(f))))
         {
@@ -89,8 +91,8 @@ public sealed partial class BoardTests(DatabaseFixture databases, BrowserFixture
         return $"\n  was: {From(was)}\n  now: {From(now)}";
     }
 
-    /// <summary>File name to content. The scenes run side by side, each with a database and a host of its own.</summary>
-    private async Task<Dictionary<string, string>> BuildAsync()
+    /// <summary>File name to content. The scenes run side by side, each with a database of its own.</summary>
+    private async Task<Dictionary<string, string>> BuildAsync(bool shareHosts)
     {
         var made = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         var failed = new ConcurrentBag<string>();
@@ -98,7 +100,7 @@ public sealed partial class BoardTests(DatabaseFixture databases, BrowserFixture
         var hosts = new ConcurrentBag<Host>(); // those that no scene has at the moment
         try
         {
-            Func<Task>[] work = [() => RenderExtensionAsync(made, failed), .. scenes.Select(x => (Func<Task>)(() => RenderAsync(x, hosts, made, failed)))];
+            Func<Task>[] work = [() => RenderExtensionAsync(made, failed), .. scenes.Select(x => (Func<Task>)(() => RenderAsync(x, shareHosts, hosts, made, failed)))];
             await Parallel.ForEachAsync(
                 work,
                 new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = Ct },
@@ -124,9 +126,9 @@ public sealed partial class BoardTests(DatabaseFixture databases, BrowserFixture
     // signed in, borrows a host that another scene has used and brings its rows along. One that changes what the host
     // holds in memory, its clock included, keeps a host of its own.
     private async Task RenderAsync(
-        Scene scene, ConcurrentBag<Host> hosts, ConcurrentDictionary<string, string> made, ConcurrentBag<string> failed)
+        Scene scene, bool shareHosts, ConcurrentBag<Host> hosts, ConcurrentDictionary<string, string> made, ConcurrentBag<string> failed)
     {
-        var shares = !scene.OwnHost && !scene.SignedOut && scene.Services is null && scene.Started is null;
+        var shares = shareHosts && !scene.OwnHost && !scene.SignedOut && scene.Services is null && scene.Started is null;
         if (!shares || !hosts.TryTake(out var host))
         {
             host = Start(scene);
