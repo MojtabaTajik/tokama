@@ -5,7 +5,7 @@ using Tokama.Shared.Data.Entities;
 namespace Tokama.Features.Interests;
 
 /// <summary>One stored version of a list.</summary>
-internal sealed record SavedVersion(long Id, string Text);
+internal sealed record SavedVersion(long Id, string Text, DateTimeOffset SavedAt);
 
 /// <summary>
 /// The saved versions of the list. Current = the greatest <c>saved_at</c>, ties by the greatest <c>id</c>
@@ -20,7 +20,7 @@ internal static class InterestVersions
     public static async Task<IReadOnlyList<SavedVersion>> LatestAsync(TokamaDbContext db, CancellationToken ct) =>
         await db.Interests.AsNoTracking()
             .OrderByDescending(i => i.SavedAt).ThenByDescending(i => i.Id)
-            .Select(i => new SavedVersion(i.Id, i.Text))
+            .Select(i => new SavedVersion(i.Id, i.Text, i.SavedAt))
             .Take(2)
             .ToListAsync(ct);
 

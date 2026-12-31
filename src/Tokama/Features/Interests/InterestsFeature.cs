@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Tokama.Features.Interests.Components.TrySpend;
 using Tokama.Features.Interests.Components.TuneTopic;
 using Tokama.Features.Interests.PickQuiz;
+using Tokama.Features.Interests.Suggest;
 using Tokama.Shared.Ai;
 using Tokama.Shared.Hosting;
 using Tokama.Shared.Web.Slots;
@@ -29,6 +30,10 @@ public sealed class InterestsFeature : IFeature
         context.Services.AddScoped<TryStore>();
         context.Services.AddScoped<TryRun>();
         context.AddWorker<TryWorker>();
+        // "Suggest changes".
+        context.Services.AddScoped<SuggestStore>();
+        context.Services.AddScoped<SuggestRun>();
+        context.AddWorker<SuggestWorker>();
         context.AddSlot<TrySpendViewComponent>(PageSlots.ApiKeySpend);
     }
 
