@@ -402,7 +402,7 @@ public sealed partial class AboutPageTests(TestDb db) : IClassFixture<TestDb>, I
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var html = await response.Content.ReadAsStringAsync(Ct);
-            Assert.Contains("nav__link", html, StringComparison.Ordinal);
+            Assert.Contains("class=\"nav__link\"", html, StringComparison.Ordinal);
             Assert.DoesNotContain("nav__update", html, StringComparison.Ordinal);
             // The running version needs no table.
             Assert.Contains("nav__version", html, StringComparison.Ordinal);
