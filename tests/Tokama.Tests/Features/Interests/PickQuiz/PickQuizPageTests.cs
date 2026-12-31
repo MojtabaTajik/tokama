@@ -81,6 +81,7 @@ public sealed class PickQuizPageTests(TestDb db) : IClassFixture<TestDb>
         var (html, main) = await GetAsync(client, _quiz);
         var rows = main.QuerySelectorAll("li");
         Assert.Equal(20, rows.Length);
+        Assert.Equal(20, main.QuerySelectorAll("li details").Length); // "Show more" is on both kinds
         Assert.Single(rows.Select((row, i) => Masked(row, articles[i])).Distinct());
         Assert.All(QuizSeed.Secrets, secret => Assert.DoesNotContain(secret, html, StringComparison.OrdinalIgnoreCase));
         Assert.Equal(
@@ -265,4 +266,67 @@ public sealed class PickQuizPageTests(TestDb db) : IClassFixture<TestDb>
         var (_, result) = await GetAsync(client, _result);
         Assert.Contains("Tokama agreed with you on 10 of 20", Text(result), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task An_article_shows_up_to_the_ranked_length_and_no_button_when_nothing_is_hidden()
+    {
+        await QuizSeed.InsertAsync(db, picked: 10, leftOut: 10, _now.AddDays(-2));
+        const string Short = "A short article of an invented journal, long enough to be judged and short enough to show whole.";
+        await using (var context = db.NewContext())
+        {
+            (await context.Items.SingleAsync(i => i.Title == "Left 1", Ct)).Text = Short;
+            (await context.Items.SingleAsync(i => i.Title == "Left 2", Ct)).Text =
+                string.Join(' ', Enumerable.Repeat("particular", 300));
+            await context.SaveChangesAsync(Ct);
+        }
+
+        await using var factory = new TokamaWebFactory(db.ConnectionString);
+        using var client = factory.CreateSignedInClient();
+        await PostAsync(client, "/interests", "Start", ("from", "0"));
+
+        var (_, quiz) = await GetAsync(client, _quiz);
+
+        var shortRow = Row(quiz, "Left 1");
+        Assert.Null(shortRow.QuerySelector("details"));
+        Assert.Equal(Short, Text(shortRow.QuerySelector(".interests-check__excerpt")!));
+        var full = Text(Row(quiz, "Left 2").QuerySelector("details p")!);
+        Assert.InRange(full.Length, 1400, 1500);
+        Assert.EndsWith("particular\u2026", full, StringComparison.Ordinal);
+        // The quiz's own copy is as long, for when the item is gone.
+        Assert.Equal(full, (await ArticlesAsync()).Single(a => a.Title == "Left 2").Excerpt);
+    }
+
+    [Fact]
+    public async Task A_stored_short_copy_gives_way_to_the_text_of_the_item_while_it_is_there()
+    {
+        await QuizSeed.InsertAsync(db, picked: 10, leftOut: 10, _now.AddDays(-2));
+        await using var factory = new TokamaWebFactory(db.ConnectionString);
+        using var client = factory.CreateSignedInClient();
+        await PostAsync(client, "/interests", "Start", ("from", "0"));
+        const string Stored = "The short copy of an earlier quiz\u2026";
+        await using (var context = db.NewContext())
+        {
+            await context.QuizArticles.ExecuteUpdateAsync(set => set.SetProperty(a => a.Excerpt, Stored), Ct);
+        }
+
+        await AnswerAsync(client, (await ArticlesAsync())[0], true);
+
+        var (_, live) = await GetAsync(client, _quiz);
+        Assert.All(live.QuerySelectorAll("li details p"), p => Assert.Equal(QuizSeed.Excerpt, Text(p)));
+        Assert.Equal(20, live.QuerySelectorAll("li details").Length);
+        Assert.NotNull(live.QuerySelector("#a1 button[value=yes][aria-pressed=true]"));
+
+        await using (var context = db.NewContext())
+        {
+            await context.Items.ExecuteDeleteAsync(Ct);
+        }
+
+        var (_, gone) = await GetAsync(client, _quiz);
+        Assert.All(gone.QuerySelectorAll(".interests-check__excerpt"), p => Assert.Equal(Stored, Text(p)));
+        Assert.Empty(gone.QuerySelectorAll("details"));
+        Assert.NotNull(gone.QuerySelector("#a1 button[value=yes][aria-pressed=true]"));
+    }
+
+    private static IElement Row(IElement main, string title) =>
+        main.QuerySelectorAll("li").Single(li => li.QuerySelector("[id^=t]")!.TextContent == title);
 }

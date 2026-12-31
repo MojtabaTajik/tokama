@@ -38,7 +38,6 @@ internal sealed record QuizState(
 /// <summary>The queries and writes of the quiz. Only its own two tables are written.</summary>
 internal static class QuizStore
 {
-    private const int _excerptChars = 300;
     private const int _titleChars = 300;
 
     private static readonly TimeSpan _reach = TimeSpan.FromDays(30);
@@ -88,7 +87,7 @@ internal static class QuizStore
 
         var chosen = state.Next!.Articles;
         var ids = chosen.Select(c => c.ItemId).ToList();
-        var prefix = Excerpt.Prefix(_excerptChars);
+        var prefix = Excerpt.Prefix(Excerpt.MaxChars);
         var items = await (
             from item in db.Items
             join feed in db.Feeds on item.FeedId equals feed.Id
@@ -118,7 +117,7 @@ internal static class QuizStore
                 Source = HtmlText.CleanText(item.Source, _titleChars),
                 Url = item.Url,
                 PublishedAt = item.PublishedAt,
-                Excerpt = Excerpt.Of(item.Prefix, _excerptChars),
+                Excerpt = Excerpt.Of(item.Prefix, Excerpt.MaxChars),
                 Picked = c.Picked,
                 Topic = c.Topic,
                 DigestStartedAt = c.DigestStartedAt,
@@ -126,6 +125,27 @@ internal static class QuizStore
         }));
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
+    }
+
+    /// <summary>
+    /// The text of each article by its position: of the item while it is there, else the quiz's own copy. A quiz started
+    /// with a shorter copy so gets the longer text at once.
+    /// </summary>
+    public static async Task<Dictionary<int, ArticleText>> TextsAsync(
+        TokamaDbContext db, IReadOnlyList<QuizArticle> articles, CancellationToken ct)
+    {
+        var ids = articles.Select(a => a.ItemId).ToList();
+        var prefix = Excerpt.Prefix(Excerpt.MaxChars);
+        var live = await db.Items
+            .Where(i => ids.Contains(i.Id))
+            .Select(i => new { i.Id, Prefix = i.Text.Substring(0, prefix) })
+            .ToDictionaryAsync(i => i.Id, i => i.Prefix, ct);
+        return articles.ToDictionary(
+            a => a.Position,
+            a => ArticleText.Of(
+                live.TryGetValue(a.ItemId, out var text) && Excerpt.Of(text, Excerpt.MaxChars) is { Length: > 0 } current
+                    ? current
+                    : a.Excerpt));
     }
 
     /// <summary>Nothing changes when the quiz was replaced since the page was drawn.</summary>

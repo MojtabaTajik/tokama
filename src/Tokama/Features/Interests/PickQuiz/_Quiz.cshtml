@@ -15,18 +15,26 @@
     <ul class="rows">
       @foreach (var article in state.Articles)
       {
+        var text = Model.Texts[article.Position];
         <li class="row row--stack interests-check__item" id="a@(article.Position)">
           <div class="row__main">
             @if (WebLink.Href(article.Url) is { } href)
             {
-              <a class="row__title" id="t@(article.Position)" href="@href" target="_blank" rel="noopener noreferrer" dir="auto">@article.Title</a>
+              <a class="row__title" href="@href" target="_blank" rel="noopener noreferrer" dir="auto"><span class="interests-check__name" id="t@(article.Position)">@article.Title</span><tk-icon name="external-link" class="icon--sm interests-check__out" /><span class="u-visually-hidden"> (opens in a new tab)</span></a>
             }
             else
             {
               <span class="row__title" id="t@(article.Position)" dir="auto">@article.Title</span>
             }
             <p class="row__meta"><span class="interests-check__source"><tk-favicon name="@article.Source" /><bdi>@article.Source</bdi></span><span>@Model.Words.Published(article.PublishedAt)</span></p>
-            <p class="interests-check__excerpt" dir="auto">@article.Excerpt</p>
+            <p class="interests-check__excerpt" dir="auto">@text.Start</p>
+            @if (text.Full is not null)
+            {
+              <details class="interests-check__more">
+                <summary class="interests-check__toggle"><span class="interests-check__show">Show more</span><span class="interests-check__hide">Show less</span><span class="u-visually-hidden"> of @article.Title</span><tk-icon name="chevron-down" class="icon--sm interests-check__chevron" /></summary>
+                <p class="interests-check__full" dir="auto">@text.Full</p>
+              </details>
+            }
           </div>
           <form class="row__end interests-check__answers" method="post" action="/interests/check?handler=Answer" asp-antiforgery="true" role="group" aria-labelledby="t@(article.Position)" data-answer>
             <input type="hidden" name="quiz" value="@article.QuizId">
