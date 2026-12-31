@@ -55,14 +55,15 @@ contributors keep their rights and a later license change would need their agree
 When something arrives is set on one page, with one time zone for both. Rejected: a page each, because two pages for the
 same question confused.
 
-## "Check my picks" keeps its answers to itself
+## The answers of "Check my picks" steer nothing by themselves
 
 A quiz on the Interests page asks about 20 articles of the last 30 days' digests, picked and left out, without saying
-which is which, and compares the answers with what the digests did. No AI call and no outside service.
+which is which, and compares the answers with what the digests did. The check itself makes no AI call.
 
-The answers stay with the quiz: they are not ratings, they don't mark a miss and the model never sees them. They check
-the picks; if they also steered them, the next check would measure itself. Only the newest quiz is kept, with its own
-copy of each article, so pruning can't empty it.
+The answers stay with the quiz: they are not ratings and they don't mark a miss. They check the picks; if they also
+steered them, the next check would measure itself. No digest and no try gets them. Only a press of "Suggest changes"
+sends them to the model, and nothing changes without the reader accepting a change and saving. Only the newest quiz is
+kept, with its own copy of each article, so pruning can't empty it.
 
 Rejected: taking "picked" from the model's score, which is not what the reader was shown.
 
@@ -135,3 +136,15 @@ without a script. The words name the day only when it is less than a week away, 
 read as the nearer one.
 
 Rejected: a hint text on every list, and a dialog that needs a script.
+
+## Suggested changes are checked, shown whole and never saved
+
+"Suggest changes" asks the model for up to 5 changes to the saved list, from the check's articles and what the reader
+said about them. The answer was made from text that strangers wrote, and an accepted change becomes part of the list
+that every digest trusts. So the code takes only changes to one topic that the answers bear out, moves a priority one
+step itself, drops whatever it would have to repair, and the page shows every word that would enter the list. Accept
+puts a change into the form; Save stays the only way into the list. At most 5 calls in 24 hours, never made twice.
+
+The same 20 articles can't prove the changes: a try on them looks better than it is, and the page says so.
+
+Rejected: rewriting the whole list, which hides what changed, and saving on Accept.
