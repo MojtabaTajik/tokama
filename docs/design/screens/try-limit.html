@@ -56,6 +56,7 @@ addEventListener('load', () => {
     <p class="page__lead">What you care about, in your own words. Every digest is ranked against this list.</p>
   </div>
 
+      <button class="u-visually-hidden" type="submit" form="interests-form" tabindex="-1" aria-hidden="true">Save</button>
       <section class="card interests-check" aria-labelledby="interests-check-title" tabindex="-1">
     <div class="interests-check__head">
       <h2 class="interests-check__title" id="interests-check-title">Your saved list agrees with you on 14 of 20</h2>
@@ -64,7 +65,7 @@ addEventListener('load', () => {
         Tokama runs at most 10 tries in 24 hours, and that limit is reached. You can try again tomorrow at 13:00. Your changes are still in the form.
       </div></div></div>
       <p class="interests-check__text">On these 20 articles it still misses 4 you wanted and picks 2 you didn’t.</p>
-      <ul class="interests-check__rows">
+        <ul class="interests-check__rows">
     <li class="row row--stack interests-check__row">
       <div class="row__main">  <a class="row__title" href="https://journal.example/3/Picked-9" target="_blank" rel="noopener noreferrer" dir="auto">How to read a sleeper timetable</a>
 <p class="row__meta">
@@ -123,11 +124,18 @@ addEventListener('load', () => {
     </li>
 </ul>
 
+      <div class="interests-suggest__ask">
+        <button class="button" type="submit" form="interests-form" formaction="/interests?handler=Suggest">
+          Suggest changes
+            <span class="interests-check__price">· about $0.03</span>
+        </button>
+        <span>Tokama looks at these 6 articles and suggests up to 5 changes to your list. You accept or skip each one.</span>
+      </div>
       <details class="interests-check__fold">
   <summary class="interests-check__fold-summary">How trying works<svg aria-hidden="true" class="icon icon--sm interests-check__fold-icon" focusable="false" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></summary>
   <ul class="interests-check__facts">
     <li>Trying never changes your saved interests or your digests.</li>
-    <li>The AI gets your interests and the 20 articles. It never sees your answers.</li>
+    <li>The AI gets your interests and the 20 articles.</li>
     <li>The first try also runs your saved list, for a fair comparison, so it costs about twice as much.</li>
     <li>A difference of one or two articles can be chance, so it counts as about the same.</li>
     <li>A try can take a minute. Tokama runs at most 10 in 24 hours.</li>
