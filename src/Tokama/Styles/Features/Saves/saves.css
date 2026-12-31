@@ -31,6 +31,7 @@
 .saves-today__title { padding-bottom: var(--space-2); }
 .saves-today__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-5); }
 .saves-today__time { flex: none; font-size: var(--font-size-small); color: var(--color-text-muted); }
+.saves-today__site { column-gap: var(--space-favicon); }
 .saves-today__more { align-self: flex-start; margin-top: var(--space-4); }
 .saves-today .saves__item { gap: var(--space-3); padding: var(--space-4) 0; border: 0; border-bottom: var(--border-width) solid var(--color-border); border-radius: 0; background: none; box-shadow: none; }
 .saves-today .saves__item:last-of-type { border-bottom: 0; }

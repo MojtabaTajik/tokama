@@ -26,7 +26,7 @@
       </div>
       @if (link is not null)
       {
-        <p class="saves__meta"><span>@link.Host</span></p>
+        <p class="saves__meta saves-today__site"><tk-favicon name="@link.Host" /><span>@link.Host</span></p>
       }
       @if (note is { Status: SaveNoteStatus.Ok })
       {
