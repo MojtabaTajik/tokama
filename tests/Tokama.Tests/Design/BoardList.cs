@@ -232,7 +232,7 @@ public sealed partial class BoardTests
         FakeTimeProvider? clock = null;
         return new(heading, Reader(), new Board("interests-removed-tab", "After “Remove tab”", "/interests", async page =>
         {
-            clock!.Advance(TimeSpan.FromSeconds(2));
+            clock!.Advance(TimeSpan.FromMinutes(1));
             await page.Locator("#tab-2 >> button:has-text('Remove tab')").ClickAsync();
         }, "#tab-2 input[value='Cooking']"))
         {
