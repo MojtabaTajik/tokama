@@ -273,8 +273,8 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
     /// <summary>
     /// What the reader lately marked "Worth it" (a pick) or "Should have picked" (an item), and the pages they saved,
     /// and the newest ratings and misses before the newest saves, of which some places are kept. A title that a "Not
-    /// interested" rating of those days holds is left out, and a saved page whose title is rated or missed stands there as
-    /// that, which says more. A saved or missed page that is one of <paramref name="items"/>, by its address or by its
+    /// interested" rating of those days holds is left out, and a saved page whose title or address is rated or missed stands
+    /// there as that, which says more: a saved page's title is its tab's, and often longer than the feed's. A saved or missed page that is one of <paramref name="items"/>, by its address or by its
     /// title, is left out too, so that it can't raise its own score. Only what holds now is read: an undo clears the rating
     /// or deletes the row, and a deleted save is gone. An archived one still counts.
     /// </summary>
@@ -285,8 +285,10 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
         var rated = await (
             from state in db.PickStates
             join pick in db.Picks on state.PickId equals pick.Id
+            // The item gives the pick's address, and it can be pruned.
+            from item in db.Items.Where(i => (long?)i.Id == pick.ItemId).DefaultIfEmpty()
             where state.Rating != null && state.RatedAt >= since
-            select new { pick.Title, pick.Rule, pick.Summary, state.Rating, At = state.RatedAt!.Value })
+            select new { pick.Title, pick.Rule, pick.Summary, item.CanonicalUrl, state.Rating, At = state.RatedAt!.Value })
             .ToListAsync(ct);
         var missed = await (
             from miss in db.MissedPicks
@@ -330,6 +332,8 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
                 .Select(m => (m.At, Article: new LikedArticle(Title(m.Title), null, Short(m.Prefix)))))
             .ToList();
         var markedTitles = marked.Select(x => x.Article.Title).ToHashSet();
+        var answered = rated.Select(r => r.CanonicalUrl).Concat(missed.Select(m => m.CanonicalUrl))
+            .OfType<string>().ToHashSet(StringComparer.Ordinal);
 
         List<LikedArticle> Listed(IEnumerable<(DateTimeOffset At, LikedArticle Article)> entries) =>
         [
@@ -340,7 +344,7 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
         ];
         var ratings = Listed(marked);
         // Without a note's summary the first lines; a save whose text is gone has its title only.
-        var saves = Listed(saved.Where(s => !Ranked(s.CanonicalUrl, s.Title))
+        var saves = Listed(saved.Where(s => !Ranked(s.CanonicalUrl, s.Title) && !answered.Contains(s.CanonicalUrl))
             .Select(s => (s.At, Article: new LikedArticle(Title(s.Title), null, Short(s.Summary ?? s.Prefix ?? ""))))
             .Where(x => !markedTitles.Contains(x.Article.Title)));
         List<LikedArticle> first = [.. ratings.Take(_likedTitles - Math.Min(_keptForSaves, saves.Count))];

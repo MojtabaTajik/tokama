@@ -464,4 +464,34 @@ public sealed class DigestWindowTests(DatabaseFixture databases) : DigestTestBas
         Assert.Equal("""{"title":"Text removed"}""", JsonSerializer.Serialize(liked[4]));
         Assert.Equal(2, harness.UserMessage(0).Split("</liked>").Length);
     }
+
+    [Theory]
+    [InlineData("worth_it", "Heat pumps", "")]
+    [InlineData("not_interested", "", "Heat pumps")]
+    [InlineData("missed", "Heat pumps", "")]
+    public async Task A_saved_copy_of_a_rated_or_missed_article_is_known_by_its_address(string how, string liked, string disliked)
+    {
+        var world = await DigestWorld.CreateAsync(Db);
+        await world.FourItemsAsync();
+        const string url = "https://one.example/heat";
+        var item = await world.ItemAsync(world.FeedA, "heat", hoursAgo: 24 * 20, title: "Heat pumps", canonicalUrl: url);
+        var digest = await world.EarlierDigestAsync(_now.AddDays(-20), picks: [Earlier(item, "Heat pumps")]);
+        await world.SqlAsync($"INSERT INTO digest_items (digest_id, item_id) VALUES ({digest}, {item})");
+        var pick = (await world.PicksAsync(digest))[0].Id;
+        await world.SqlAsync(how switch
+        {
+            "missed" => (FormattableString)$"INSERT INTO missed_picks (digest_id, item_id, created_at) VALUES ({digest}, {item}, {_now.AddDays(-2)})",
+            "worth_it" => $"INSERT INTO pick_states (pick_id, rating, rated_at) VALUES ({pick}, 'worth_it', {_now.AddDays(-2)})",
+            _ => $"INSERT INTO pick_states (pick_id, rating, reason, rated_at) VALUES ({pick}, 'not_interested', 'shallow', {_now.AddDays(-2)})",
+        });
+        // The title of its tab, which the extension saves.
+        await SavesPageKit.SeedAsync(Db, "Heat pumps | One Example", _now.AddDays(-3), url: url);
+
+        using var harness = await RunAsync();
+
+        string Titles(string tag) => harness.UserMessage(0).Contains($"<{tag}>\n", StringComparison.Ordinal)
+            ? string.Join(" / ", Block(harness, tag).Select(e => e.GetProperty("title").GetString()))
+            : "";
+        Assert.Equal((liked, disliked), (Titles("liked"), Titles("not_interested")));
+    }
 }
