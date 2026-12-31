@@ -14,6 +14,9 @@ public sealed partial class StyleRulesTests
     [global::Xunit.InlineData("dark", "--color-text-muted", "--color-bg", 4.5)]
     [global::Xunit.InlineData("dark", "--color-text-muted", "--color-surface", 4.5)]
     [global::Xunit.InlineData("dark", "--color-on-primary", "--color-primary", 4.5)]
+    [global::Xunit.InlineData("dark", "--color-primary", "--color-bg", 3)] // the current page's icon on a phone
+    [global::Xunit.InlineData("dark", "--color-on-primary", "--color-primary-hover", 4.5)]
+    [global::Xunit.InlineData("dark", "--color-on-primary", "--color-primary-active", 4.5)]
     [global::Xunit.InlineData("dark", "--color-ok", "--color-bg", 4.5)]
     [global::Xunit.InlineData("dark", "--color-border-control", "--color-bg", 3)]
     [global::Xunit.InlineData("dark", "--color-border-control", "--color-surface", 3)]
@@ -24,6 +27,9 @@ public sealed partial class StyleRulesTests
     [global::Xunit.InlineData("light", "--color-text-muted", "--color-bg", 4.5)]
     [global::Xunit.InlineData("light", "--color-text-muted", "--color-surface", 4.5)]
     [global::Xunit.InlineData("light", "--color-on-primary", "--color-primary", 4.5)]
+    [global::Xunit.InlineData("light", "--color-primary", "--color-bg", 3)] // the current page's icon on a phone
+    [global::Xunit.InlineData("light", "--color-on-primary", "--color-primary-hover", 4.5)]
+    [global::Xunit.InlineData("light", "--color-on-primary", "--color-primary-active", 4.5)]
     [global::Xunit.InlineData("light", "--color-ok", "--color-bg", 4.5)]
     [global::Xunit.InlineData("light", "--color-border-control", "--color-bg", 3)]
     [global::Xunit.InlineData("light", "--color-border-control", "--color-surface", 3)]

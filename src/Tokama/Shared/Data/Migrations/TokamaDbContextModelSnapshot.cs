@@ -884,6 +884,129 @@ namespace Tokama.Shared.Data.Migrations
                     b.ToTable("interest_answers", (string)null);
                 });
 
+            modelBuilder.Entity("Tokama.Shared.Data.Entities.InterestTry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long>("BaseId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("base_id");
+
+                    b.Property<long?>("BaselineId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("baseline_id");
+
+                    b.Property<int>("CacheReadTokens")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0)
+                        .HasColumnName("cache_read_tokens");
+
+                    b.Property<int>("CacheWriteTokens")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0)
+                        .HasColumnName("cache_write_tokens");
+
+                    b.Property<long?>("CalledAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("called_at");
+
+                    b.Property<long?>("ClosedAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("closed_at");
+
+                    b.Property<decimal>("CostUsd")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(12, 6)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("cost_usd");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("DueAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("due_at");
+
+                    b.Property<string>("ErrorKind")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("error_kind");
+
+                    b.Property<long?>("FinishedAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("finished_at");
+
+                    b.Property<int>("InputTokens")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0)
+                        .HasColumnName("input_tokens");
+
+                    b.Property<long?>("LockedUntil")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("locked_until");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("model");
+
+                    b.Property<int>("OutputTokens")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0)
+                        .HasColumnName("output_tokens");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("provider");
+
+                    b.Property<long>("QuizId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("quiz_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("text");
+
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Picks", "Tokama.Shared.Data.Entities.InterestTry.Picks#TryPick", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<int>("Position")
+                                .HasJsonPropertyName("position");
+
+                            b1.Property<string>("Topic")
+                                .HasJsonPropertyName("topic");
+
+                            b1
+                                .ToJson("picks")
+                                .HasColumnType("TEXT");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_interest_tries");
+
+                    b.HasIndex("DueAt")
+                        .HasDatabaseName("ix_interest_tries_due_at")
+                        .HasFilter("due_at IS NOT NULL");
+
+                    b.ToTable("interest_tries", (string)null);
+                });
+
             modelBuilder.Entity("Tokama.Shared.Data.Entities.Item", b =>
                 {
                     b.Property<long>("Id")
@@ -1372,6 +1495,10 @@ namespace Tokama.Shared.Data.Migrations
                     b.Property<bool?>("Answer")
                         .HasColumnType("INTEGER")
                         .HasColumnName("answer");
+
+                    b.Property<string>("Author")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("author");
 
                     b.Property<long>("DigestStartedAt")
                         .HasColumnType("INTEGER")

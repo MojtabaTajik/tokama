@@ -13,6 +13,7 @@ using Tokama.Features.Digests.Run;
 using Tokama.Features.Fetching;
 using Tokama.Features.Fetching.Pages;
 using Tokama.Features.Icons;
+using Tokama.Features.Interests.PickQuiz;
 using Tokama.Features.Notifications;
 using Tokama.Features.Pruning;
 using Tokama.Features.Saves.DigestNote;
@@ -35,7 +36,7 @@ public static class TestHosts
     private static readonly Type[] _digesting =
     [
         typeof(BookWorker), typeof(KindleWorker), typeof(DigestWorker),
-        typeof(NotificationWorker), typeof(PruningWorker), typeof(SaveNoteWorker), typeof(UpdateWorker),
+        typeof(NotificationWorker), typeof(PruningWorker), typeof(SaveNoteWorker), typeof(TryWorker), typeof(UpdateWorker),
     ];
 
     /// <summary>Removes the workers that are not in <paramref name="keep"/>. Other hosted services stay.</summary>
@@ -72,7 +73,7 @@ public static class TestHosts
         Build(environment, connectionString, settings, _fetching);
 
     /// <summary>
-    /// The app with the other workers only (books, Kindle, digests, email, pruning, save notes, updates), in Production.
+    /// The app with the other workers only (books, Kindle, digests, email, pruning, save notes, tries, updates), in Production.
     /// <paramref name="configure"/> runs before the host is built.
     /// </summary>
     public static IHost BuildDigest(

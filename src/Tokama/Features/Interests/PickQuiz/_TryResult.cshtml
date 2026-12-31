@@ -1,0 +1,100 @@
+@using Tokama.Features.Interests.PickQuiz
+@using Tokama.Shared.Text
+@model TryBox
+@* What a try came to. Both wordings are drawn, the current one and the out-of-date one; interests.js switches to the
+   second when the form stops being what was tried. *@
+@{
+    var (run, result) = Model.Outcome!.Value;
+    var state = Model.State;
+    var total = state.Articles.Count;
+    var stale = Model.OutOfDate;
+    var (word, tone, icon) = result.Verdict switch
+    {
+        TryVerdict.Better => ("Better", "chip--ok", "check"),
+        TryVerdict.Worse => ("Worse", "chip--warn", "alert-triangle"),
+        _ => ("About the same", null, null),
+    };
+    // A row that changed says what happened to it, without the topic.
+    TryChip[] better = [.. result.Better.Select(r => new TryChip(r with { Topic = null }, r.Picked ? "Now picked" : "Now left out", "chip--ok"))];
+    TryChip[] worse = [.. result.Worse.Select(r => new TryChip(r with { Topic = null }, r.Picked ? "Now picked" : "Now left out", "chip--warn"))];
+    TryChip[] wrong = [.. result.StillWrong.Select(r => new TryChip(r, r.Picked ? "Still picked" : "Still left out"))];
+    var times = Model.Number == 3 ? "That was your third try" : $"You have tried {Model.Number} times";
+}
+<section class="card interests-check" aria-labelledby="interests-check-title" tabindex="-1" autofocus="@(Model.Focus ? "autofocus" : null)" data-try="@(stale ? null : "current")">
+  <div class="interests-check__head">
+    <h2 class="interests-check__title" id="interests-check-title">Your saved list: @result.Before.Agreed of @total. With your changes: <span class="u-nowrap">@result.After.Agreed of @total</span>.</h2>
+    <span class="chip @tone" data-try-current hidden="@stale">
+      @if (icon is not null)
+      {
+        <tk-icon name="@icon" class="icon--sm" />
+      }
+      @word</span>
+    <span class="chip chip--warn" data-try-stale hidden="@(!stale)"><tk-icon name="clock" class="icon--sm" />Out of date</span>
+  </div>
+  @if (Model.FreshDiffers)
+  {
+    <p class="interests-check__note" data-try-current hidden="@stale">Both lists were run fresh on the @total articles, so the first number can differ from your check’s @state.Agreed.</p>
+  }
+  @if (result.Verdict == TryVerdict.Same)
+  {
+    <p class="interests-check__note" data-try-current hidden="@stale">One or two articles of difference can be chance: the AI doesn’t answer exactly the same way twice.</p>
+  }
+  <div data-try-stale hidden="@(!stale)">
+    <tk-notice kind="warn">@(Model.SavedChanged ? "Your saved list changed" : "You changed your interests") after this try, so these numbers are for the earlier text. Press Try it to see the new ones.</tk-notice>
+  </div>
+  <div class="interests-check__group">
+    <h3 class="interests-check__group-title">Got better</h3>
+    @if (better.Length > 0)
+    {
+      <partial name="/Features/Interests/PickQuiz/_TryRows.cshtml" model="better" />
+    }
+    else
+    {
+      <p class="interests-check__none">Nothing got better.</p>
+    }
+  </div>
+  <div class="interests-check__group">
+    <h3 class="interests-check__group-title">Got worse</h3>
+    @if (worse.Length > 0)
+    {
+      <partial name="/Features/Interests/PickQuiz/_TryRows.cshtml" model="worse" />
+    }
+    else
+    {
+      <p class="interests-check__none">Nothing got worse.</p>
+    }
+  </div>
+  @if (wrong.Length > 0)
+  {
+    <details class="interests-check__fold">
+      <summary class="interests-check__fold-summary">Still wrong: @ReadSentence.Count(wrong.Length, "article")<tk-icon name="chevron-down" class="icon--sm interests-check__fold-icon" /></summary>
+      <partial name="/Features/Interests/PickQuiz/_TryRows.cshtml" model="wrong" />
+    </details>
+  }
+  @if (Model.Number >= 3)
+  {
+    <tk-notice kind="info">@times on these @total articles. A list tuned to the same articles looks better than it is. Save what works, then
+      @if (state.CanStart)
+      {
+        <form class="interests-check__inline" method="post" action="/interests/check?handler=Start" asp-antiforgery="true">
+          <input type="hidden" name="from" value="@state.Quiz!.Id">
+          <button class="button button--link" type="submit">check my picks again</button>
+        </form>
+      }
+      else
+      {
+        @:check my picks again
+      }
+      after a few digests.</tk-notice>
+  }
+  <div class="interests-check__foot">
+    <span data-try-current hidden="@stale">@(result.Verdict == TryVerdict.Worse
+        ? "Nothing is saved. Discard these changes, or keep editing and try again."
+        : "Not saved yet. Press Save to keep these interests, or keep editing and try again.")</span>
+    <span data-try-stale hidden="@(!stale)">Not saved yet. Press Save to keep what is in the form now.</span>
+    <form method="post" action="/interests?handler=Discard" asp-antiforgery="true" data-discard>
+      <input type="hidden" name="id" value="@run.Id">
+      <button class="button button--sm" type="submit">Discard changes</button>
+    </form>
+  </div>
+</section>

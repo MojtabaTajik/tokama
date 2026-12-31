@@ -53,6 +53,9 @@ internal static partial class DigestsLog
     [LoggerMessage(Level = LogLevel.Error, Message = "Digest run crashed: digest {DigestId}: {Failure}\n{Stack}")]
     public static partial void RunCrashed(this ILogger logger, long digestId, string failure, string? stack);
 
+    [LoggerMessage(Level = LogLevel.Error, Message = "Trial ranking crashed after its answer: {Failure}\n{Stack}")]
+    public static partial void TrialCrashed(this ILogger logger, string failure, string? stack);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Run now: {Outcome}")]
     public static partial void RunNow(this ILogger logger, string outcome);
 }

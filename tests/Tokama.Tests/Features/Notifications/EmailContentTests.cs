@@ -90,6 +90,7 @@ public sealed class EmailContentTests
             .Select(m => m.Groups[1].Value).ToList();
 
         Assert.Contains("#37352F", values);
+        Assert.Contains("#1F5BFF", values); // the button, as in the app
         Assert.All(values, value => Assert.Matches("^#[0-9A-F]{6}$", value));
     }
 

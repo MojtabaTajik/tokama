@@ -1,0 +1,20 @@
+@page "/interests/try"
+@using Tokama.Features.Interests.PickQuiz
+@model TryModel
+@{
+    ViewData["Title"] = "Interests";
+}
+<div class="page">
+  <div class="page__head">
+    <h1>Interests</h1>
+    <p class="page__lead">What you care about, in your own words. Every digest is ranked against this list.</p>
+  </div>
+  <section class="card interests-check" aria-labelledby="interests-check-title" role="status">
+    <div class="interests-check__head">
+      <span class="interests-check__busy" aria-hidden="true"></span>
+      <h2 class="interests-check__title" id="interests-check-title">Trying your changes on the @Model.Articles articles…</h2>
+    </div>
+    <p class="interests-check__text">This can take a minute. The result opens here by itself, with your changes still in the form.</p>
+    <p class="interests-check__note">You can leave this page. Your changes are kept, unsaved, and the result will be waiting on Interests.</p>
+  </section>
+</div>

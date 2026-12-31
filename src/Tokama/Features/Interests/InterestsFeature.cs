@@ -1,7 +1,11 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Tokama.Features.Interests.Components.TrySpend;
 using Tokama.Features.Interests.Components.TuneTopic;
+using Tokama.Features.Interests.PickQuiz;
+using Tokama.Shared.Ai;
 using Tokama.Shared.Hosting;
 using Tokama.Shared.Web.Slots;
 
@@ -19,6 +23,13 @@ public sealed class InterestsFeature : IFeature
 
         context.AddNavLink("Interests", "/interests", 30, icon: "heart");
         context.AddSlot<TuneTopicViewComponent>(PageSlots.TodayTune);
+
+        // "Try it". The ranking itself comes from another feature, which may be off.
+        context.Services.AddAi();
+        context.Services.AddScoped<TryStore>();
+        context.Services.AddScoped<TryRun>();
+        context.AddWorker<TryWorker>();
+        context.AddSlot<TrySpendViewComponent>(PageSlots.ApiKeySpend);
     }
 
     // The page's script asks here before it sends the form: a signed-out reader would lose the typed text.

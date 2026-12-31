@@ -30,6 +30,8 @@
 /* Both views: Save stays in view. */
 .interests__actions { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); padding: var(--space-4) 0; border-top: var(--border-width) solid var(--color-border); background: var(--color-bg); }
 
+.interests__more { display: contents; }
+
 .interests__result, .interests__held { scroll-margin: var(--space-5) 0 var(--space-tabbar); }
 
 @media (max-width: 720px) {
@@ -45,6 +47,8 @@
   .interests__tab-name { max-width: none; }
   .interests__tab-tools { margin-left: 0; }
   .interests__actions { bottom: calc(var(--size-tabbar) + var(--space-safe-bottom)); }
+  .interests__more { display: flex; flex: 1 1 100%; justify-content: space-between; gap: var(--space-3); }
+  .interests__more > button { padding: 0 var(--space-3); }
   .interests__sheet :is(input, select, textarea, button, summary) { scroll-margin-bottom: var(--space-action-bar-phone); }
 }
 /* A low screen, as at 200 % zoom: a bar that sticks would leave room for about one field, so it is the end of the form. */

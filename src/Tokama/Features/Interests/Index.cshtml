@@ -1,5 +1,4 @@
 @page "/interests"
-@using Tokama.Features.Interests.Components.PickCheck
 @model IndexModel
 @{
     ViewData["Title"] = "Interests";
@@ -10,7 +9,10 @@
     <p class="page__lead">What you care about, in your own words. Every digest is ranked against this list.</p>
   </div>
 
-  @await Component.InvokeAsync(typeof(PickCheckViewComponent))
+  @if (Model.Box is { } box)
+  {
+    <partial name="/Features/Interests/PickQuiz/_Box.cshtml" model="box" />
+  }
 
   @if (Model.Document is null)
   {

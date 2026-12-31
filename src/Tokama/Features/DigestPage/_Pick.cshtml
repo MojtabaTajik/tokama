@@ -9,14 +9,24 @@
   <h2 class="digest-page-pick__title" dir="auto">
     @if (pick.Href is not null)
     {
-      <a data-open data-panel-link href="@pick.Href" target="_blank" rel="noopener noreferrer">@pick.Title</a>
+      <a data-open href="@pick.Href" target="_blank" rel="noopener noreferrer">@pick.Title</a>
     }
     else
     {
-      <button class="digest-page__open" type="button" data-panel-link>@pick.Title</button>
+      @pick.Title
     }
   </h2>
   <p class="digest-page-pick__summary" dir="auto">@pick.Text.Summary</p>
+  <button class="button button--link digest-page__why" type="button" data-panel-link aria-label="Why this pick: @pick.Title">Why this pick</button>
+  @* Without scripts the side panel cannot open: the reason stands on the card. *@
+  <noscript>
+    <p class="digest-page-pick__why" dir="auto">@pick.Text.Why</p>
+    @foreach (var quote in pick.Text.Quotes)
+    {
+      <blockquote class="quote" aria-label="Quote from the article, checked word for word" dir="auto">“@quote”</blockquote>
+    }
+    <p class="page__note">@(pick.Text.Matched ?? "Outside your interests")</p>
+  </noscript>
   <div class="digest-page-pick__foot">
     <p class="digest-page-pick__meta"><tk-favicon src="@pick.IconSrc" name="@pick.Source" /><span><bdi>@pick.Source</bdi>, <time class="u-nowrap" datetime="@pick.PublishedAt.ToString("O", CultureInfo.InvariantCulture)">@pick.Published</time></span></p>
     @if (Model.Feedback)

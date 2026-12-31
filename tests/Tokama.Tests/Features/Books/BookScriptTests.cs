@@ -33,4 +33,46 @@ public sealed class BookScriptTests(TestDb db, BrowserFixture browser) : IClassF
         await Expect(box).ToContainTextAsync("Saved", new() { UseInnerText = true });
         await Expect(box).Not.ToContainTextAsync("In your next book", new() { UseInnerText = true });
     }
+
+    /// <summary>Two cards in a row are narrow: what a press says wraps there, and nothing leaves the card.</summary>
+    [Theory]
+    [InlineData(1366, true)]
+    [InlineData(880, false)]
+    [InlineData(320, false)]
+    public async Task In_your_next_book_leaves_the_icons_on_a_narrow_card(int width, bool panel)
+    {
+        var reader = await DigestPageSeed.CreateAsync(db);
+        var feed = await reader.FeedAsync();
+        var digest = await reader.DigestAsync(considered: 3);
+        await reader.PickAsync(digest, 1, "First");
+        var item = await reader.ItemAsync(feed, "Second");
+        await reader.SentAsync(digest, item);
+        var pick = await reader.PickAsync(digest, 2, "Second", p => p.ItemId = item);
+        await reader.PickAsync(digest, 3, "Third");
+        await reader.SqlAsync(
+            $"INSERT INTO book_settings (id, enabled, day_of_week, local_time, minimum) VALUES (1, true, 7, '07:00', 5)");
+        await using var session = await browser.OpenAsync(db.ConnectionString);
+        var page = session.Page;
+        await page.SetViewportSizeAsync(width, 800);
+        await page.GotoAsync("/today");
+        if (panel)
+        {
+            await page.Locator("#panel-all article [data-panel-link]").First.ClickAsync();
+        }
+
+        var card = page.Locator($"#panel-all [data-pick-id='{pick}']");
+        var last = card.Locator("[data-act='mark_read']");
+        var before = (await last.BoundingBoxAsync())!;
+
+        await card.Locator("[data-act='worth_it']").ClickAsync();
+
+        // Seen, and not only in the page: the box shows when the server has the press.
+        await Expect(card.Locator("[data-feedback-saved]")).ToBeVisibleAsync();
+        await Expect(card.Locator("[data-feedback-saved]")).ToContainTextAsync("In your next book", new() { UseInnerText = true });
+        // Not pushed to the side, over the edge of the card: the text takes more lines instead.
+        var after = (await last.BoundingBoxAsync())!;
+        var edge = (await card.BoundingBoxAsync())!;
+        Assert.Equal(before.X, after.X);
+        Assert.True(after.X + after.Width <= edge.X + edge.Width, $"{after.X + after.Width} passes {edge.X + edge.Width}");
+    }
 }

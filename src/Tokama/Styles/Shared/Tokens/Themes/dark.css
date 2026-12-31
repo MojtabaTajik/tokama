@@ -27,9 +27,10 @@
   --color-text-muted: #A3A099;                       /* Help text and the small line under a row */
 
   /* Group: Controls */
-  --color-primary: #DEDBD5;                          /* The one filled button on a page */
-  --color-primary-hover: #F1EEE8;                    /* That button under the pointer */
-  --color-on-primary: #1A1918;                       /* Text on it */
+  --color-primary: #1F5BFF;                          /* The one filled button on a page, and the current tab's icon on a phone */
+  --color-primary-hover: #1A4FE0;                    /* That button under the pointer */
+  --color-primary-active: #1743C0;                   /* That button while it is pressed */
+  --color-on-primary: #FFFFFF;                       /* Text on it */
   --color-accent: #7DB6F5;                           /* What you pressed or chose, and the icon of a plain notice */
   --color-accent-wash: rgba(35, 131, 226, 0.24);     /* Behind it */
   --color-focus: #4C9BEA;                            /* The ring around the element that has the focus */
@@ -59,6 +60,5 @@
   --color-tag-wash: #403E3A;                         /* Behind it */
 
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.2);       /* a card on the page */
-  --shadow-raised: 0 3px 10px rgba(0, 0, 0, 0.32);   /* a card under the pointer */
   --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.5);    /* menus, and the side panel over the page */
 }

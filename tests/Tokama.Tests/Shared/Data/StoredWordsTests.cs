@@ -54,6 +54,8 @@ public sealed class StoredWordsTests
             feedback_events.action is one of click mark_read mark_unread not_interested should_have_picked undo undo_should_have_picked worth_it
             feedback_events.reason is one of already_knew duplicate off_topic shallow
             feeds.status is one of active failing gone
+            interest_tries.picks has position topic
+            interest_tries.status is one of failed ok queued waiting
             item_pages.state is one of failed kept paywalled refused short skipped
             mail_account.kind is one of gmail icloud other
             mail_account.security is one of none starttls tls

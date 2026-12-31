@@ -31,7 +31,7 @@ public sealed class HostTests(TestDb db) : IClassFixture<TestDb>
             [
                 "BookWorker", "DigestWorker", "FetchWorker", "IconWorker", "KindleWorker",
                 "NotificationWorker", "PageWorker", "PruningWorker", "SaveNoteWorker",
-                "UpdateWorker",
+                "TryWorker", "UpdateWorker",
             ],
             workers);
     }
@@ -41,7 +41,7 @@ public sealed class HostTests(TestDb db) : IClassFixture<TestDb>
     {
         using var host = TestHosts.BuildWithAllWorkers(db.ConnectionString);
 
-        Assert.Equal(10, host.Services.GetServices<IHostedService>().OfType<LoopWorker>().Count());
+        Assert.Equal(11, host.Services.GetServices<IHostedService>().OfType<LoopWorker>().Count());
         await host.StartAsync(TestContext.Current.CancellationToken);
         await host.StopAsync(TestContext.Current.CancellationToken);
     }

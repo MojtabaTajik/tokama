@@ -75,7 +75,7 @@ public static class PickValidator
             var check = Check(pick, item, interests, exceptionalUsed);
             if (check.Problem is { } problem)
             {
-                rejections.Add(new Rejection(n, id, problem.Kind, problem.Message));
+                rejections.Add(new Rejection(n, id, problem.Kind, problem.Message, problem.Topic));
                 continue;
             }
 
@@ -96,11 +96,12 @@ public static class PickValidator
         return new ValidationResult(finished, Scores(root, items), rejections, warnings, headline);
     }
 
-    private sealed record Problem(string Kind, string Message);
+    private sealed record Problem(string Kind, string Message, string? Topic = null);
 
     private sealed record Checked(Problem? Problem, string Weight, string Rule, string Tab, string Reason);
 
-    private static Checked Fail(string kind, string message) => new(new Problem(kind, message), "", "", "", "");
+    private static Checked Fail(string kind, string message, string? topic = null) =>
+        new(new Problem(kind, message, topic), "", "", "", "");
 
     private static Checked Check(JsonElement pick, WindowItem item, ParsedInterests interests, int exceptionalUsed)
     {
@@ -113,6 +114,7 @@ public static class PickValidator
         string weight;
         string ruleName;
         string tab;
+        string? matched = null; // the topic the pick named, for a refusal after this point
         if (hasRule && rule == Exceptional)
         {
             weight = Exceptional;
@@ -135,7 +137,7 @@ public static class PickValidator
                     $"rule {(hasRule ? $"'{rule}'" : "(missing)")} is not a topic in your interests");
             }
 
-            ruleName = topic.Name;
+            ruleName = matched = topic.Name;
             weight = topic.Weight;
             tab = topic.GroupKey ?? OtherTab;
             if (InterestsParser.IsVulnerabilityTopic(topic.Name)
@@ -157,7 +159,7 @@ public static class PickValidator
                 return Fail(RejectionKinds.NeedsReason,
                     weight == Exceptional
                         ? "an exceptional pick needs an exceptional_reason"
-                        : "a low pick needs an exceptional_reason");
+                        : "a low pick needs an exceptional_reason", matched);
             }
         }
 
@@ -165,20 +167,20 @@ public static class PickValidator
         if (evidence is not { ValueKind: JsonValueKind.Array } quotes
             || quotes.GetArrayLength() is < 1 or > MaxQuotes)
         {
-            return Fail(RejectionKinds.EvidenceCount, "evidence must be a list of 1 to 3 quotes");
+            return Fail(RejectionKinds.EvidenceCount, "evidence must be a list of 1 to 3 quotes", matched);
         }
 
         foreach (var quote in quotes.EnumerateArray())
         {
             if (!JsonText.TryGetString(quote, out var q) || !TextNorm.IsEvidenceText(TextNorm.EdgeTrim(q)))
             {
-                return Fail(RejectionKinds.ShortQuote, "evidence quotes must be at least 4 words, not only numbers");
+                return Fail(RejectionKinds.ShortQuote, "evidence quotes must be at least 4 words, not only numbers", matched);
             }
 
             if (!QuoteMatcher.QuoteFound(item.Title, item.Summary, q))
             {
                 return Fail(RejectionKinds.QuoteNotFound,
-                    "evidence quote not found in the title or summary: '" + PlainText.Take(q, 60) + "'");
+                    "evidence quote not found in the title or summary: '" + PlainText.Take(q, 60) + "'", matched);
             }
         }
 

@@ -1,0 +1,131 @@
+@using Tokama.Features.Interests.PickQuiz
+@using Tokama.Shared.Text
+@model TryBox
+@* The top of /interests: the offer of a quiz, the way back into one, its outcome and what was tried since, or nothing. *@
+@{
+    var state = Model.State;
+    var total = state.Articles.Count;
+    var all = (int n) => n == total ? $"all {total}" : $"{n} of {total}";
+    var parts = (string miss, string pick, TryList list) => string.Join(" and ", new[]
+    {
+        list.Missed.Count > 0 ? $"{miss} {list.Missed.Count} you wanted" : null,
+        list.Unwanted.Count > 0 ? $"{pick} {list.Unwanted.Count} you didn’t" : null,
+    }.Where(p => p is not null));
+    var focus = Model.Focus ? "autofocus" : null;
+}
+@if (state.Quiz is null && !state.CanStart)
+{
+}
+else if (state.Quiz is null || (!state.Finished && (state.CanStart || state.Answered == 0)))
+{
+  <partial name="/Features/Interests/PickQuiz/_Offer.cshtml" model="state" />
+}
+else if (!state.Finished)
+{
+  <section class="card interests-check interests-check--offer" aria-labelledby="interests-check-title">
+    <div class="interests-check__offer-text">
+      <h2 class="interests-check__title" id="interests-check-title">Check my picks: @ReadSentence.Count(state.Open, "article") to go</h2>
+      <p class="interests-check__text">Your @ReadSentence.Count(state.Answered, "answer") @(state.Answered == 1 ? "is" : "are") kept.</p>
+    </div>
+    <a class="button" href="/interests/check">Carry on</a>
+  </section>
+}
+else if (Model.Outcome is not null)
+{
+  <partial name="/Features/Interests/PickQuiz/_TryResult.cshtml" model="Model" />
+}
+else if (state.Stale)
+{
+  var checkedOn = Model.Words.Date(state.Quiz.CreatedAt);
+  <section class="card interests-check" aria-labelledby="interests-check-title">
+    <div class="interests-check__head">
+      <h2 class="interests-check__title" id="interests-check-title">Tokama agreed with you on @all(state.Agreed)</h2>
+      <span class="chip"><tk-icon name="clock" class="icon--sm" />@checkedOn</span>
+    </div>
+    <p class="interests-check__text">@(Model.HasRanking ? $"That check is from {checkedOn}. Its articles are too old to try changes on, and your digests have moved on." : "That check is old, and your digests have moved on.")</p>
+    @if (state.CanStart)
+    {
+      <form method="post" action="/interests/check?handler=Start" asp-antiforgery="true">
+        <input type="hidden" name="from" value="@state.Quiz.Id">
+        <button class="button" type="submit">Check my picks again</button>
+      </form>
+    }
+    else
+    {
+      <p class="interests-check__text">@state.Next!.WhyNot</p>
+    }
+  </section>
+}
+else
+{
+  // The saved list's own run where it has one, else the picks the quiz asked about.
+  var list = Model.Saved ?? TryList.OfQuiz(state.Articles);
+  var fresh = Model.Saved is not null;
+  var perfect = list.Agreed == total;
+  TryChip[] rows =
+  [
+      .. list.Missed.Select(r => new TryChip(r, "Missed")),
+      .. list.Unwanted.Select(r => new TryChip(r, "Picked, not wanted")),
+  ];
+  // After a failed try or at the limit the box promises nothing about the next digest.
+  var stopped = Model.Failed is not null || Model.Notice is { Title: not null };
+  <section class="card interests-check" aria-labelledby="interests-check-title" tabindex="-1" autofocus="@focus">
+    <div class="interests-check__head">
+      <h2 class="interests-check__title" id="interests-check-title">@(fresh ? "Your saved list agrees" : "Tokama agreed") with you on @all(list.Agreed)</h2>
+    </div>
+    @if (Model.Notice is { } notice)
+    {
+      <tk-notice kind="@notice.Kind" block="@(notice.Title is not null)" title="@notice.Title">
+        @notice.Text
+        @if (notice.KeyLink is { } link)
+        {
+          <tk-notice-actions><a class="button button--sm" href="/settings/api-key" target="_blank" rel="noopener">@link</a></tk-notice-actions>
+        }
+      </tk-notice>
+    }
+    @if (perfect)
+    {
+      <p class="interests-check__text">@(Model.Trying ? "Nothing to fix. If you change your interests, press Try it to see that it stays that way." : "Nothing to fix.")</p>
+    }
+    else
+    {
+      <p class="interests-check__text">@(!Model.Trying
+          ? $"It {parts("missed", "picked", list)}. Change your interests below so the next digests fit better."
+          : fresh
+              ? $"On these {total} articles it still {parts("misses", "picks", list)}.{(stopped || Model.SaidSaved ? "" : " Your next digest uses this list.")}"
+              : $"It {parts("missed", "picked", list)}.")</p>
+      <partial name="/Features/Interests/PickQuiz/_TryRows.cshtml" model="rows" />
+    }
+    @if (Model.Trying)
+    {
+      if (!perfect && !fresh && !stopped && Model.Notice is null)
+      {
+        <tk-notice kind="info">Change your interests below, then press Try it. Tokama runs your changes on these same @total articles and shows what would be different. Nothing is saved until you press Save.</tk-notice>
+      }
+      <partial name="/Features/Interests/PickQuiz/_HowTrying.cshtml" model="state" />
+    }
+    else
+    {
+      <div class="interests-check__small">
+        <span>@Model.Words.Checked(state.Quiz.CreatedAt)</span>
+        @if (state.CanStart)
+        {
+          <form method="post" action="/interests/check?handler=Start" asp-antiforgery="true">
+            <input type="hidden" name="from" value="@state.Quiz.Id">
+            <button class="button button--link" type="submit">Check my picks again</button>
+          </form>
+        }
+      </div>
+    }
+    @if (Model.Failed is { } failed)
+    {
+      <div class="interests-check__foot">
+        <span>Nothing is saved. Press Try it again, or discard your changes.</span>
+        <form method="post" action="/interests?handler=Discard" asp-antiforgery="true" data-discard>
+          <input type="hidden" name="id" value="@failed">
+          <button class="button button--sm" type="submit">Discard changes</button>
+        </form>
+      </div>
+    }
+  </section>
+}

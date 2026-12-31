@@ -26,9 +26,10 @@ Pick a colour by what it is for, not by how it looks: an error is `--color-dange
 | `--color-text` | `#37352F` | `#DEDBD5` | Titles, body text and links |
 | `--color-text-secondary` | `#5F5D57` | `#B0ADA6` | Longer text under a title |
 | `--color-text-muted` | `#6B6963` | `#A3A099` | Help text and the small line under a row |
-| `--color-primary` | `#37352F` | `#DEDBD5` | The one filled button on a page |
-| `--color-primary-hover` | `#21201C` | `#F1EEE8` | That button under the pointer |
-| `--color-on-primary` | `#FCFBF8` | `#1A1918` | Text on it |
+| `--color-primary` | `#1F5BFF` | `#1F5BFF` | The one filled button on a page, and the current tab's icon on a phone |
+| `--color-primary-hover` | `#1A4FE0` | `#1A4FE0` | That button under the pointer |
+| `--color-primary-active` | `#1743C0` | `#1743C0` | That button while it is pressed |
+| `--color-on-primary` | `#FFFFFF` | `#FFFFFF` | Text on it |
 | `--color-accent` | `#1666B8` | `#7DB6F5` | What you pressed or chose, and the icon of a plain notice |
 | `--color-accent-wash` | `rgba(35, 131, 226, 0.13)` | `rgba(35, 131, 226, 0.24)` | Behind it |
 | `--color-focus` | `#2383E2` | `#4C9BEA` | The ring around the element that has the focus |

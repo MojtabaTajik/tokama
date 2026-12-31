@@ -1,0 +1,22 @@
+@using Tokama.Features.Interests.PickQuiz
+@model QuizState
+<details class="interests-check__fold">
+  <summary class="interests-check__fold-summary">How trying works<tk-icon name="chevron-down" class="icon--sm interests-check__fold-icon" /></summary>
+  <ul class="interests-check__facts">
+    <li>Trying never changes your saved interests or your digests.</li>
+    <li>The AI gets your interests and the @Model.Articles.Count articles. It never sees your answers.</li>
+    <li>The first try also runs your saved list, for a fair comparison, so it costs about twice as much.</li>
+    <li>A difference of one or two articles can be chance, so it counts as about the same.</li>
+    <li>A try can take a minute. Tokama runs at most @TryStore.TriesPerDay in 24 hours.</li>
+    @if (Model.CanStart)
+    {
+      <li>
+        Want other articles?
+        <form class="interests-check__inline" method="post" action="/interests/check?handler=Start" asp-antiforgery="true">
+          <input type="hidden" name="from" value="@Model.Quiz!.Id">
+          <button class="button button--link" type="submit">Check my picks again</button>
+        </form>
+      </li>
+    }
+  </ul>
+</details>

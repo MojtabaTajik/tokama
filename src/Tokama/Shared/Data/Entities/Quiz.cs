@@ -36,6 +36,9 @@ public sealed class QuizArticle
 
     public string Excerpt { get; set; } = "";
 
+    /// <summary>Set by a try, which sends it; null also when the article names none.</summary>
+    public string? Author { get; set; }
+
     /// <summary>Whether a digest picked it, rather than leaving it out.</summary>
     public bool Picked { get; set; }
 
