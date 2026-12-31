@@ -63,7 +63,7 @@ public sealed class CacheHeaderTests(TestDb db) : IClassFixture<TestDb>
         var href = System.Text.RegularExpressions.Regex.Match(page, "href=\"(/styles/[0-9a-f]{16}/app\\.css)\"").Groups[1].Value;
 
         var font = await client.GetAsync("/_content/Tokama/shared/fonts/inter-variable-4.1.woff2", TestContext.Current.CancellationToken);
-        var paper = await client.GetAsync("/_content/Tokama/shared/paper/paper-light-1.webp", TestContext.Current.CancellationToken);
+        var paper = await client.GetAsync("/_content/Tokama/shared/paper/paper-light-2.webp", TestContext.Current.CancellationToken);
         var bundle = await client.GetAsync(href, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, font.StatusCode);

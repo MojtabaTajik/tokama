@@ -4,41 +4,44 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   /* The grain of the paper: one tile that repeats, drawn for this ground. */
-  --paper-grain: url("/_content/Tokama/shared/paper/paper-dark-1.webp");
+  --paper-grain: url("/_content/Tokama/shared/paper/paper-dark-2.webp");
 
   /* Group: The page */
-  --color-bg: #1A1918;                               /* The page itself, and the phone tab bar */
-  --color-veil: rgba(26, 25, 24, 0.22);              /* Over the grain of the paper, so that it stays soft */
-  --color-side: rgba(255, 250, 240, 0.022);          /* The side bar, over the paper */
-  --color-card: rgba(255, 250, 240, 0.035);          /* Cards, over the paper */
-  --color-box: rgba(255, 250, 240, 0.045);           /* A box inside a page or a card: a quote, a command */
-  --color-surface: #242220;                          /* Text fields and menus, where no paper shows through */
-  --color-surface-2: #2A2826;                        /* A control on a field, and the letter of a feed */
-  --color-selected: rgba(255, 250, 240, 0.085);      /* Where you are: a nav link, a menu item */
+  --color-bg: #0E131D;                               /* The page itself, and the phone tab bar */
+  --color-veil: rgba(14, 19, 29, 0.3);               /* Over the grain of the paper, so that it stays soft */
+  --color-side: rgba(140, 175, 255, 0.03);           /* The side bar, over the paper */
+  --color-card: rgba(140, 175, 255, 0.055);          /* Cards, over the paper */
+  --color-box: rgba(140, 175, 255, 0.065);           /* A box inside a page or a card: a quote, a command */
+  --color-surface: #161D2B;                          /* Text fields and menus, where no paper shows through */
+  --color-surface-2: #1C2536;                        /* A control on a field, and the letter of a feed */
+  --color-selected: rgba(92, 140, 255, 0.18);        /* Where you are: a nav link, a menu item */
 
   /* Group: Lines */
-  --color-border: rgba(255, 250, 240, 0.1);          /* Hairlines between rows and around cards */
-  --color-border-strong: rgba(255, 250, 240, 0.18);  /* Outlines of buttons, and the card that is open */
-  --color-border-control: #7F7C76;                   /* Outlines of fields, checkboxes and choices */
+  --color-border: rgba(160, 190, 255, 0.13);         /* Hairlines between rows and around cards */
+  --color-border-strong: rgba(160, 190, 255, 0.22);  /* Outlines of buttons, and the card that is open */
+  --color-border-control: #6B7A93;                   /* Outlines of fields, checkboxes and choices */
 
   /* Group: Text */
-  --color-text: #DEDBD5;                             /* Titles, body text and links */
-  --color-text-secondary: #B0ADA6;                   /* Longer text under a title */
-  --color-text-muted: #A3A099;                       /* Help text and the small line under a row */
+  --color-text: #E3E9F2;                             /* Titles, body text and links */
+  --color-text-secondary: #B8C2D0;                   /* Longer text under a title */
+  --color-text-muted: #97A3B4;                       /* Help text and the small line under a row */
 
   /* Group: Controls */
-  --color-primary: #1F5BFF;                          /* The one filled button on a page, and the current tab's icon on a phone */
+  --color-primary: #1F5BFF;                          /* The one filled button on a page */
   --color-primary-hover: #1A4FE0;                    /* That button under the pointer */
   --color-primary-active: #1743C0;                   /* That button while it is pressed */
   --color-on-primary: #FFFFFF;                       /* Text on it */
-  --color-accent: #7DB6F5;                           /* What you pressed or chose, and the icon of a plain notice */
-  --color-accent-wash: rgba(35, 131, 226, 0.24);     /* Behind it */
-  --color-focus: #4C9BEA;                            /* The ring around the element that has the focus */
-  --color-mark: #574621;                             /* The highlighter behind a word */
+  --color-current: #7FA6FF;                          /* The page and the tab you are on: the icon, and the line under the tab */
+  --color-accent: #8AB4FF;                           /* What you pressed or chose, and the icon of a plain notice */
+  --color-accent-wash: rgba(31, 91, 255, 0.28);      /* Behind it */
+  --color-focus: #7FB2FF;                            /* The ring around the element that has the focus */
+  --color-mark: #1D3FA8;                             /* The highlighter behind a word */
 
   /* Group: Messages */
   --color-ok: #6CBF8B;                               /* It worked */
   --color-warn: #E0B062;                             /* Look at this */
+  --color-ok-wash: rgba(108, 191, 139, 0.12);       /* Behind a message that it worked */
+  --color-warn-wash: #3A2E12;                        /* Behind a warning */
   --color-danger: #FF9A8F;                           /* It failed, or this removes something */
   --color-urgent: #FF9A8F;                           /* The tag “Act now” */
   --color-urgent-wash: rgba(224, 62, 48, 0.24);      /* Behind it */
@@ -56,9 +59,9 @@
   --color-topic-5-wash: #28445C;                     /* Behind it */
   --color-topic-6: #F5D2DF;                          /* The sixth topic */
   --color-topic-6-wash: #5A2F43;                     /* Behind it */
-  --color-tag: #D8D5CE;                              /* Every other tag, such as “Update” or “Other” */
-  --color-tag-wash: #403E3A;                         /* Behind it */
+  --color-tag: #C9D3E2;                              /* Every other tag, such as “Update” or “Other” */
+  --color-tag-wash: #2A3446;                         /* Behind it */
 
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.2);       /* a card on the page */
-  --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.5);    /* menus, and the side panel over the page */
+  --shadow-card: 0 1px 3px rgba(0, 4, 16, 0.24);     /* a card on the page */
+  --shadow-float: 0 12px 40px rgba(0, 4, 16, 0.55);  /* menus, and the side panel over the page */
 }

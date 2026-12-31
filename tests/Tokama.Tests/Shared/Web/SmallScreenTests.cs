@@ -57,6 +57,28 @@ public sealed class SmallScreenTests(TestDb db, BrowserFixture browser) : IClass
         Assert.True(await InViewAsync(page, parts), $"two lines at a height of {height}");
     }
 
+    // On a wide window the side bar marks one place: the settings page that is open, not "Settings" above it too. The tab
+    // bar of a phone has only "Settings", which keeps its blue.
+    [Theory]
+    [InlineData(1440, false, true)]
+    [InlineData(390, true, false)]
+    public async Task One_icon_is_blue_on_a_settings_page(int width, bool settings, bool page)
+    {
+        await using var session = await OpenAsync(width, 844);
+        await session.Page.GotoAsync("/settings/schedule");
+
+        // "Settings" in the bar, and the page's own link in the menu below it (hidden icons on a phone).
+        var colours = await session.Page.EvaluateAsync<string[]>(
+            """
+            () => [".nav__link[href='/settings/schedule'] .nav__icon", ".subnav__link[aria-current] .subnav__icon"].map(s => {
+              const icon = document.querySelector(s);
+              return icon.getClientRects().length ? getComputedStyle(icon).color : '';
+            })
+            """);
+
+        Assert.Equal([settings, page], colours.Select(c => c == "rgb(31, 91, 255)"));
+    }
+
     [Fact]
     public async Task With_no_day_picked_the_days_and_their_message_are_in_view()
     {
