@@ -57,7 +57,7 @@ public sealed class NavNoticeTagHelper(IEnumerable<INavNotice> notices) : TagHel
     private static TagBuilder Button(NavNotice notice)
     {
         var button = new TagBuilder("a");
-        button.AddCssClass("chip chip--ok nav__update");
+        button.AddCssClass("nav__update");
         button.Attributes["href"] = notice.Href;
         button.InnerHtml.AppendHtml(Icons.Svg("arrow-up", "icon--sm")).Append($"Update to {notice.Version}");
         return button;
