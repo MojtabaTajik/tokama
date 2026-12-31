@@ -128,6 +128,16 @@ public sealed partial class StyleRulesTests
     [global::Xunit.InlineData("dark", "--color-text-secondary", "--color-warn-wash", 4.5)]
     [global::Xunit.InlineData("dark", "--color-urgent", "--color-urgent-wash/--color-bg", 4.5)]
     [global::Xunit.InlineData("dark", "--color-urgent", "--color-urgent-wash/--color-card/--color-bg", 4.5)]
+    [global::Xunit.InlineData("light", "--color-ok", "--color-ok-wash/--color-bg", 4.5)]
+    [global::Xunit.InlineData("light", "--color-ok", "--color-ok-wash/--color-card/--color-bg", 4.5)]
+    [global::Xunit.InlineData("light", "--color-ok", "--color-ok-wash/--color-selected/--color-side/--color-bg", 4.5)]
+    [global::Xunit.InlineData("light", "--color-danger", "--color-danger-wash/--color-bg", 4.5)]
+    [global::Xunit.InlineData("light", "--color-danger", "--color-danger-wash/--color-card/--color-bg", 4.5)]
+    [global::Xunit.InlineData("dark", "--color-ok", "--color-ok-wash/--color-bg", 4.5)]
+    [global::Xunit.InlineData("dark", "--color-ok", "--color-ok-wash/--color-card/--color-bg", 4.5)]
+    [global::Xunit.InlineData("dark", "--color-ok", "--color-ok-wash/--color-selected/--color-side/--color-bg", 4.5)]
+    [global::Xunit.InlineData("dark", "--color-danger", "--color-danger-wash/--color-bg", 4.5)]
+    [global::Xunit.InlineData("dark", "--color-danger", "--color-danger-wash/--color-card/--color-bg", 4.5)]
     public void Theme_colour_pairs_meet_their_contrast(string theme, string foreground, string background, double minimum)
     {
         var text = Read($"src/Tokama/Styles/Shared/Tokens/Themes/{theme}.css");
@@ -159,6 +169,16 @@ public sealed partial class StyleRulesTests
         var below = Colour(themeCss, names[^1]);
         for (var i = names.Length - 2; i >= 0; i--)
         {
+            // The washes of a message are its colour at 12%, set in tokens.css for every theme.
+            var mix = Regex.Match(Read("src/Tokama/Styles/Shared/Tokens/tokens.css"), Regex.Escape(names[i]) + @":\s*color-mix\(in srgb, var\((--[a-z-]+)\) (\d+)%, transparent\)");
+            if (mix.Success)
+            {
+                var colour = Colour(themeCss, mix.Groups[1].Value);
+                below = Painted(below, channel => int.Parse(colour.AsSpan(1 + (channel * 2), 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture),
+                    int.Parse(mix.Groups[2].Value, CultureInfo.InvariantCulture) / 100.0);
+                continue;
+            }
+
             var wash = Regex.Match(themeCss, Regex.Escape(names[i]) + @":\s*rgba\((\d+), (\d+), (\d+), (0\.\d+)\)");
             if (!wash.Success)
             {
@@ -166,17 +186,19 @@ public sealed partial class StyleRulesTests
                 continue;
             }
 
-            var alpha = double.Parse(wash.Groups[4].Value, CultureInfo.InvariantCulture);
-            below = "#" + string.Concat(Enumerable.Range(0, 3).Select(channel =>
-            {
-                var under = int.Parse(below.AsSpan(1 + (channel * 2), 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-                var over = int.Parse(wash.Groups[channel + 1].Value, CultureInfo.InvariantCulture);
-                return ((int)Math.Round((over * alpha) + (under * (1 - alpha)))).ToString("X2", CultureInfo.InvariantCulture);
-            }));
+            below = Painted(below, channel => int.Parse(wash.Groups[channel + 1].Value, CultureInfo.InvariantCulture),
+                double.Parse(wash.Groups[4].Value, CultureInfo.InvariantCulture));
         }
 
         return below;
     }
+
+    private static string Painted(string below, Func<int, int> over, double alpha) => "#" + string.Concat(
+        Enumerable.Range(0, 3).Select(channel =>
+        {
+            var under = int.Parse(below.AsSpan(1 + (channel * 2), 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            return ((int)Math.Round((over(channel) * alpha) + (under * (1 - alpha)))).ToString("X2", CultureInfo.InvariantCulture);
+        }));
 
     private static double Contrast(string a, string b)
     {

@@ -147,9 +147,9 @@
 <text x="24" y="1176" class="g">MESSAGES</text>
 <rect x="16" y="1188" width="848" height="240" rx="10" fill="#FFFFFF" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1196" width="44" height="24" rx="6" fill="#F6F8FC"/>
-<rect x="28" y="1196" width="44" height="24" rx="6" fill="#256B45" stroke="rgba(11, 31, 77, 0.2)"/>
+<rect x="28" y="1196" width="44" height="24" rx="6" fill="#236642" stroke="rgba(11, 31, 77, 0.2)"/>
 <text x="88" y="1213" class="n">--color-ok</text>
-<text x="300" y="1213" class="v">#256B45</text>
+<text x="300" y="1213" class="v">#236642</text>
 <text x="500" y="1213" class="u">It worked</text>
 <line x1="16" x2="864" y1="1228" y2="1228" stroke="rgba(11, 31, 77, 0.12)"/>
 <rect x="28" y="1236" width="44" height="24" rx="6" fill="#F6F8FC"/>

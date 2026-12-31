@@ -35,7 +35,7 @@ Pick a colour by what it is for, not by how it looks: an error is `--color-dange
 | `--color-accent-wash` | `rgba(31, 91, 255, 0.12)` | `rgba(31, 91, 255, 0.28)` | Behind it |
 | `--color-focus` | `#1A4FE0` | `#7FB2FF` | The ring around the element that has the focus |
 | `--color-mark` | `#F7E9C6` | `#574621` | The highlighter behind a word |
-| `--color-ok` | `#256B45` | `#6CBF8B` | It worked |
+| `--color-ok` | `#236642` | `#6CBF8B` | It worked |
 | `--color-warn` | `#8A5300` | `#E0B062` | Look at this |
 | `--color-warn-wash` | `#FFF0D2` | `#30281A` | Behind a warning |
 | `--color-danger` | `#A32D24` | `#FF9A8F` | It failed, or this removes something |
