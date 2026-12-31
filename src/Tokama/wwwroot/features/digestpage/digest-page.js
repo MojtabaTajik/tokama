@@ -14,6 +14,8 @@
     if (!panel || panel.open) return;
     current()?.close();
     if (phone.matches) panel.showModal(); else panel.show();
+    // Beside the page, the panel narrows it and what was pressed moves down: bring it back into sight.
+    if (!phone.matches) el.scrollIntoView({ block: 'nearest' });
     from = el.querySelector('[data-panel-link]');
     mark(el.dataset.pickId);
   };
