@@ -16,7 +16,17 @@
 .interests-check__quiz, .interests-check__result { display: flex; flex-direction: column; gap: var(--space-6); max-width: 46rem; }
 .interests-check__result { gap: var(--space-7); }
 .interests-check__item { align-items: flex-start; gap: var(--space-5); padding: var(--space-5) 0; scroll-margin-top: var(--space-5); }
-.interests-check__excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: var(--space-1); color: var(--color-text-secondary); overflow-wrap: anywhere; }
+/* The icon follows the title's last word and never wraps alone: the title keeps the room at its end, and the icon,
+   pulled back into it, takes none of its own. A word joiner does not hold an icon to a word. */
+.interests-check__name { padding-inline-end: calc(var(--space-5) + var(--space-2)); }
+.interests-check__out { display: inline-block; margin-inline-start: calc(var(--space-5) * -1); vertical-align: calc(var(--space-icon-offset-sm) * -1); color: var(--color-text-muted); }
+.interests-check__excerpt, .interests-check__full { margin-top: var(--space-1); color: var(--color-text-secondary); overflow-wrap: anywhere; }
+/* Open, the whole text stands in the place of its start. */
+.interests-check__excerpt:has(+ .interests-check__more[open]) { display: none; }
+.interests-check__toggle { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--size-control-sm); font-size: var(--font-size-small); font-weight: var(--font-weight-strong); color: var(--color-text-secondary); cursor: pointer; list-style: none; }
+.interests-check__toggle::-webkit-details-marker { display: none; }
+.interests-check__more:not([open]) .interests-check__hide, .interests-check__more[open] .interests-check__show { display: none; }
+.interests-check__more[open] .interests-check__chevron { transform: rotate(180deg); }
 .interests-check__answers { display: flex; gap: var(--space-3); }
 .interests-check__tick { display: none; }
 .interests-check__answer[aria-pressed="true"] .interests-check__tick { display: block; }
@@ -26,9 +36,14 @@
 .interests-check__section { display: flex; flex-direction: column; gap: var(--space-3); }
 
 @media (max-width: 720px) {
+  .interests-check__toggle { min-height: var(--size-control); }
   .interests-check__item { gap: var(--space-4); }
   .interests-check__answer { flex: 1 1 0; }
   .interests-check__bar { bottom: calc(var(--size-tabbar) + var(--space-safe-bottom)); }
+  /* A long text would push the answers off the screen: while it is open they stay above the tab bar, and the progress
+     bar, which would have to stand between them, goes back to the end of the list. */
+  .interests-check__item:has(.interests-check__more[open]) .interests-check__answers { position: sticky; bottom: calc(var(--size-tabbar) + var(--space-safe-bottom)); z-index: 1; padding: var(--space-3) 0; border-top: var(--border-width) solid var(--color-border); background: var(--color-bg); }
+  .interests-check__quiz:has(.interests-check__more[open]) .interests-check__bar { position: static; }
 }
 @media (max-height: 560px) {
   .interests-check__bar { position: static; }

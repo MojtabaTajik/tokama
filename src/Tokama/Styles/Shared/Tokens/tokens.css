@@ -40,7 +40,7 @@
   --space-code-inline: 0.35em;
   --space-mark: 0.06em;             /* the flame highlighter's inset */
   --space-icon-offset: 0.15em;      /* .notice__icon */
-  --space-icon-offset-sm: 0.1em;    /* the icon in .field__error */
+  --space-icon-offset-sm: 0.1em;    /* the icon in .field__error and the link icon of a quiz title */
   --space-icon-offset-md: 0.2em;    /* the check beside the digest's last line */
   /* The device's safe area (notch, home indicator). 0 where there is none. */
   --space-safe-bottom: env(safe-area-inset-bottom, 0px);

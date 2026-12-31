@@ -13,6 +13,9 @@ public sealed class CheckModel(TokamaDbContext db, TimeProvider clock) : PageMod
 
     internal QuizWords Words { get; private set; } = null!;
 
+    /// <summary>By position; filled when the quiz itself is drawn.</summary>
+    internal Dictionary<int, ArticleText> Texts { get; private set; } = [];
+
     /// <summary>The result was asked for.</summary>
     public bool Asked { get; private set; }
 
@@ -21,6 +24,10 @@ public sealed class CheckModel(TokamaDbContext db, TimeProvider clock) : PageMod
         Asked = result;
         State = await QuizStore.StateAsync(db, clock.GetUtcNow(), ct);
         Words = await QuizWords.LoadAsync(db, clock.GetUtcNow(), ct);
+        if (State.Quiz is not null && !(result && State.Finished))
+        {
+            Texts = await QuizStore.TextsAsync(db, State.Articles, ct);
+        }
     }
 
     public async Task<IActionResult> OnPostStartAsync(long from, CancellationToken ct)

@@ -8,8 +8,9 @@ namespace Tokama.Tests.Features.Interests.PickQuiz;
 /// <summary>Invented articles of one finished digest, as a quiz reads them.</summary>
 internal static class QuizSeed
 {
-    public const string Excerpt =
-        "A long enough start of an invented article: what was tried, what it cost, and what the writer would change.";
+    /// <summary>Long enough for "Show more".</summary>
+    public static readonly string Excerpt = string.Join(' ', Enumerable.Repeat(
+        "A long enough start of an invented article: what was tried, what it cost, and what the writer would change.", 4));
 
     /// <summary>What only the model wrote about a pick. None of it may show while a quiz is open.</summary>
     public static readonly string[] Secrets =
