@@ -20,6 +20,11 @@ public sealed class CoverTextTests
     [InlineData("自転車で通勤した冬", "")]
     [InlineData("The word for bread is 面包", "")]
     [InlineData("Room ١٢", "")] // digits of another script
+    [InlineData("Say q\u0301 again", "")] // no one character holds both, though the font has each
+    [InlineData("Vowels a\u20DD", "")]
+    [InlineData("🚆!", "")]
+    [InlineData("\u00A0", "")]
+    [InlineData("… – !", "")]
     public void Only_what_the_font_has_is_drawn(string title, string drawn) =>
         Assert.Equal(drawn, CoverText.Drawable(title, Latin));
 

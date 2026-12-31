@@ -52,6 +52,34 @@ public sealed class CoverDrawingTests
         Assert.True(bottom.Red - bottom.Green > 20, bottom.ToString());
     }
 
+    /// <summary>On a light photo, what is white on the cover needs the veil to be read.</summary>
+    private static SKBitmap OnALightPhoto()
+    {
+        using var photo = new SKBitmap(1000, 1600);
+        photo.Erase(new SKColor(230, 230, 230));
+        using var jpeg = photo.Encode(SKEncodedImageFormat.Jpeg, 95);
+        return SKBitmap.Decode(CoverDrawing.Draw(jpeg.AsSpan(), "A", _date));
+    }
+
+    [Fact]
+    public void A_veil_darkens_a_light_photo_where_the_title_stands()
+    {
+        using var drawn = OnALightPhoto();
+
+        // Beside a short title, in its line; and high up, the photo as it is.
+        Assert.InRange(drawn.GetPixel(900, 1380).Red, 0, 110);
+        Assert.InRange(drawn.GetPixel(900, 100).Red, 220, 240);
+    }
+
+    [Fact]
+    public void The_logo_mark_is_left_of_the_date()
+    {
+        using var drawn = OnALightPhoto();
+
+        Assert.Contains(Enumerable.Range(85, 48), x => Enumerable.Range(1490, 48)
+            .Any(y => drawn.GetPixel(x, y) is { Blue: > 200, Red: < 80 }));
+    }
+
     [Fact]
     public void The_title_is_on_the_cover_and_the_date_below_it()
     {

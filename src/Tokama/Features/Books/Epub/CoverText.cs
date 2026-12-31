@@ -7,8 +7,9 @@ namespace Tokama.Features.Books.Epub;
 internal static class CoverText
 {
     /// <summary>
-    /// The title without what the font has no glyph for. Empty when a letter or a digit is missing: a title with holes
-    /// says something else than the title. A missing symbol or emoji is only dropped.
+    /// The title without what the font has no glyph for. Empty when it can't be drawn: a letter or a digit is missing
+    /// (a title with holes says something else than the title), an accent has no character of its own with its letter,
+    /// or no letter or digit is left. A missing symbol or emoji is only dropped.
     /// </summary>
     public static string Drawable(string title, Func<int, bool> hasGlyph)
     {
@@ -24,23 +25,30 @@ internal static class CoverText
             }
 
             var category = Rune.GetUnicodeCategory(rune);
-            if (category is UnicodeCategory.Control or UnicodeCategory.Format)
+            // The keycap is a mark by its category and part of an emoji by its use.
+            if (category is UnicodeCategory.Control or UnicodeCategory.Format || IsVariationSelector(rune) || rune.Value == 0x20E3)
             {
                 continue;
+            }
+
+            // Nothing would set a mark on its letter.
+            if (category is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark)
+            {
+                return "";
             }
 
             if (hasGlyph(rune.Value))
             {
                 kept.Append(rune.ToString());
             }
-            else if (Rune.IsLetterOrDigit(rune)
-                || (category is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark && !IsVariationSelector(rune)))
+            else if (Rune.IsLetterOrDigit(rune))
             {
                 return "";
             }
         }
 
-        return string.Join(' ', kept.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        var drawable = string.Join(' ', kept.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return drawable.EnumerateRunes().Any(Rune.IsLetterOrDigit) ? drawable : "";
     }
 
     /// <summary>

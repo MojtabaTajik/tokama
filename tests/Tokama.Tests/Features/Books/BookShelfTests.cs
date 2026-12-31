@@ -86,7 +86,40 @@ public sealed class BookShelfTests(TestDb db) : IClassFixture<TestDb>
 
         Assert.Same(photo, cover);
         var line = Assert.Single(logs.Lines);
-        Assert.Contains("Book 7 has the plain photo as its cover: drawing on it failed with InvalidDataException.", line, StringComparison.Ordinal);
+        Assert.Contains(
+            "Book 7 has the plain photo as its cover: drawing on it failed with InvalidDataException, inner exception none.",
+            line, StringComparison.Ordinal);
+        Assert.Contains("CoverDrawing.Draw", line, StringComparison.Ordinal);
         Assert.DoesNotContain("private", line, StringComparison.Ordinal);
     }
+
+    /// <summary>How a library that does not load looks: the cause is inside, and a message could hold anything.</summary>
+    [Fact]
+    public void The_log_of_a_failed_cover_names_the_cause_and_where_it_was_but_no_message()
+    {
+        using var logs = new CapturingLoggerProvider();
+        using var loggers = new LoggerFactory([logs]);
+        var failure = Record.Exception(Fail)!;
+
+        ShelfLog.CoverNotDrawn(loggers.CreateLogger<BookShelf>(), 7, failure);
+
+        var line = Assert.Single(logs.Lines);
+        Assert.Contains("failed with InvalidOperationException, inner exception DllNotFoundException.", line, StringComparison.Ordinal);
+        Assert.Contains(nameof(FailInside), line, StringComparison.Ordinal);
+        Assert.DoesNotContain("private", line, StringComparison.Ordinal);
+
+        static void Fail()
+        {
+            try
+            {
+                FailInside();
+            }
+            catch (DllNotFoundException e)
+            {
+                throw new InvalidOperationException("A private title", e);
+            }
+        }
+    }
+
+    private static void FailInside() => throw new DllNotFoundException("A private title");
 }

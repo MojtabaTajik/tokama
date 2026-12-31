@@ -127,8 +127,7 @@ public sealed class BookShelf(TokamaDbContext db, ILogger<BookShelf> logger)
         }
         catch (Exception e)
         {
-            // The type alone: a message could hold the title.
-            ShelfLog.CoverNotDrawn(logger, bookId, e.GetType().Name);
+            ShelfLog.CoverNotDrawn(logger, bookId, e);
             return photo;
         }
     }
