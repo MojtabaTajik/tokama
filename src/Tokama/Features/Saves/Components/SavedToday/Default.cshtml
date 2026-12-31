@@ -24,6 +24,10 @@
           <span class="saves-today__time">@row.ReadMinutes @(row.IsVideo ? "min video" : "min read")</span>
         }
       </div>
+      @if (link is not null)
+      {
+        <p class="saves__meta"><span>@link.Host</span></p>
+      }
       @if (note is { Status: SaveNoteStatus.Ok })
       {
         var read = note.Verdict == SaveVerdict.Read;
