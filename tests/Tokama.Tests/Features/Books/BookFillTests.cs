@@ -100,6 +100,26 @@ public sealed class BookFillTests(DatabaseFixture databases) : DigestTestBase(da
         Assert.DoesNotContain("picked by Tokama", string.Concat(harness.Handler.Requests.Select(r => r.Body)), StringComparison.Ordinal);
     }
 
+    // The book is chosen at its first try, which can be later than the time it was due.
+    [Fact]
+    public async Task A_save_archived_before_the_book_was_chosen_keeps_its_page_out_of_the_fill_and_a_later_one_does_not()
+    {
+        const string url = "https://site.example/link";
+        var reader = await ReaderAsync(2);
+        await reader.FillerAsync("filler", url: url);
+        var link = await reader.SaveAsync("link", Due.AddDays(-2), url, text: false);
+        var book = new Book { DueAt = Due.AddHours(-3), CreatedAt = Due.AddHours(-1) };
+        async Task<List<string>> ChosenAsync(DateTimeOffset archivedAt)
+        {
+            await reader.Reader.SqlAsync($"UPDATE saves SET archived_at = {archivedAt} WHERE id = {link}");
+            await using var context = Db.NewContext();
+            return [.. (await new BookPieces(context).OfBookAsync(book, 3, Ct)).Select(p => p.Title)];
+        }
+
+        Assert.DoesNotContain("filler", await ChosenAsync(Due.AddHours(-2)));
+        Assert.Contains("filler", await ChosenAsync(Due));
+    }
+
     [Theory]
     [InlineData(1, 0, 9, BookSkipReason.Own)]
     [InlineData(0, 2, 9, BookSkipReason.Text)]

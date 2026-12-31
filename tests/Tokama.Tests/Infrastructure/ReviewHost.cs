@@ -18,7 +18,7 @@ namespace Tokama.Tests.Infrastructure;
 
 /// <summary>
 /// The shared screenshot tool, not a test: it serves the real web host on loopback so a page can be opened in a
-/// browser and compared with its board (docs/design). Run it with
+/// browser and tried. The design boards are written by <c>Design/BoardTests</c>, not from here. Run it with
 /// <c>dotnet test tests/Tokama.Tests --filter "FullyQualifiedName~ReviewHost" --explicit only</c>.
 /// <list type="bullet">
 /// <item><c>https://localhost:5180</c>: signed out. <c>https://localhost:5181</c>: signed in as the owner.
@@ -77,14 +77,18 @@ public sealed class ReviewHost(TestDb db, DatabaseFixture databases) : IClassFix
     /// <summary>One line per slice that has sample rows: <c>await FeedsReviewData.InsertAsync(connectionString);</c>.</summary>
     private static async Task SeedAsync(string connectionString)
     {
-        await FeedsReviewData.InsertAsync(connectionString);
-        await ApiKeyReviewData.InsertAsync(connectionString);
-        await ScheduleReviewData.InsertAsync(connectionString);
-        await DigestPageReviewData.InsertAsync(connectionString);
+        var today = Variable("TOKAMA_REVIEW_TODAY");
+        await FeedsReviewData.InsertAsync(connectionString, activity: today is null);
+        await ApiKeyReviewData.InsertAsync(connectionString, Variable("TOKAMA_REVIEW_API_KEY_STATE") ?? "none");
+        await ScheduleReviewData.InsertAsync(
+            connectionString, int.TryParse(Variable("TOKAMA_REVIEW_SCHEDULE_DIGESTS"), CultureInfo.InvariantCulture, out var digests) ? digests : null);
+        await DigestPageReviewData.InsertAsync(connectionString, today);
         await SavesReviewData.InsertAsync(connectionString);
-        await BooksReviewData.InsertAsync(connectionString);
+        await BooksReviewData.InsertAsync(connectionString, Variable("TOKAMA_REVIEW_BOOK") ?? "on", Variable("TOKAMA_REVIEW_KINDLE") == "on");
         await UpdatesReviewData.InsertAsync(connectionString);
     }
+
+    private static string? Variable(string name) => Environment.GetEnvironmentVariable(name);
 
     private static WebApplicationFactory<Tokama.Web.Program> Start(string connectionString, int port, bool signedIn)
     {

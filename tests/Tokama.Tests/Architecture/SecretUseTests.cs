@@ -24,6 +24,7 @@ public sealed class SecretUseTests
                 "Tokama.Features.Books.Writing.BookRun",
                 "Tokama.Features.Digests.Run.DigestRun",
                 "Tokama.Features.Digests.Trial.TrialRanking",
+                "Tokama.Features.Interests.Suggest.SuggestRun",
                 "Tokama.Features.Saves.DigestNote.SaveNoteRun",
             ],
             Callers(method => method.Name == nameof(IApiKeySource.GetAsync) && typeof(IApiKeySource).IsAssignableFrom(method.DeclaringType)));
@@ -62,6 +63,7 @@ public sealed class SecretUseTests
                 "Tokama.Features.ApiKeys.StoredKeyCheck",   // "Check again": one test request, only the outcome leaves it
                 "Tokama.Features.Books.Writing.BookRun",
                 "Tokama.Features.Digests.Run.ProviderCall",
+                "Tokama.Features.Interests.Suggest.SuggestRun",
                 "Tokama.Features.Saves.DigestNote.SaveNoteRun",
             ],
             Callers(method => method.Name == "get_" + nameof(ResolvedApiKey.Key) && method.DeclaringType == typeof(ResolvedApiKey)));

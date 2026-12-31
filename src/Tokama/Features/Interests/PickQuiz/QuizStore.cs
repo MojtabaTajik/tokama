@@ -35,7 +35,7 @@ internal sealed record QuizState(
     }
 }
 
-/// <summary>The queries and writes of the quiz. It writes its own two tables, and cleans up the tries.</summary>
+/// <summary>The queries and writes of the quiz. It writes its own two tables, and cleans up the tries and the requests for suggestions.</summary>
 internal static class QuizStore
 {
     private const int _titleChars = 300;
@@ -127,23 +127,48 @@ internal static class QuizStore
             };
         }));
         await db.SaveChangesAsync(ct);
-        await CleanUpTriesAsync(db, now, ct);
+        await CleanUpRunsAsync(db, now, ct);
         await transaction.CommitAsync(ct);
     }
 
     /// <summary>
-    /// Closes the tries of the quizzes before and forgets their text. What a run cost stays for this month and last,
-    /// which the API key page shows; that also keeps the last 24 hours, which the limit counts. Only for
-    /// <see cref="StartAsync"/>, which has checked that no run waits or is being made.
+    /// Closes the tries and requests for suggestions of the quizzes before and forgets their text. What a call cost
+    /// stays for this month and last, which the API key page shows; that also keeps the last 24 hours, which the limits
+    /// count. Only for <see cref="StartAsync"/>, which has checked that no run waits or is being made.
     /// </summary>
-    private static async Task CleanUpTriesAsync(TokamaDbContext db, DateTimeOffset now, CancellationToken ct)
+    private static async Task CleanUpRunsAsync(TokamaDbContext db, DateTimeOffset now, CancellationToken ct)
     {
         var month = new DateTimeOffset(now.UtcDateTime.Year, now.UtcDateTime.Month, 1, 0, 0, 0, TimeSpan.Zero);
         var lastMonth = month.AddMonths(-1);
         await db.InterestTries.Where(t => t.CreatedAt < lastMonth).ExecuteDeleteAsync(ct);
+        await db.InterestSuggestions.Where(s => s.CreatedAt < lastMonth).ExecuteDeleteAsync(ct);
         DateTimeOffset? closed = now;
         await db.InterestTries.ExecuteUpdateAsync(
             s => s.SetProperty(t => t.Text, "").SetProperty(t => t.ClosedAt, t => t.ClosedAt ?? closed), ct);
+        // Few rows, and their JSON columns are cleared through the model.
+        foreach (var row in await db.InterestSuggestions.Where(s => s.ListText != "").ToListAsync(ct))
+        {
+            (row.ListText, row.FormText, row.Articles, row.Changes) = ("", "", [], []);
+            row.ClosedAt ??= now;
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Stores the text a run sends in the quiz's own copy, so that it reads the same when the item is pruned. An item's
+    /// text never changes, so this writes only the first time.
+    /// </summary>
+    public static async Task StoreTextsAsync(
+        TokamaDbContext db, IReadOnlyList<QuizArticle> articles, CancellationToken ct)
+    {
+        foreach (var article in await RefreshAsync(db, articles, ct))
+        {
+            await db.QuizArticles
+                .Where(a => a.QuizId == article.QuizId && a.Position == article.Position)
+                .ExecuteUpdateAsync(
+                    s => s.SetProperty(a => a.Excerpt, article.Excerpt).SetProperty(a => a.Author, article.Author), ct);
+        }
     }
 
     /// <summary>

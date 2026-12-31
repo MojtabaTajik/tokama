@@ -36,7 +36,7 @@ public sealed class BrowserFixture : IAsyncLifetime
     }
 
     /// <summary>An empty browser context, for pages that the web host does not serve.</summary>
-    public Task<IBrowserContext> NewContextAsync() => _browser!.NewContextAsync();
+    public Task<IBrowserContext> NewContextAsync(BrowserNewContextOptions? options = null) => _browser!.NewContextAsync(options);
 
     /// <summary>
     /// The real web host on a loopback port, and a browser page signed in by the test header. https with a

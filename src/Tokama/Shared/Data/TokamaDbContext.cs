@@ -37,6 +37,9 @@ public sealed class TokamaDbContext(DbContextOptions<TokamaDbContext> options)
 
     public DbSet<InterestTry> InterestTries => Set<InterestTry>();
 
+    /// <summary>Owner: Interests.</summary>
+    public DbSet<InterestSuggestion> InterestSuggestions => Set<InterestSuggestion>();
+
     public DbSet<Digest> Digests => Set<Digest>();
 
     public DbSet<Pick> Picks => Set<Pick>();

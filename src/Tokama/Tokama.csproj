@@ -24,6 +24,7 @@
     <EmbeddedResource Include="Features/Tags/starter-tags.json" LogicalName="Tokama.Features.Tags.starter-tags.json" />
     <EmbeddedResource Include="Shared/Ai/Providers/Anthropic/models.json" LogicalName="Tokama.Shared.Ai.Providers.Anthropic.models.json" />
     <EmbeddedResource Include="Features/Digests/Ranking/DigestPrompt.md" LogicalName="Tokama.Features.Digests.Ranking.DigestPrompt.md" />
+    <EmbeddedResource Include="Features/Interests/Suggest/SuggestPrompt.md" LogicalName="Tokama.Features.Interests.Suggest.SuggestPrompt.md" />
     <EmbeddedResource Include="Features/Saves/DigestNote/SaveNotePrompt.md" LogicalName="Tokama.Features.Saves.DigestNote.SaveNotePrompt.md" />
     <EmbeddedResource Include="Features/Books/Writing/BookOutlinePrompt.md" LogicalName="Tokama.Features.Books.Writing.BookOutlinePrompt.md" />
     <EmbeddedResource Include="Features/Books/Writing/BookChapterPrompt.md" LogicalName="Tokama.Features.Books.Writing.BookChapterPrompt.md" />

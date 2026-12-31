@@ -54,6 +54,10 @@ public sealed class StoredWordsTests
             feedback_events.action is one of click mark_read mark_unread not_interested should_have_picked undo undo_should_have_picked worth_it
             feedback_events.reason is one of already_knew duplicate off_topic shallow
             feeds.status is one of active failing gone
+            interest_suggestions.articles has picked position topic wanted
+            interest_suggestions.changes has articles details kind new_details new_weight reason skipped tab topic weight
+            interest_suggestions.changes.kind is one of add describe lower raise remove
+            interest_suggestions.status is one of failed ok queued waiting
             interest_tries.picks has position topic
             interest_tries.status is one of failed ok queued waiting
             item_pages.state is one of failed kept paywalled refused short skipped

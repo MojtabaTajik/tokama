@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Interests · Tokama</title>
+  
+  
+  
+  
+  
+  <meta name="apple-mobile-web-app-title" content="Tokama">
+<script>document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') || 'light';
+addEventListener('load', () => {
+  const phone = matchMedia('(max-width: 720px)').matches;
+  for (const d of document.querySelectorAll('dialog[open]')) if (phone || d.hasAttribute('data-modal')) { d.close(); d.showModal(); }
+  for (const t of document.querySelectorAll('[role=tab][aria-selected=true]')) t.parentElement.scrollLeft = t.offsetLeft - 16;
+  document.querySelector('[data-held]:not([hidden])')?.scrollIntoView({ block: 'center' });
+});</script><link rel="stylesheet" href="app.css"></head>
+<body class="shell shell--tabbar">
+    <div class="shell__side">
+      <div class="shell__brand"><a class="logo" href="/today" aria-label="Tokama">
+  <svg class="logo__mark" viewBox="9.5 6.5 49 49.5" aria-hidden="true" focusable="false">
+    <path class="logo__body" d="M57.6 36.6 C57.6 33.4 55.4 31 52 29 C49.6 27.6 47.4 26.4 45 25 C40 21.5 34 14 25 9.5 C21.5 8 16.5 9 15.5 12.5 C14 18 13.5 26 12.5 32 C12 38 11.5 42.5 12.5 46.5 C14 52 19 55 24.5 54.6 C26.5 54.5 28.3 53.7 30 53 C38 51.2 46 48.4 53 45.6 C56.4 44.2 57.6 40.4 57.6 36.6 Z"></path>
+    <ellipse class="logo__eye" cx="33" cy="28.6" rx="9.2" ry="9.2"></ellipse>
+    <ellipse class="logo__pupil" cx="33.8" cy="28.6" rx="2.7" ry="2.7"></ellipse>
+    <path class="logo__line" d="M57 39.8 C50 42.2 42 43.2 34 42.8 C29.5 42.6 25.5 41.2 22.5 38.8" fill="none" stroke-width="1.9" stroke-linecap="round"></path>
+  </svg>
+  <svg class="logo__word" viewBox="27 -700 3430 714" aria-hidden="true" focusable="false"><path fill="currentColor" d="M261 0Q216 0 189.5 -27Q163 -54 163 -99V-406H27V-493H163V-656H266V-493H413V-406H266V-117Q266 -87 294 -87H397V0Z M722 14Q648 14 590.5 -16.5Q533 -47 500 -104Q467 -161 467 -239V-254Q467 -332 500 -388.5Q533 -445 590.5 -476Q648 -507 722 -507Q796 -507 854 -476Q912 -445 945 -388.5Q978 -332 978 -254V-239Q978 -161 945 -104Q912 -47 854 -16.5Q796 14 722 14ZM722 -78Q790 -78 832.5 -121.5Q875 -165 875 -242V-251Q875 -328 833 -371.5Q791 -415 722 -415Q655 -415 612.5 -371.5Q570 -328 570 -251V-242Q570 -165 612.5 -121.5Q655 -78 722 -78Z M1081 0V-700H1184V-301H1200L1394 -493H1531L1282 -254L1539 0H1403L1200 -205H1184V0Z M1749 14Q1696 14 1654.5 -4Q1613 -22 1588.5 -57Q1564 -92 1564 -142Q1564 -193 1588.5 -226.5Q1613 -260 1655.5 -277Q1698 -294 1752 -294H1902V-326Q1902 -369 1876 -395Q1850 -421 1796 -421Q1743 -421 1715 -396Q1687 -371 1678 -331L1582 -362Q1594 -402 1620.5 -434.5Q1647 -467 1691 -487Q1735 -507 1797 -507Q1893 -507 1948 -458Q2003 -409 2003 -319V-116Q2003 -86 2031 -86H2073V0H1996Q1961 0 1939 -18Q1917 -36 1917 -67V-70H1902Q1894 -55 1878 -35Q1862 -15 1831 -0.5Q1800 14 1749 14ZM1764 -71Q1826 -71 1864 -106.5Q1902 -142 1902 -204V-214H1758Q1717 -214 1692 -196.5Q1667 -179 1667 -145Q1667 -111 1693 -91Q1719 -71 1764 -71Z M2148 0V-493H2249V-435H2265Q2279 -461 2310 -481Q2341 -501 2394 -501Q2449 -501 2482.5 -478.5Q2516 -456 2533 -421H2549Q2566 -455 2598.5 -478Q2631 -501 2691 -501Q2739 -501 2776 -481.5Q2813 -462 2835 -423.5Q2857 -385 2857 -328V0H2754V-320Q2754 -365 2729.5 -389.5Q2705 -414 2660 -414Q2612 -414 2583 -383Q2554 -352 2554 -294V0H2451V-320Q2451 -365 2426.5 -389.5Q2402 -414 2357 -414Q2309 -414 2280 -383Q2251 -352 2251 -294V0Z M3133 14Q3080 14 3038.5 -4Q2997 -22 2972.5 -57Q2948 -92 2948 -142Q2948 -193 2972.5 -226.5Q2997 -260 3039.5 -277Q3082 -294 3136 -294H3286V-326Q3286 -369 3260 -395Q3234 -421 3180 -421Q3127 -421 3099 -396Q3071 -371 3062 -331L2966 -362Q2978 -402 3004.5 -434.5Q3031 -467 3075 -487Q3119 -507 3181 -507Q3277 -507 3332 -458Q3387 -409 3387 -319V-116Q3387 -86 3415 -86H3457V0H3380Q3345 0 3323 -18Q3301 -36 3301 -67V-70H3286Q3278 -55 3262 -35Q3246 -15 3215 -0.5Q3184 14 3133 14ZM3148 -71Q3210 -71 3248 -106.5Q3286 -142 3286 -204V-214H3142Q3101 -214 3076 -196.5Q3051 -179 3051 -145Q3051 -111 3077 -91Q3103 -71 3148 -71Z"></path></svg>
+</a>
+</div>
+      <nav class="nav" aria-label="Main"><a class="nav__link" href="/today"><svg aria-hidden="true" class="icon nav__icon" focusable="false" viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"></path><path d="M18 14h-8"></path><path d="M15 18h-5"></path><path d="M10 6h8v4h-8V6Z"></path></svg><span>Today</span></a><a class="nav__link" href="/saved"><svg aria-hidden="true" class="icon nav__icon" focusable="false" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path></svg><span>Saved</span></a><a class="nav__link" href="/feeds"><svg aria-hidden="true" class="icon nav__icon" focusable="false" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1"></circle></svg><span>Feeds</span></a><a aria-current="page" class="nav__link" href="/interests"><svg aria-hidden="true" class="icon nav__icon" focusable="false" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg><span>Interests</span></a><a class="nav__link" href="/settings/schedule"><svg aria-hidden="true" class="icon nav__icon" focusable="false" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg><span>Settings</span></a></nav>
+      
+    </div>
+  <div class="shell__page">
+    <header class="shell__bar">
+        <p class="shell__name">Interests</p>
+      <div class="shell__end">
+        <a aria-label="Tokama 1.4.0, about" class="nav__version" href="/settings/about">1.4.0</a>
+        <button class="button button--icon appearance__toggle" type="button" popovertarget="appearance-menu" aria-label="Theme: Match my device" title="Theme"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg></button>
+<div class="appearance__menu" id="appearance-menu" popover="">
+  <form class="appearance__form" method="post" action="/theme">
+    <input type="hidden" name="returnUrl" value="/interests?handler=Try">
+      <button class="appearance__item" type="submit" name="theme" value="system" aria-pressed="true"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg><span>Match my device</span><svg aria-hidden="true" class="icon appearance__check" focusable="false" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg></button>
+      <button class="appearance__item" type="submit" name="theme" value="light" aria-pressed="false"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg><span>Light</span></button>
+      <button class="appearance__item" type="submit" name="theme" value="dark" aria-pressed="false"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg><span>Night</span></button>
+  </form>
+</div>
+
+      </div>
+    </header>
+    
+    <main class="shell__main">
+      <div class="page">
+  <div class="page__head">
+    <h1>Interests</h1>
+    <p class="page__lead">What you care about, in your own words. Every digest is ranked against this list.</p>
+  </div>
+
+      <button class="u-visually-hidden" type="submit" form="interests-form" tabindex="-1" aria-hidden="true">Save</button>
+      <section class="card interests-check" aria-labelledby="interests-check-title" tabindex="-1">
+    <div class="interests-check__head">
+      <h2 class="interests-check__title" id="interests-check-title">Tokama agreed with you on 16 of 20</h2>
+    </div>
+      <div class="notice notice--info" role="status"><svg aria-hidden="true" class="icon notice__icon" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><div class="notice__body"><div class="notice__text">
+        Nothing to try yet: the form holds your saved list. Change something first.
+      </div></div></div>
+      <p class="interests-check__text">It missed 3 you wanted and picked 1 you didn’t.</p>
+        <ul class="interests-check__rows">
+    <li class="row row--stack interests-check__row">
+      <div class="row__main">  <a class="row__title" href="https://journal.example/3/Left-1" target="_blank" rel="noopener noreferrer" dir="auto">How to fix a slow puncture without taking the wheel off</a>
+<p class="row__meta">
+  <span class="interests-check__source"><span aria-hidden="true" class="favicon--letter favicon">T</span><bdi>Two Wheels Weekly</bdi></span>
+</p>
+</div>
+      <div class="row__end"><span class="chip">
+        Missed</span></div>
+    </li>
+    <li class="row row--stack interests-check__row">
+      <div class="row__main">  <a class="row__title" href="https://journal.example/3/Left-2" target="_blank" rel="noopener noreferrer" dir="auto">Insulating a solid brick wall from the inside: what went wrong</a>
+<p class="row__meta">
+  <span class="interests-check__source"><span aria-hidden="true" class="favicon--letter favicon">W</span><bdi>Warm House Journal</bdi></span>
+</p>
+</div>
+      <div class="row__end"><span class="chip">
+        Missed</span></div>
+    </li>
+    <li class="row row--stack interests-check__row">
+      <div class="row__main">  <a class="row__title" href="https://journal.example/3/Left-3" target="_blank" rel="noopener noreferrer" dir="auto">Sourdough for people who gave up on sourdough</a>
+<p class="row__meta">
+  <span class="interests-check__source"><span aria-hidden="true" class="favicon--letter favicon">T</span><bdi>The Kitchen Shelf</bdi></span>
+</p>
+</div>
+      <div class="row__end"><span class="chip">
+        Missed</span></div>
+    </li>
+    <li class="row row--stack interests-check__row">
+      <div class="row__main">  <a class="row__title" href="https://journal.example/3/Picked-10" target="_blank" rel="noopener noreferrer" dir="auto">Our favourite air fryers of the year, ranked</a>
+<p class="row__meta">
+  <span class="interests-check__source"><span aria-hidden="true" class="favicon--letter favicon">T</span><bdi>The Kitchen Shelf</bdi></span>
+    <span>Picked under <bdi>Cooking</bdi></span>
+</p>
+</div>
+      <div class="row__end"><span class="chip">
+        Picked, not wanted</span></div>
+    </li>
+</ul>
+
+      <div class="interests-suggest__ask">
+        <button class="button" type="submit" form="interests-form" formaction="/interests?handler=Suggest">
+          Suggest changes
+            <span class="interests-check__price">· about $0.03</span>
+        </button>
+        <span>Tokama looks at these 4 articles and suggests up to 5 changes to your list. You accept or skip each one.</span>
+      </div>
+        <div class="notice notice--info" role="status"><svg aria-hidden="true" class="icon notice__icon" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><div class="notice__body"><div class="notice__text">Or change your interests below yourself, then press Try it. Tokama runs your changes on these same 20 articles and shows what would be different. Nothing is saved until you press Save.</div></div></div>
+      <details class="interests-check__fold">
+  <summary class="interests-check__fold-summary">How trying works<svg aria-hidden="true" class="icon icon--sm interests-check__fold-icon" focusable="false" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></summary>
+  <ul class="interests-check__facts">
+    <li>Trying never changes your saved interests or your digests.</li>
+    <li>The AI gets your interests and the 20 articles.</li>
+    <li>The first try also runs your saved list, for a fair comparison, so it costs about twice as much.</li>
+    <li>A difference of one or two articles can be chance, so it counts as about the same.</li>
+    <li>A try can take a minute. Tokama runs at most 10 in 24 hours.</li>
+  </ul>
+</details>
+
+  </section>
+
+
+    <form id="interests-form" method="post" action="/interests" autocomplete="off" class="interests__sheet u-action-bar" data-unsaved="">
+  <button class="u-visually-hidden" type="submit" tabindex="-1" aria-hidden="true">Save</button>
+  <input type="hidden" name="view" value="form">
+  <input type="hidden" name="base" value="2">
+  <input type="hidden" name="drawn" value="1797854400000">
+
+  
+  <p class="page__note">High shows whenever there’s real content. Medium when it teaches you something. Low only when it’s exceptional.</p>
+
+  <div class="interests__tabs">
+      <section class="card interests__tab" id="tab-1">
+        <div class="interests__tab-head">
+          <label class="interests__tab-label" for="tab-1-label">Tab</label>
+          <input id="tab-1-label" class="field__control interests__tab-name" type="text" name="tabs[0].label" value="Home" maxlength="40" placeholder="Tab name">
+          <div class="interests__tab-tools">
+            <button class="button button--quiet button--sm" type="submit" formaction="/interests?handler=RemoveTab&amp;tab=1">Remove tab</button>
+          </div>
+        </div>
+        
+          <p class="interests__cols" aria-hidden="true"><span>Topic</span><span>Priority</span><span>What you want from it</span></p>
+          <ul class="interests__topics">
+              <li class="interests__topic">
+                <label class="u-visually-hidden" for="tab-1-topic-1">Topic</label>
+                <input id="tab-1-topic-1" class="field__control" type="text" name="tabs[0].topics[0].name" value="Home energy" placeholder="Topic">
+                <label class="u-visually-hidden" for="tab-1-topic-1-weight">Priority</label>
+                <select id="tab-1-topic-1-weight" class="field__control interests__topic-weight" name="tabs[0].topics[0].weight">
+                  <option value="high" selected="selected">High</option>
+                  <option value="med">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+                <label class="u-visually-hidden" for="tab-1-topic-1-details">What you want from it</label>
+                <input id="tab-1-topic-1-details" class="field__control interests__topic-details" type="text" name="tabs[0].topics[0].details" value="heat pumps, insulation, real bills" placeholder="What you want from it (optional)">
+                <button class="button button--icon" type="submit" formaction="/interests?handler=RemoveTopic&amp;tab=1&amp;topic=1#tab-1" aria-label="Remove Home energy"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+                
+                
+              </li>
+              <li class="interests__topic">
+                <label class="u-visually-hidden" for="tab-1-topic-2">Topic</label>
+                <input id="tab-1-topic-2" class="field__control" type="text" name="tabs[0].topics[1].name" value="Cooking" placeholder="Topic">
+                <label class="u-visually-hidden" for="tab-1-topic-2-weight">Priority</label>
+                <select id="tab-1-topic-2-weight" class="field__control interests__topic-weight" name="tabs[0].topics[1].weight">
+                  <option value="high">High</option>
+                  <option value="med" selected="selected">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+                <label class="u-visually-hidden" for="tab-1-topic-2-details">What you want from it</label>
+                <input id="tab-1-topic-2-details" class="field__control interests__topic-details" type="text" name="tabs[0].topics[1].details" value="weeknight recipes, technique" placeholder="What you want from it (optional)">
+                <button class="button button--icon" type="submit" formaction="/interests?handler=RemoveTopic&amp;tab=1&amp;topic=2#tab-1" aria-label="Remove Cooking"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+                
+                
+              </li>
+              <li class="interests__topic">
+                <label class="u-visually-hidden" for="tab-1-topic-3">Topic</label>
+                <input id="tab-1-topic-3" class="field__control" type="text" name="tabs[0].topics[2].name" value="Gardening" placeholder="Topic">
+                <label class="u-visually-hidden" for="tab-1-topic-3-weight">Priority</label>
+                <select id="tab-1-topic-3-weight" class="field__control interests__topic-weight" name="tabs[0].topics[2].weight">
+                  <option value="high">High</option>
+                  <option value="med">Medium</option>
+                  <option value="low" selected="selected">Low</option>
+                </select>
+                <label class="u-visually-hidden" for="tab-1-topic-3-details">What you want from it</label>
+                <input id="tab-1-topic-3-details" class="field__control interests__topic-details" type="text" name="tabs[0].topics[2].details" value="small city gardens" placeholder="What you want from it (optional)">
+                <button class="button button--icon" type="submit" formaction="/interests?handler=RemoveTopic&amp;tab=1&amp;topic=3#tab-1" aria-label="Remove Gardening"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+                
+                
+              </li>
+          </ul>
+          <div><button class="button button--quiet button--sm" type="submit" formaction="/interests?handler=AddTopic&amp;tab=1"><svg aria-hidden="true" class="icon icon--sm" focusable="false" viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add topic</button></div>
+      </section>
+      <section class="card interests__tab" id="tab-2">
+        <div class="interests__tab-head">
+          <label class="interests__tab-label" for="tab-2-label">Tab</label>
+          <input id="tab-2-label" class="field__control interests__tab-name" type="text" name="tabs[1].label" value="Getting around" maxlength="40" placeholder="Tab name">
+          <div class="interests__tab-tools">
+              <button class="button button--quiet button--sm" type="submit" formaction="/interests?handler=MoveUp&amp;tab=2#tab-1"><svg aria-hidden="true" class="icon icon--sm" focusable="false" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg>Move up</button>
+            <button class="button button--quiet button--sm" type="submit" formaction="/interests?handler=RemoveTab&amp;tab=2">Remove tab</button>
+          </div>
+        </div>
+        
+          <p class="interests__cols" aria-hidden="true"><span>Topic</span><span>Priority</span><span>What you want from it</span></p>
+          <ul class="interests__topics">
+              <li class="interests__topic">
+                <label class="u-visually-hidden" for="tab-2-topic-1">Topic</label>
+                <input id="tab-2-topic-1" class="field__control" type="text" name="tabs[1].topics[0].name" value="Cycling" placeholder="Topic">
+                <label class="u-visually-hidden" for="tab-2-topic-1-weight">Priority</label>
+                <select id="tab-2-topic-1-weight" class="field__control interests__topic-weight" name="tabs[1].topics[0].weight">
+                  <option value="high" selected="selected">High</option>
+                  <option value="med">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+                <label class="u-visually-hidden" for="tab-2-topic-1-details">What you want from it</label>
+                <input id="tab-2-topic-1-details" class="field__control interests__topic-details" type="text" name="tabs[1].topics[0].details" value="commuting, safe routes" placeholder="What you want from it (optional)">
+                <button class="button button--icon" type="submit" formaction="/interests?handler=RemoveTopic&amp;tab=2&amp;topic=1#tab-2" aria-label="Remove Cycling"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+                
+                
+              </li>
+              <li class="interests__topic">
+                <label class="u-visually-hidden" for="tab-2-topic-2">Topic</label>
+                <input id="tab-2-topic-2" class="field__control" type="text" name="tabs[1].topics[1].name" value="Trains" placeholder="Topic">
+                <label class="u-visually-hidden" for="tab-2-topic-2-weight">Priority</label>
+                <select id="tab-2-topic-2-weight" class="field__control interests__topic-weight" name="tabs[1].topics[1].weight">
+                  <option value="high">High</option>
+                  <option value="med" selected="selected">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+                <label class="u-visually-hidden" for="tab-2-topic-2-details">What you want from it</label>
+                <input id="tab-2-topic-2-details" class="field__control interests__topic-details" type="text" name="tabs[1].topics[1].details" value="night trains in Europe, new routes" placeholder="What you want from it (optional)">
+                <button class="button button--icon" type="submit" formaction="/interests?handler=RemoveTopic&amp;tab=2&amp;topic=2#tab-2" aria-label="Remove Trains"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+                
+                
+              </li>
+          </ul>
+          <div><button class="button button--quiet button--sm" type="submit" formaction="/interests?handler=AddTopic&amp;tab=2"><svg aria-hidden="true" class="icon icon--sm" focusable="false" viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add topic</button></div>
+      </section>
+  </div>
+
+  <div class="u-cluster">
+      <button class="button" type="submit" formaction="/interests?handler=AddTab"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add tab</button>
+  </div>
+
+  <div class="interests__pair">
+    <div class="field"><label class="field__label" for="about">About you</label>
+    <textarea id="about" class="field__control" name="about" rows="4" aria-describedby="about-help">I live in an old house in a cold city, cycle to work and cook most nights.</textarea>
+<p class="field__help" id="about-help">A sentence or two about your life or work. For example: I live in an old house in a cold city, run three times a week and cook most nights.</p></div>
+
+    <div class="field"><label class="field__label" for="skip">Skip these</label>
+    <textarea id="skip" class="field__control" name="skip" rows="4" aria-describedby="skip-help"></textarea>
+<p class="field__help" id="skip-help">What you never want in a digest. For example: gift guides, sale round-ups, anything sponsored.</p></div>
+
+  </div>
+
+  <details class="disclosure" open="open">
+    <summary class="disclosure__summary"><span>More ways to steer your digest</span><svg aria-hidden="true" class="icon disclosure__icon" focusable="false" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></summary>
+    <div class="disclosure__body">
+      <div class="interests__pair">
+        <div class="field"><label class="field__label" for="worth-reading">What makes an article worth reading</label>
+    <textarea id="worth-reading" class="field__control" name="worthReading" rows="4" aria-describedby="worth-reading-help"></textarea>
+<p class="field__help" id="worth-reading-help">For example: real numbers, a named author, something I can try this week.</p></div>
+
+        <div class="field"><label class="field__label" for="preferences">Digest preferences</label>
+    <textarea id="preferences" class="field__control" name="preferences" rows="4" aria-describedby="preferences-help"></textarea>
+<p class="field__help" id="preferences-help">How you want your digest put together, in your own words.</p></div>
+
+        <div class="field"><label class="field__label" for="stack">Products you use</label>
+    <input id="stack" class="field__control" type="text" name="stack" value="Gift guides, sale round-ups, anything sponsored." aria-describedby="stack-help">
+<p class="field__help" id="stack-help">Only for security topics, so Tokama can tell which vulnerabilities touch you. For example: iPhone, Windows 11.</p></div>
+
+      </div>
+    </div>
+  </details>
+
+  <div class="interests__held" tabindex="-1" data-held="signed-out" hidden="">
+  <div class="notice notice--warn notice--block" role="alert"><svg aria-hidden="true" class="icon notice__icon" focusable="false" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg><div class="notice__body"><p class="notice__title">You’re signed out.</p><div class="notice__text">Your changes are still on this page. Sign in in a new tab, then come back here and save.</div><div class="notice__actions"><a class="button button--sm" href="/signin" target="_blank" rel="noopener">Sign in in a new tab</a></div></div></div>
+</div>
+<div class="interests__held" tabindex="-1" data-held="unreachable" hidden="">
+  <div class="notice notice--warn notice--block" role="alert"><svg aria-hidden="true" class="icon notice__icon" focusable="false" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg><div class="notice__body"><p class="notice__title">Tokama can’t be reached.</p><div class="notice__text">Your changes are still on this page. Check your connection, then try again.</div></div></div>
+</div>
+<div class="interests__actions">
+  <button class="button button--primary" type="submit">Save</button>
+    <button class="button" type="submit" formaction="/interests?handler=Try">
+      Try it
+        <span class="interests-check__price">· about $0.09</span>
+    </button>
+  <div class="interests__more">
+      <button class="button button--quiet" type="submit" formaction="/interests?handler=Restore"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>Restore previous</button>
+      <button class="button button--quiet u-end" type="submit" formaction="/interests?handler=AsText">Edit as text</button>
+  </div>
+</div>
+
+</form>
+
+</div>
+
+
+    </main>
+  </div>
+
+
+</body></html>

@@ -55,14 +55,15 @@ contributors keep their rights and a later license change would need their agree
 When something arrives is set on one page, with one time zone for both. Rejected: a page each, because two pages for the
 same question confused.
 
-## "Check my picks" keeps its answers to itself
+## The answers of "Check my picks" steer nothing by themselves
 
 A quiz on the Interests page asks about 20 articles of the last 30 days' digests, picked and left out, without saying
-which is which, and compares the answers with what the digests did. No AI call and no outside service.
+which is which, and compares the answers with what the digests did. The check itself makes no AI call.
 
-The answers stay with the quiz: they are not ratings, they don't mark a miss and the model never sees them. They check
-the picks; if they also steered them, the next check would measure itself. Only the newest quiz is kept, with its own
-copy of each article, so pruning can't empty it.
+The answers stay with the quiz: they are not ratings and they don't mark a miss. They check the picks; if they also
+steered them, the next check would measure itself. No digest and no try gets them. Only a press of "Suggest changes"
+sends them to the model, and nothing changes without the reader accepting a change and saving. Only the newest quiz is
+kept, with its own copy of each article, so pruning can't empty it.
 
 Rejected: taking "picked" from the model's score, which is not what the reader was shown.
 
@@ -136,10 +137,33 @@ read as the nearer one.
 
 Rejected: a hint text on every list, and a dialog that needs a script.
 
+## Suggested changes are checked, shown whole and never saved
+
+"Suggest changes" asks the model for up to 5 changes to the saved list, from the check's articles and what the reader
+said about them. The answer was made from text that strangers wrote, and an accepted change becomes part of the list
+that every digest trusts. So the code takes only changes to one topic that the answers bear out, moves a priority one
+step itself, drops whatever it would have to repair, and the page shows every word that would enter the list. Accept
+puts a change into the form; Save stays the only way into the list. At most 5 calls in 24 hours, never made twice.
+
+The same 20 articles can't prove the changes: a try on them looks better than it is, and the page says so.
+
+Rejected: rewriting the whole list, which hides what changed, and saving on Accept.
+
+## Design boards are written from the app
+
+Boards drawn by hand fell behind: after a new look, none showed what a reader sees. The boards in `design/screens` are
+now written from the running app and the extension with made-up rows, and a test fails when one is out of date. They
+are plain HTML, so a built screen is changed in the code, not on a board. A new idea is still drawn first, and its
+drawing is deleted when the screen is built.
+
+Rejected: screenshots, which need one file for each width and theme and whose differences can't be read in a review;
+and checking only some boards, which lets the others fall behind.
+
 ## The interests list decides, everything else is a light hint
 
-The AI may learn more about the reader than the list: what they rated, what they said should have been picked and what
-they saved. What somebody reads is not private data in an app they run for themselves, so this asks for no notice and no
-consent. For the quality of the choice, the list alone says what the reader wants. The rest raises a close match a
-little, and never justifies a pick or a claim about the reader by itself. The note on a saved page uses the list for its
-verdict only, and a book for what it stresses and in which order: neither leaves a page out because no topic matches it.
+The AI may learn more about the reader than the list: what they rated, what they said should have been picked, what
+they saved and, only for "Suggest changes", their answers in "Check my picks". What somebody reads is not private data
+in an app they run for themselves, so this asks for no notice and no consent. For the quality of the choice, the list
+alone says what the reader wants. Ratings and saves only raise a close match a little, and never justify a pick or a
+claim about the reader by itself. The note on a saved page uses the list for its verdict only, and a book for what it
+stresses and in which order: neither leaves a page out because no topic matches it.

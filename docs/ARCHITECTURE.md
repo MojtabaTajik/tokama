@@ -68,8 +68,8 @@ never throws.
 - Class names are BEM, and the block is the folder's name in kebab-case.
 - State is an attribute such as `aria-pressed` or `checked`, not a class. Scripts select by `data-*`.
 
-`StyleRulesTests` fails on a broken rule. The boards in `docs/design/` were drawn before the look changed ("A page of paper" in
-[DECISIONS.md](DECISIONS.md)): what the screens say and do still holds, their colours and layout don't.
+`StyleRulesTests` fails on a broken rule. The boards in `docs/design/screens/` are written from the running app
+([docs/design/README.md](design/README.md)), so a change to a style or a page changes them in the same commit.
 
 ## Tests
 
@@ -82,7 +82,8 @@ Few tests, each for a behaviour or a risk.
   addresses.
 - Browser tests (Playwright) where a page script holds state.
 
-No tests for getters, mappings, private methods or whole pages of HTML.
+No tests for getters, mappings, private methods or whole pages of HTML. The one comparison of whole pages is
+`BoardTests`, which keeps the design boards current.
 
 ## Build guards
 

@@ -68,3 +68,10 @@
 @media (max-height: 560px) {
   .interests-check__bar { position: static; }
 }
+
+/* Suggested changes: the button under the articles, and the rows of its card. */
+.interests-suggest__ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); }
+.interests-suggest__ask > span { flex: 1 1 20rem; min-width: 0; color: var(--color-text-secondary); }
+.interests-suggest__row { align-items: flex-start; }
+.interests-suggest__why { color: var(--color-text-secondary); }
+@media (max-width: 720px) { .interests-suggest__row { flex-wrap: wrap; } .interests-suggest__end { flex: 1 1 100%; } }

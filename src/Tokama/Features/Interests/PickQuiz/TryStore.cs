@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Tokama.Features.Interests.Suggest;
 using Tokama.Shared.Ai;
 using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
@@ -19,6 +20,12 @@ internal enum TryStartKind
 
     /// <summary>A try of another text is under way.</summary>
     Busy,
+
+    /// <summary>A request for suggested changes is under way.</summary>
+    Suggesting,
+
+    /// <summary>The text doesn't open in the form, so a suggested change could not be put into it.</summary>
+    NotInForm,
 
     /// <summary>The text is the saved list.</summary>
     NothingToTry,
@@ -66,9 +73,13 @@ public sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProvid
                 a.Position, a.Title, a.Source, a.PublishedAt, a.Excerpt, a.Author)),
         ]);
 
-    /// <summary>Whether a run waits or is being made.</summary>
-    public static Task<bool> UnderWayAsync(TokamaDbContext db, CancellationToken ct) =>
-        db.InterestTries.AnyAsync(t => t.Status == TryStatus.Waiting || t.Status == TryStatus.Queued, ct);
+    /// <summary>
+    /// Whether a run waits or is being made: of a try, or of a request for suggested changes. One at a time, and the
+    /// quiz they read stays.
+    /// </summary>
+    public static async Task<bool> UnderWayAsync(TokamaDbContext db, CancellationToken ct) =>
+        await db.InterestTries.AnyAsync(t => t.Status == TryStatus.Waiting || t.Status == TryStatus.Queued, ct)
+        || await SuggestStore.UnderWayAsync(db, ct);
 
     /// <summary>Reads only.</summary>
     internal async Task<TryRuns> RunsAsync(long quiz, string saved, string? provider, string? model, CancellationToken ct)
@@ -107,7 +118,7 @@ public sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProvid
     /// The newest of these runs whose list is this one. A text can end with or without a line end, by the view it came
     /// from, so the texts are compared here and not in the query.
     /// </summary>
-    private static async Task<InterestTry?> NewestAsync(IQueryable<InterestTry> runs, string list, CancellationToken ct)
+    internal static async Task<InterestTry?> NewestAsync(IQueryable<InterestTry> runs, string list, CancellationToken ct)
     {
         var texts = await runs.OrderByDescending(t => t.Id).Select(t => new { t.Id, t.Text }).ToListAsync(ct);
         var match = texts.Find(t => InterestsLayout.SameList(t.Text, list));
@@ -139,6 +150,11 @@ public sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProvid
         if (underWay is not null)
         {
             return new TryStart(InterestsLayout.SameList(underWay, text) ? TryStartKind.UnderWay : TryStartKind.Busy);
+        }
+
+        if (await SuggestStore.UnderWayAsync(db, ct))
+        {
+            return new TryStart(TryStartKind.Suggesting);
         }
 
         var now = time.GetDbNow();
@@ -196,6 +212,10 @@ public sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProvid
         await db.InterestTries
             .Where(t => t.BaselineId != null && t.ClosedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.ClosedAt, (DateTimeOffset?)now), ct);
+        // And with what a request for suggestions would bring back: its form, or its failure.
+        await db.InterestSuggestions
+            .Where(r => r.ClosedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.ClosedAt, (DateTimeOffset?)now), ct);
 
         InterestTry Run(string list) => new()
         {
@@ -216,7 +236,7 @@ public sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProvid
         }
         else
         {
-            await StoreTextsAsync(articles, ct);
+            await QuizStore.StoreTextsAsync(db, articles, ct);
             if (baseline is null)
             {
                 baseline = Run(saved.Text);
@@ -362,20 +382,5 @@ public sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProvid
             .Skip(TriesPerDay - 1)
             .FirstOrDefaultAsync(ct);
         return oldestThatCounts + _window;
-    }
-
-    /// <summary>
-    /// Stores the text a try sends in the quiz's own copy, so that a later run reads the same when the item is pruned.
-    /// An item's text never changes, so this writes only the first time.
-    /// </summary>
-    private async Task StoreTextsAsync(IReadOnlyList<QuizArticle> articles, CancellationToken ct)
-    {
-        foreach (var article in await QuizStore.RefreshAsync(db, articles, ct))
-        {
-            await db.QuizArticles
-                .Where(a => a.QuizId == article.QuizId && a.Position == article.Position)
-                .ExecuteUpdateAsync(
-                    s => s.SetProperty(a => a.Excerpt, article.Excerpt).SetProperty(a => a.Author, article.Author), ct);
-        }
     }
 }

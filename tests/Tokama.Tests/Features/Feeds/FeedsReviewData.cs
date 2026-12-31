@@ -13,14 +13,14 @@ namespace Tokama.Tests.Features.Feeds;
 /// first time, and working feeds whose newest post is 2 hours, 1 day, 12 days and 4 months old. The times are relative to
 /// the review host's fixed clock. For the pace and picks of a row there is a busy feed with nothing picked, a
 /// weekly and a monthly one with picks, a new one with one post, and one silent since October. Their digests are left out
-/// when <c>TOKAMA_REVIEW_TODAY</c> is set, so that they do not show on <c>/today</c>.
+/// without <c>activity</c>, so that they do not show on <c>/today</c>.
 /// </summary>
 internal static class FeedsReviewData
 {
     // TokamaWebFactory's FakeTimeProvider start: the review host shows "now" as this moment.
     private static readonly DateTimeOffset _now = new(2026, 12, 21, 12, 0, 0, TimeSpan.Zero);
 
-    public static async Task InsertAsync(string connectionString)
+    public static async Task InsertAsync(string connectionString, bool activity)
     {
         await using var db = new TokamaDbContext(TestDb.Options(connectionString));
         var ct = CancellationToken.None;
@@ -41,7 +41,7 @@ internal static class FeedsReviewData
         };
         db.Feeds.AddRange(feeds);
         // The card under the add form: the hosts on the own network that were allowed.
-        foreach (var (host, port) in new[] { ("192.168.1.20", 8080), ("nas.example", 8443) })
+        foreach (var (host, port) in new[] { ("feeds.example", 8080), ("nas.example", 8443) })
         {
             if (!await db.AllowedHomeHosts.AnyAsync(h => h.Host == host && h.Port == port, ct))
             {
@@ -61,7 +61,7 @@ internal static class FeedsReviewData
         Post("trailpost", _now.AddMonths(-4));
         await db.SaveChangesAsync(ct);
 
-        if (Environment.GetEnvironmentVariable("TOKAMA_REVIEW_TODAY") is null)
+        if (activity)
         {
             await InsertActivityAsync(db, ct);
         }

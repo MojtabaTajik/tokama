@@ -31,6 +31,7 @@
   <form id="interests-form" method="post" action="/interests" asp-antiforgery="true" class="interests__form u-action-bar" data-unsaved="@(Model.Unsaved ? "true" : null)">
     <input type="hidden" name="view" value="text">
     <input type="hidden" name="base" value="@Model.Base">
+    <input type="hidden" name="drawn" value="@Model.Drawn">
     @if (Model.AskRestore)
     {
       <input type="hidden" name="discard" value="true">

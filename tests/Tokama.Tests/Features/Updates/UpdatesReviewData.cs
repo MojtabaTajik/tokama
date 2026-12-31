@@ -20,7 +20,7 @@ public static class UpdatesReviewData
             Notes = "Books can now be filled up in a thin week.\nFeeds on your own network, after you allow each address.\n"
                 + "Fixed: a digest could start twice after a restart.",
         });
-        state.AnsweredAt = DateTimeOffset.UtcNow;
+        state.AnsweredAt = new DateTimeOffset(2026, 12, 21, 11, 0, 0, TimeSpan.Zero); // the review host's fixed clock
         await db.SaveChangesAsync();
     }
 }
