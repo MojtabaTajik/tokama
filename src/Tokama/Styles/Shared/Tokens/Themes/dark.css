@@ -35,12 +35,13 @@
   --color-accent: #8AB4FF;                           /* What you pressed or chose, and the icon of a plain notice */
   --color-accent-wash: rgba(31, 91, 255, 0.28);      /* Behind it */
   --color-focus: #7FB2FF;                            /* The ring around the element that has the focus */
-  --color-mark: #574621;                             /* The highlighter behind a word */
+  --color-mark: #1D3FA8;                             /* The highlighter behind a word */
 
   /* Group: Messages */
   --color-ok: #6CBF8B;                               /* It worked */
   --color-warn: #E0B062;                             /* Look at this */
-  --color-warn-wash: #30281A;                        /* Behind a warning */
+  --color-ok-wash: rgba(108, 191, 139, 0.12);       /* Behind a message that it worked */
+  --color-warn-wash: #3A2E12;                        /* Behind a warning */
   --color-danger: #FF9A8F;                           /* It failed, or this removes something */
   --color-urgent: #FF9A8F;                           /* The tag “Act now” */
   --color-urgent-wash: rgba(224, 62, 48, 0.24);      /* Behind it */

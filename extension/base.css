@@ -53,7 +53,6 @@
   --logo-line: #081A5C;
   --paper: linear-gradient(var(--color-veil), var(--color-veil)), var(--paper-grain);
   --color-hover: color-mix(in srgb, var(--color-text) 6%, transparent);
-  --color-ok-wash: color-mix(in srgb, var(--color-ok) 12%, transparent);
   --color-danger-wash: color-mix(in srgb, var(--color-danger) 12%, transparent);
   --paper-grain: url("paper/paper-light-2.webp");
   --color-bg: #F6F8FC;
@@ -73,6 +72,7 @@
   --color-focus: #1A4FE0;
   --color-ok: #236642;
   --color-warn: #8A5300;
+  --color-ok-wash: #DCF0E3;
   --color-warn-wash: #FFF0D2;
   --color-danger: #A32D24;
 }
@@ -103,7 +103,8 @@
     --color-focus: #7FB2FF;
     --color-ok: #6CBF8B;
     --color-warn: #E0B062;
-    --color-warn-wash: #30281A;
+    --color-ok-wash: rgba(108, 191, 139, 0.12);
+    --color-warn-wash: #3A2E12;
     --color-danger: #FF9A8F;
   }
 }
