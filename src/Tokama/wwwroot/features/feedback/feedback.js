@@ -55,6 +55,8 @@
       press(el, 'worth_it', !asking && rate.action === 'worth_it');
       press(el, 'not_interested', asking || rate.action === 'not_interested');
       for (const label of el.querySelectorAll('[data-reason-label]')) label.hidden = asking || label.dataset.reasonLabel !== rate.reason;
+      const thumb = button(el, 'not_interested');
+      if (thumb?.title) thumb.title = `Not interested${thumb.querySelector('[data-reason-label]:not([hidden])')?.textContent ?? ''}`;
       show(el, '[data-feedback-reasons]', asking);
       const read = now(`read ${id}`).action === 'mark_read';
       press(el, 'mark_read', read);
@@ -222,7 +224,7 @@
   });
   const opened = (ev) => {
     const el = ev.target.closest('[data-open]')?.closest('[data-pick-id]');
-    if (!el || ev.button > 1 || ev.defaultPrevented) return; // prevented: the title opened the side panel instead
+    if (!el || ev.button > 1) return;
     const key = `read ${el.dataset.pickId}`;
     if (now(key).action !== 'mark_read') put(key, { pickId: Number(el.dataset.pickId), action: 'click' });
   };

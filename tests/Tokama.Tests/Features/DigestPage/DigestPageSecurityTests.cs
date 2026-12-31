@@ -96,7 +96,7 @@ public sealed class DigestPageSecurityTests(TestDb db) : IClassFixture<TestDb>
         Assert.DoesNotContain(
             page.Document.QuerySelectorAll("a").Select(a => a.GetAttribute("href")!),
             href => href.Contains("script:", StringComparison.OrdinalIgnoreCase) || href.Contains("data:", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(0, page.Count("article a[target], [data-side-panel] a[target], .rows a:not([href^='/signin'])"));
+        Assert.Equal(0, page.Count("article a:not([href^='/signin']), [data-side-panel] a:not([href^='/signin']), .rows a:not([href^='/signin'])"));
         Assert.Equal("Pick title", page.TextOf("#panel-all .digest-page-pick__title"));
         Assert.Contains("Also source", page.Texts("[data-side-panel] bdi"));
         Assert.Contains("Also earlier", page.Texts("[data-side-panel] bdi"));
@@ -111,11 +111,15 @@ public sealed class DigestPageSecurityTests(TestDb db) : IClassFixture<TestDb>
         var reader = await DigestPageSeed.CreateAsync(db);
         await reader.PickAsync(await reader.DigestAsync(), 1, "A pick", p => p.Url = "HTTPS://Site.example/a b");
 
-        var link = (await reader.GetAsync()).Document.QuerySelector("article h2 a")!;
+        var page = (await reader.GetAsync()).Document;
 
-        Assert.Equal("https://site.example/a%20b", link.GetAttribute("href"));
-        Assert.Equal("_blank", link.GetAttribute("target"));
-        Assert.Equal("noopener noreferrer", link.GetAttribute("rel"));
+        foreach (var selector in new[] { "article h2 a", "[data-side-panel] a[data-open]" })
+        {
+            var link = page.QuerySelector(selector)!;
+            Assert.Equal("https://site.example/a%20b", link.GetAttribute("href"));
+            Assert.Equal("_blank", link.GetAttribute("target"));
+            Assert.Equal("noopener noreferrer", link.GetAttribute("rel"));
+        }
     }
 
     [Fact]

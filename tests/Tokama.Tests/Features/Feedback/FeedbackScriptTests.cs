@@ -400,20 +400,40 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
     }
 
     [Fact]
+    public async Task The_tooltip_of_the_thumb_names_the_chosen_reason()
+    {
+        await using var screen = await OpenAsync();
+        var thumb = Screen.Button(screen.Card, "not_interested");
+        await Expect(thumb).ToHaveAttributeAsync("title", "Not interested");
+
+        await screen.PressAsync("not_interested");
+        await screen.ReasonAsync("shallow");
+
+        await Expect(thumb).ToHaveAttributeAsync("title", "Not interested · Shallow");
+        await Expect(screen.Card.Locator("[data-feedback-saved]")).ToBeVisibleAsync(); // the server has it
+        await screen.Page.ReloadAsync();
+        await Expect(thumb).ToHaveAttributeAsync("title", "Not interested · Shallow");
+        await screen.PressAsync("worth_it");
+        await Expect(thumb).ToHaveAttributeAsync("title", "Not interested");
+    }
+
+    [Fact]
     public async Task Opening_the_article_marks_it_read_and_the_other_links_do_not()
     {
         await using var screen = await OpenAsync();
 
-        await screen.Card.Locator("h2 a").ClickAsync(); // opens the side panel, not the article
+        await screen.Card.Locator("[data-panel-link]").ClickAsync();
         await screen.Detail.Locator("dd a").ClickAsync(new() { Button = MouseButton.Middle });
         await PressedAsync(screen.Card, "mark_read", false);
-        await screen.Detail.GetByRole(AriaRole.Link, new() { Name = "Open article" }).ClickAsync();
-        await PressedAsync(screen.Detail, "mark_read");
+        await screen.Detail.Locator("[data-panel-close]").ClickAsync();
+        await screen.Card.Locator("h2 a").ClickAsync(); // the title is the article
         await PressedAsync(screen.Card, "mark_read");
         await PressedAsync(screen.Copy, "mark_read");
         await screen.Card.Locator("h2 a").ClickAsync(new() { Button = MouseButton.Middle }); // read already: nothing to tell
         await screen.ShowAsync("earlier");
-        await screen.Row.Locator("a.row__title").ClickAsync(new() { Button = MouseButton.Middle });
+        await screen.Row.Locator("[data-panel-link]").ClickAsync();
+        await Expect(Screen.Button(screen.Row, "mark_read")).ToHaveAttributeAsync("aria-pressed", "false");
+        await screen.Page.Locator("dialog[open]").GetByRole(AriaRole.Link, new() { Name = "Open article" }).ClickAsync();
 
         await PressedAsync(screen.Row, "mark_read");
         await Expect(Screen.Button(screen.Row, "mark_read")).ToHaveTextAsync("Read", new() { UseInnerText = true });

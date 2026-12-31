@@ -5,7 +5,7 @@
 /* The topics, and at the end of their row the link to change them. On a phone the row also has the three lists. */
 .digest-page__rail { display: flex; }
 .digest-page__tabs { flex: 1 1 auto; margin-right: 0; }
-.digest-page__tab--empty { color: var(--color-text-muted); opacity: 0.75; }
+.digest-page__tab--empty { color: var(--color-text-muted); }
 .digest-page__count { font-variant-numeric: tabular-nums; font-weight: var(--font-weight-regular); }
 .digest-page__edit { display: flex; flex: none; align-items: center; justify-content: center; margin-right: calc(var(--space-nav) * -1); padding: 0 var(--space-nav); box-shadow: inset 0 calc(var(--border-width) * -1) var(--color-border); color: var(--color-text-muted); font-size: var(--font-size-small); font-weight: var(--font-weight-medium); text-decoration: none; white-space: nowrap; }
 .digest-page__edit:hover { color: var(--color-text); }
@@ -14,7 +14,6 @@
 .digest-page__layout { display: flex; flex-direction: column; gap: var(--space-5); }
 .digest-page__panel { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
 .digest-page__panel-note { max-width: var(--measure); font-size: var(--font-size-lead); line-height: var(--line-height-reader); }
-.digest-page__list-title + .digest-page__panel-note { margin-top: calc(var(--space-4) * -1); }
 .digest-page__group { margin-bottom: calc(var(--space-5) * -1); }
 .digest-page__end { display: flex; flex-direction: column; gap: var(--space-4); padding-top: var(--space-5); font-size: var(--font-size-small); color: var(--color-text-muted); }
 
@@ -26,10 +25,8 @@
 .digest-page__cards--all > :first-child, .digest-page__cards > :only-child { grid-column: 1 / -1; }
 .digest-page-pick {
   display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-5) var(--space-5) var(--space-nav);
-  border: var(--border-width) solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-card); box-shadow: var(--shadow-card); cursor: pointer;
-  transition: box-shadow var(--duration-fast);
+  border: var(--border-width) solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-card); box-shadow: var(--shadow-card);
 }
-.digest-page-pick:hover { box-shadow: var(--shadow-raised); }
 /* The card whose side panel is open. */
 .digest-page-pick[data-current] { border-color: var(--color-border-control); box-shadow: 0 0 0 var(--border-width) var(--color-border-control); }
 .digest-page-pick__tags { display: flex; flex-wrap: wrap; gap: var(--space-favicon); }
@@ -38,17 +35,24 @@
 .digest-page-pick__title { font-size: var(--font-size-lead); font-weight: var(--font-weight-strong); line-height: var(--line-height-heading); letter-spacing: var(--tracking-normal); text-wrap: pretty; overflow-wrap: anywhere; }
 .digest-page__cards--all > :first-child .digest-page-pick__title { font-size: var(--font-size-pick-first); }
 .digest-page-pick__title a { text-decoration: none; }
-.digest-page-pick__summary { color: var(--color-text-secondary); text-wrap: pretty; overflow-wrap: anywhere; }
+.digest-page-pick__title a:hover { text-decoration: underline; }
+/* Opens the side panel, on a card and in an earlier row. Without scripts there is none to open. */
+.digest-page__why { align-self: flex-start; min-height: var(--size-nav); color: var(--color-text-muted); font-size: var(--font-size-small); }
+.digest-page__why:hover { color: var(--color-text); }
+@media (scripting: none) {
+  .digest-page__why { display: none; }
+}
+.digest-page-pick__summary, .digest-page-pick__why { color: var(--color-text-secondary); text-wrap: pretty; overflow-wrap: anywhere; }
 .digest-page-pick[data-read="true"] .digest-page-pick__title, .digest-page-pick[data-read="true"] .digest-page-pick__summary { color: var(--color-text-muted); }
 .digest-page-pick__foot { display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-nav); margin-top: auto; }
 .digest-page-pick__meta { display: flex; align-items: center; gap: var(--space-favicon); min-width: 0; font-size: var(--font-size-small); color: var(--color-text-muted); overflow-wrap: anywhere; }
 /* The icons end where the text ends. */
 .digest-page-pick__actions { display: flex; flex: none; margin: 0 calc(var(--space-3) * -1) 0 auto; }
-/* "Saved" takes the place of the source or the day, so nothing below it moves. */
-.digest-page__saved { display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--font-size-small); color: var(--color-text-secondary); white-space: nowrap; }
+/* "Saved" takes the place of the source or the day. Where a card is narrow it wraps, so that the icons stay on the card. */
+.digest-page__saved { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); min-width: 0; font-size: var(--font-size-small); color: var(--color-text-secondary); }
 .digest-page-pick__meta:has(+ [data-feedback-saved]:not([hidden])), .digest-page__day:has(+ [data-feedback-saved]:not([hidden])) { display: none; }
 
-.digest-page__reasons { display: flex; flex-direction: column; flex: 1 1 100%; cursor: auto; }
+.digest-page__reasons { display: flex; flex-direction: column; flex: 1 1 100%; }
 .digest-page__reasons-title { display: flex; align-items: center; justify-content: space-between; margin-right: calc(var(--space-3) * -1); font-size: var(--font-size-small); color: var(--color-text-muted); }
 .digest-page__reasons-row { display: flex; flex-wrap: wrap; margin: 0 calc(var(--space-3) * -1); }
 .digest-page__reason { min-height: var(--size-nav); padding: 0 var(--space-3); }
@@ -56,7 +60,6 @@
 /* The three lists. The icon never wraps away from the name; a long name wraps beside it. */
 .digest-page__source { display: inline-flex; align-items: center; gap: var(--space-favicon); min-width: 0; overflow-wrap: anywhere; }
 .digest-page__earlier, .digest-page__miss-row { flex-wrap: wrap; }
-.digest-page__earlier { cursor: pointer; }
 /* No basis of its own: a long title wraps inside its column and does not push what is at the end under it. */
 .digest-page__earlier > :first-child, .digest-page__miss-main { flex-basis: 0; }
 .digest-page__earlier[data-current] { box-shadow: inset 0 -1px var(--color-border-control); }
@@ -64,9 +67,6 @@
 .digest-page__row-error { flex: 1 1 100%; }
 .digest-page__miss-icon { display: none; }
 .digest-page__miss[aria-pressed="true"] .digest-page__miss-icon { display: block; }
-/* A pick without an address: its title opens the side panel, and is no link. */
-.digest-page__open { padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
-
 /* The side panel. shell.css makes the room for it beside the page. */
 .digest-page-detail {
   position: fixed; inset: 0 0 0 auto; z-index: 6; width: min(100%, var(--width-panel)); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0 var(--space-7) var(--space-8); overflow-y: auto;
@@ -87,6 +87,7 @@
 @media (min-width: 721px) {
   /* The three lists have their links in the side bar, and one that is open is a page of its own. */
   .digest-page__tab--section, .digest-page__rail--lists { display: none; }
+  .digest-page__list-title + .digest-page__panel-note { margin-top: calc(var(--space-4) * -1); }
   .digest-page:has(.digest-page__list:not([hidden])) > :not(.digest-page__layout, dialog), .digest-page__layout:has(.digest-page__list:not([hidden])) .digest-page__rail { display: none; }
 }
 @media (min-width: 1240px) {
@@ -95,6 +96,8 @@
 @media (max-width: 720px) {
   .digest-page__lists, .digest-page__list-title { display: none; }
   .digest-page__time { display: block; }
+  /* Clear of the line under the tabs. */
+  .digest-page__panel-note { margin-top: var(--space-4); }
   /* The end of the row is the end of the screen, so that it shows that there is more. */
   .digest-page__edit { width: var(--size-control); margin-right: calc(var(--space-5) * -1); padding: 0; }
   .digest-page__edit-icon { display: block; }

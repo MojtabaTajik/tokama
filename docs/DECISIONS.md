@@ -68,14 +68,16 @@ Rejected: taking "picked" from the model's score, which is not what the reader w
 
 ## A page of paper
 
-A change of mind about the look. The first one was a cool blue-grey with a bright blue, an orange highlight and a rank beside
-every pick. Now every screen is a quiet off-white page (or a warm dark one) with the grain of paper, one typeface, near-black
-buttons and hairlines. Colour is left for what means something: the topic of a pick, urgent, an error.
+A change of mind about the look. The first one was a cool blue-grey with a bright blue, an orange highlight and a rank
+beside every pick. Now every screen is a quiet off-white page (or a warm dark one) with the grain of paper, one typeface
+and hairlines. Colour is left for what means something: the one main button and, on a phone, the icon of the page you
+are on, in Tokama's blue, the topic of a pick, urgent, an error, a newer version.
 
-- The pages of the app stand in a side bar; on a phone they are a tab bar of icons.
-- The picks are cards: the first one across the page, the others two in a row. A card says what an article is about. Why it
-  was picked, the quotes and the rest open in a panel beside it, so a page of picks can be read at a glance. The order still
-  is the ranking; the number is gone.
+- The pages of the app stand in a side bar; on a phone they are a tab bar, with a name under each icon.
+- The picks are cards: the first one across the page, the others two in a row. A card says what an article is about, and
+  its title opens the article. Why it was picked, the quotes and the rest open in a panel beside it, from "Why this pick",
+  so a page of picks can be read at a glance. A click beside its links and buttons does nothing. Without scripts the reason
+  stands on the card. The order still is the ranking; the number is gone.
 - The grain is one small picture per theme that repeats, under a veil of the page's own colour, so text stays as readable as
   on a plain ground. Nothing else imitates paper: no page edges, no turning pages, no serif headline.
 

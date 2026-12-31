@@ -115,8 +115,13 @@ public sealed class AccountPageTests(TestDb db, DatabaseFixture databases) : ICl
         Assert.Matches("<nav class=\"subnav\" aria-label=\"Settings\">.*?<a [^>]*href=\"/settings/account\"[^>]*>", html.ReplaceLineEndings(" "));
         Assert.Contains("aria-current=\"page\"", Anchor(html, "/settings/account"), StringComparison.Ordinal);
         var header = html[html.IndexOf("<header", StringComparison.Ordinal)..html.IndexOf("</header>", StringComparison.Ordinal)];
-        Assert.DoesNotContain("href=\"/settings/account\"", header, StringComparison.Ordinal);
-        Assert.DoesNotContain("/signout", header, StringComparison.Ordinal);
+        var nav = html[html.IndexOf("<nav class=\"nav\"", StringComparison.Ordinal)..];
+        nav = nav[..nav.IndexOf("</nav>", StringComparison.Ordinal)];
+        foreach (var part in new[] { header, nav })
+        {
+            Assert.DoesNotContain("href=\"/settings/account\"", part, StringComparison.Ordinal);
+            Assert.DoesNotContain("/signout", part, StringComparison.Ordinal);
+        }
         Assert.Matches("<nav class=\"nav\"[^>]*>.*?<a [^>]*href=\"/probe\"[^>]*>.*?<span>Settings</span></a>", html.ReplaceLineEndings(" "));
     }
 

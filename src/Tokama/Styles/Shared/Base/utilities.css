@@ -4,7 +4,6 @@
 .u-stack--lg { gap: var(--space-7); }
 .u-stack--sm { gap: var(--space-3); }
 .u-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); }
-.u-grow { flex: 1 1 auto; min-width: 0; }
 .u-end { margin-left: auto; }
 .u-nowrap { white-space: nowrap; }
 .u-break { overflow-wrap: anywhere; }

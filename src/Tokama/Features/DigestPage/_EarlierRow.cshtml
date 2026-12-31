@@ -5,15 +5,9 @@
 }
 <li class="row row--stack digest-page__earlier" data-pick-id="@pick.PickId" data-opens-panel>
   <div class="row__main">
-    @if (pick.Href is not null)
-    {
-      <a class="row__title" data-open data-panel-link href="@pick.Href" target="_blank" rel="noopener noreferrer" dir="auto">@pick.Title</a>
-    }
-    else
-    {
-      <button class="row__title digest-page__open" type="button" data-panel-link dir="auto">@pick.Title</button>
-    }
+    <partial name="/Features/DigestPage/_Title.cshtml" model="(pick.Title, pick.Href)" />
     <p class="row__meta"><span class="digest-page__source"><tk-favicon src="@pick.IconSrc" name="@pick.Source" /><bdi>@pick.Source</bdi></span></p>
+    <button class="button button--link digest-page__why" type="button" data-panel-link aria-label="Why this pick: @pick.Title">Why this pick</button>
   </div>
   <div class="row__end">
     <span class="digest-page__day">@Model.Day</span>

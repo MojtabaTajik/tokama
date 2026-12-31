@@ -15,9 +15,10 @@
   --color-text: #37352F;
   --color-text-secondary: #5F5D57;
   --color-text-muted: #6B6963;
-  --color-primary: #37352F;
-  --color-primary-hover: #21201C;
-  --color-on-primary: #FCFBF8;
+  --color-primary: #1F5BFF;
+  --color-primary-hover: #1A4FE0;
+  --color-primary-active: #1743C0;
+  --color-on-primary: #FFFFFF;
   --color-accent: #1666B8;
   --color-accent-wash: rgba(35, 131, 226, 0.13);
   --color-focus: #2383E2;
@@ -42,6 +43,5 @@
   --color-tag: #4B4943;
   --color-tag-wash: #E8E6E1;
   --shadow-card: 0 1px 3px rgba(40, 36, 28, 0.05);
-  --shadow-raised: 0 3px 10px rgba(40, 36, 28, 0.09);
   --shadow-float: 0 12px 40px rgba(40, 36, 28, 0.16);
 }

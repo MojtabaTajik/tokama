@@ -9,6 +9,7 @@
 .button:hover:where(:not(:disabled, [aria-disabled="true"])) { background: var(--color-hover); }
 .button--primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
 .button--primary:hover:where(:not(:disabled, [aria-disabled="true"])) { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+.button--primary:active:where(:not(:disabled, [aria-disabled="true"])) { background: var(--color-primary-active); border-color: var(--color-primary-active); }
 .button--quiet { border-color: transparent; color: var(--color-text-muted); }
 .button--quiet:hover:where(:not(:disabled, [aria-disabled="true"])) { color: var(--color-text); }
 .button--danger { color: var(--color-danger); border-color: color-mix(in srgb, var(--color-danger) 40%, transparent); }
