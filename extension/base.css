@@ -66,9 +66,10 @@
   --color-text: #37352F;
   --color-text-secondary: #5F5D57;
   --color-text-muted: #6B6963;
-  --color-primary: #37352F;
-  --color-primary-hover: #21201C;
-  --color-on-primary: #FCFBF8;
+  --color-primary: #1F5BFF;
+  --color-primary-hover: #1A4FE0;
+  --color-primary-active: #1743C0;
+  --color-on-primary: #FFFFFF;
   --color-accent: #1666B8;
   --color-focus: #2383E2;
   --color-ok: #256B45;
@@ -94,9 +95,10 @@
     --color-text: #DEDBD5;
     --color-text-secondary: #B0ADA6;
     --color-text-muted: #A3A099;
-    --color-primary: #DEDBD5;
-    --color-primary-hover: #F1EEE8;
-    --color-on-primary: #1A1918;
+    --color-primary: #1F5BFF;
+    --color-primary-hover: #1A4FE0;
+    --color-primary-active: #1743C0;
+    --color-on-primary: #FFFFFF;
     --color-accent: #7DB6F5;
     --color-focus: #4C9BEA;
     --color-ok: #6CBF8B;
@@ -162,6 +164,7 @@ body { background-image: var(--paper); background-size: auto, var(--size-paper);
 .button:hover:where(:not(:disabled, [aria-disabled="true"])) { background: var(--color-hover); }
 .button--primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
 .button--primary:hover:where(:not(:disabled, [aria-disabled="true"])) { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+.button--primary:active:where(:not(:disabled, [aria-disabled="true"])) { background: var(--color-primary-active); border-color: var(--color-primary-active); }
 .button--quiet { border-color: transparent; color: var(--color-text-muted); }
 .button--quiet:hover:where(:not(:disabled, [aria-disabled="true"])) { color: var(--color-text); }
 .button--sm { min-height: var(--size-control-sm); padding: 0 var(--space-nav); }

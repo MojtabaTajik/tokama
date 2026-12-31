@@ -14,6 +14,7 @@ internal static class EmailTheme
     public const string Footer = "#6B6963";
     public const string FooterLink = "#37352F";
     public const string Brand = "#37352F";
+    public const string Button = "#1F5BFF";
     public const string ButtonText = "#FFFFFF";
     public const string Rank = "#6B6963";
     public const string Font = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
