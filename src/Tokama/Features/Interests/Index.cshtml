@@ -11,7 +11,16 @@
 
   @if (Model.Box is { } box)
   {
+    @if (box.Suggest is { Offered: true } or { Set: not null })
+    {
+      @* The buttons above the form send it. Enter in one of its fields presses the first of them all: this one. *@
+      <button class="u-visually-hidden" type="submit" form="interests-form" tabindex="-1" aria-hidden="true">Save</button>
+    }
     <partial name="/Features/Interests/PickQuiz/_Box.cshtml" model="box" />
+    @if (box.Suggest is { Set: not null })
+    {
+      <partial name="/Features/Interests/Suggest/_Card.cshtml" model="box" />
+    }
   }
 
   @if (Model.Document is null)

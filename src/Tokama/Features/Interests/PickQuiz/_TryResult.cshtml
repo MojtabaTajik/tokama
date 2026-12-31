@@ -71,9 +71,11 @@
       <partial name="/Features/Interests/PickQuiz/_TryRows.cshtml" model="wrong" />
     </details>
   }
-  @if (Model.Number >= 3)
+  @if (Model.Number >= 3 || Model.TriedSuggestions)
   {
-    <tk-notice kind="info">@times on these @total articles. A list tuned to the same articles looks better than it is. Save what works, then
+    <tk-notice kind="info">@(Model.Number >= 3
+        ? $"{times} on these {total} articles. A list tuned to the same articles looks better than it is."
+        : $"These changes come from the same {total} articles, so this result looks better than it is.") Save what works, then
       @if (state.CanStart)
       {
         <form class="interests-check__inline" method="post" action="/interests/check?handler=Start" asp-antiforgery="true">

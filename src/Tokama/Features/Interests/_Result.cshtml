@@ -8,14 +8,15 @@
 @if (Model.Refused)
 {
   <div id="interests-problems" class="interests__result" tabindex="-1" autofocus="@focus">
-    <tk-notice kind="danger" block="true" title="@(Model.Tried ? "Not tried yet." : Model.Errors.Count > 0 ? "Not saved yet." : Model.ProblemsTitle)">
+    @{ var press = Model.Tried ? "press Try it" : Model.Suggesting ? "press Suggest changes" : "save"; }
+    <tk-notice kind="danger" block="true" title="@(Model.Tried ? "Not tried yet." : Model.Suggesting ? "Nothing suggested yet." : Model.Errors.Count > 0 ? "Not saved yet." : Model.ProblemsTitle)">
       @if (Model.Errors.Count == 1)
       {
-        <p>Fix the marked field, then @(Model.Tried ? "press Try it" : "save") again.</p>
+        <p>Fix the marked field, then @press again.</p>
       }
       else if (Model.Errors.Count > 1)
       {
-        <p>Fix the @Model.Errors.Count marked fields, then @(Model.Tried ? "press Try it" : "save") again.</p>
+        <p>Fix the @Model.Errors.Count marked fields, then @press again.</p>
       }
       @if (Model.Problems.Count > 0)
       {

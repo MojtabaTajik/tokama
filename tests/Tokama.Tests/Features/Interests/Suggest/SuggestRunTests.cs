@@ -5,6 +5,7 @@ using Tokama.Features.Interests;
 using Tokama.Features.Interests.PickQuiz;
 using Tokama.Features.Interests.Suggest;
 using Tokama.Shared.Ai;
+using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
 using Tokama.Tests.Features.Digests;
 using Tokama.Tests.Features.Interests.PickQuiz;
@@ -209,6 +210,30 @@ public sealed class SuggestRunTests(DatabaseFixture databases) : DigestTestBase(
 
         Assert.Single(harness.Handler.Requests);
         Assert.Equal(TryStatus.Ok, Assert.Single(await RowsAsync()).Status);
+    }
+
+    [Fact]
+    public async Task A_called_request_whose_lease_ran_out_is_neither_claimed_nor_marked_again()
+    {
+        await SeedAsync();
+        using var harness = DigestHarness.Create(Db, [await RaiseAsync()]);
+        await StartAsync(harness);
+        await SqlAsync($"UPDATE interest_suggestions SET locked_until = 1, called_at = 1");
+
+        // The claim itself refuses it, before anything ends it.
+        var claimer = harness.Services.GetRequiredService<WorkClaimer>();
+        Assert.Empty(await claimer.ClaimAsync(SuggestWorker.Claim, 1, SuggestWorker.Lease, Ct));
+        await using (var scope = harness.Services.CreateAsyncScope())
+        {
+            var row = (await RowsAsync())[0];
+            var store = scope.ServiceProvider.GetRequiredService<SuggestStore>();
+            Assert.False(await store.MarkCalledAsync(new WorkClaim(row.Id, row.LockedUntil!.Value), Ct));
+        }
+
+        await DrainAsync(harness);
+
+        Assert.Empty(harness.Handler.Requests);
+        Assert.Equal(AiErrorKinds.Abandoned, Assert.Single(await RowsAsync()).ErrorKind);
     }
 
     public static TheoryData<string, string> NoCall() => new()

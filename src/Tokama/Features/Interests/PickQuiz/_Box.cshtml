@@ -1,4 +1,5 @@
 @using Tokama.Features.Interests.PickQuiz
+@using Tokama.Features.Interests.Suggest
 @using Tokama.Shared.Text
 @model TryBox
 @* The top of /interests: the offer of a quiz, the way back into one, its outcome and what was tried since, or nothing. *@
@@ -69,6 +70,10 @@ else
   ];
   // After a failed try or at the limit the box promises nothing about the next digest.
   var stopped = Model.Failed is not null || Model.Notice is { Title: not null };
+  var suggest = Model.Suggest;
+  // With a card of suggestions the articles fold away: the card names those it comes from.
+  var folded = suggest?.Set is not null && !perfect;
+  var offered = suggest is { Offered: true };
   <section class="card interests-check" aria-labelledby="interests-check-title" tabindex="-1" autofocus="@focus">
     <div class="interests-check__head">
       <h2 class="interests-check__title" id="interests-check-title">@(fresh ? "Your saved list agrees" : "Tokama agreed") with you on @all(list.Agreed)</h2>
@@ -94,13 +99,53 @@ else
           : fresh
               ? $"On these {total} articles it still {parts("misses", "picks", list)}.{(stopped || Model.SaidSaved ? "" : " Your next digest uses this list.")}"
               : $"It {parts("missed", "picked", list)}.")</p>
-      <partial name="/Features/Interests/PickQuiz/_TryRows.cshtml" model="rows" />
+      @if (folded)
+      {
+        <details class="interests-check__fold">
+          <summary class="interests-check__fold-summary">The @ReadSentence.Count(rows.Length, "article") it got wrong<tk-icon name="chevron-down" class="icon--sm interests-check__fold-icon" /></summary>
+          <partial name="/Features/Interests/PickQuiz/_TryRows.cshtml" model="rows" />
+        </details>
+      }
+      else
+      {
+        <partial name="/Features/Interests/PickQuiz/_TryRows.cshtml" model="rows" />
+      }
+    }
+    @if (offered)
+    {
+      <div class="interests-suggest__ask">
+        <button class="button" type="submit" form="interests-form" formaction="/interests?handler=Suggest">
+          Suggest changes
+          @if (suggest!.Price is { } price)
+          {
+            <span class="interests-check__price">· @Dollars.AboutCents(price)</span>
+          }
+        </button>
+        <span>Tokama looks at @(suggest.Wrong == 1 ? "this 1 article" : $"these {suggest.Wrong} articles") and suggests up to @SuggestAnswer.MaxChanges changes to your list. You accept or skip each one.</span>
+      </div>
+    }
+    else if (suggest is { SavedSince: true })
+    {
+      <p class="interests-check__text">You saved your interests after this check, so its misses may already be fixed.
+        @if (state.CanStart)
+        {
+          <text>For suggestions,</text>
+          <form class="interests-check__inline" method="post" action="/interests/check?handler=Start" asp-antiforgery="true">
+            <input type="hidden" name="from" value="@state.Quiz.Id">
+            <button class="button button--link" type="submit">check my picks again</button>
+          </form>
+        }
+      </p>
     }
     @if (Model.Trying)
     {
-      if (!perfect && !fresh && !stopped && Model.Notice is null)
+      if (offered && !fresh)
       {
-        <tk-notice kind="info">Change your interests below, then press Try it. Tokama runs your changes on these same @total articles and shows what would be different. Nothing is saved until you press Save.</tk-notice>
+        <tk-notice kind="info">Or change your interests below yourself, then press Try it. Tokama runs your changes on these same @total articles and shows what would be different. Nothing is saved until you press Save.</tk-notice>
+      }
+      else if (!perfect && !fresh && !stopped && !folded && Model.Notice is null)
+      {
+        <tk-notice kind="info">Change your interests below@(suggest is { SavedSince: true } ? " yourself" : ""), then press Try it. Tokama runs your changes on these same @total articles and shows what would be different. Nothing is saved until you press Save.</tk-notice>
       }
       <partial name="/Features/Interests/PickQuiz/_HowTrying.cshtml" model="state" />
     }
@@ -115,6 +160,15 @@ else
             <button class="button button--link" type="submit">Check my picks again</button>
           </form>
         }
+      </div>
+    }
+    @if (suggest is { Kept: true, Set: null })
+    {
+      <div class="interests-check__foot">
+        <span>Your unsaved changes are still in the form.</span>
+        <form method="post" action="/interests?handler=Discard" asp-antiforgery="true" data-discard>
+          <button class="button button--sm" type="submit">Discard changes</button>
+        </form>
       </div>
     }
     @if (Model.Failed is { } failed)

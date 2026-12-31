@@ -209,10 +209,6 @@ public sealed class TryStore(TokamaDbContext db, AiRegistry registry, TimeProvid
         await db.InterestTries
             .Where(t => t.BaselineId != null && t.ClosedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.ClosedAt, (DateTimeOffset?)now), ct);
-        // And with the form that a request for suggestions would bring back.
-        await db.InterestSuggestions
-            .Where(r => r.ClosedAt == null)
-            .ExecuteUpdateAsync(s => s.SetProperty(r => r.ClosedAt, (DateTimeOffset?)now), ct);
 
         InterestTry Run(string list) => new()
         {

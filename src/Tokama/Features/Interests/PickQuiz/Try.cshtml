@@ -1,5 +1,6 @@
 @page "/interests/try"
 @using Tokama.Features.Interests.PickQuiz
+@using Tokama.Shared.Text
 @model TryModel
 @{
     ViewData["Title"] = "Interests";
@@ -12,9 +13,19 @@
   <section class="card interests-check" aria-labelledby="interests-check-title" role="status">
     <div class="interests-check__head">
       <span class="interests-check__busy" aria-hidden="true"></span>
-      <h2 class="interests-check__title" id="interests-check-title">Trying your changes on the @Model.Articles articles…</h2>
+      <h2 class="interests-check__title" id="interests-check-title">@(Model.Wrong is { } wrong
+          ? $"Looking for changes in the {ReadSentence.Count(wrong, "article")} Tokama got wrong…"
+          : $"Trying your changes on the {Model.Articles} articles…")</h2>
     </div>
-    <p class="interests-check__text">This can take a minute. The result opens here by itself, with your changes still in the form.</p>
-    <p class="interests-check__note">You can leave this page. Your changes are kept, unsaved, and the result will be waiting on Interests.</p>
+    @if (Model.Wrong is null)
+    {
+      <p class="interests-check__text">This can take a minute. The result opens here by itself, with your changes still in the form.</p>
+      <p class="interests-check__note">You can leave this page. Your changes are kept, unsaved, and the result will be waiting on Interests.</p>
+    }
+    else
+    {
+      <p class="interests-check__text">This can take a minute. The suggestions open here by themselves, with your changes still in the form.</p>
+      <p class="interests-check__note">You can leave this page. The suggestions will be waiting on Interests.</p>
+    }
   </section>
 </div>

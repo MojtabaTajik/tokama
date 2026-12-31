@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Tokama.Features.Interests.Components.TuneTopic;
 using Tokama.Features.Interests.PickQuiz;
+using Tokama.Features.Interests.Suggest;
 using Tokama.Shared.Ai;
 using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
@@ -26,7 +27,7 @@ public sealed record OfferedTopics(string Key, string Label);
 [RequestSizeLimit(512 * 1024)]
 public sealed class IndexModel(
     TokamaDbContext db, TimeProvider clock, IEnumerable<IStarterTopics> starters, TryStore tries,
-    IEnumerable<ITrialRanking> rankings) : PageModel
+    IEnumerable<ITrialRanking> rankings, SuggestStore suggestions) : PageModel
 {
     private const string _savedFlag = "Interests.Saved";
     private const string _stillStarter =
@@ -38,12 +39,16 @@ public sealed class IndexModel(
 
     private SavedList? _list;
     private TryStart? _refused;
+    private TryStart? _notSuggested;
 
     /// <summary>The box above the form; null when the page is not drawn.</summary>
     internal TryBox? Box { get; private set; }
 
     /// <summary>The press was "Try it", so a refused list is not tried rather than not saved.</summary>
     public bool Tried { get; private set; }
+
+    /// <summary>The press was "Suggest changes".</summary>
+    public bool Suggesting { get; private set; }
 
     [BindProperty]
     public InterestsPost Post { get; set; } = new();
@@ -135,8 +140,13 @@ public sealed class IndexModel(
         var hasResult = Refused || NotWritable || Conflict || AskRestore || Restored || Added is not null
             || Removed is not null || SavedMessage is not null || Focus is not null;
         Box = await TryBox.LoadAsync(
-            db, tries, rankings.SingleOrDefault(), clock.GetUtcNow(),
-            new TryPage(form, list.Versions.Count > 0 ? list.Versions[0].Text : null, _refused, hasResult),
+            db, tries, suggestions, rankings.SingleOrDefault(), clock.GetUtcNow(),
+            new TryPage(form, list.Versions.Count > 0 ? list.Versions[0].Text : null, _refused, hasResult)
+            {
+                SavedAt = list.Versions.Count > 0 ? list.Versions[0].SavedAt : default,
+                Document = Document ?? (InterestsLayout.TryRead(Text, out var typed) ? typed : null),
+                NotSuggested = _notSuggested,
+            },
             context.HttpContext.RequestAborted) with
         { SaidSaved = SavedMessage is not null };
     }
@@ -156,6 +166,11 @@ public sealed class IndexModel(
         if (open is not null)
         {
             Draw(list, open.Text, open.BaseId);
+        }
+        else if (await AskedFromAsync(list, ct) is { } asked)
+        {
+            // So does a request for suggested changes: the form comes back as it was at the press.
+            Draw(list, asked.FormText, asked.BaseId);
         }
         else
         {
@@ -195,6 +210,7 @@ public sealed class IndexModel(
         }
 
         await tries.CloseAsync(long.MaxValue, ct);
+        await suggestions.CloseAsync(ct);
         TempData[_savedFlag] = true;
         return LocalRedirect("/interests");
     }
@@ -227,11 +243,113 @@ public sealed class IndexModel(
         return Page();
     }
 
+    /// <summary>
+    /// "Suggest changes": what the form holds is checked and kept, and the model is asked about the saved list.
+    /// </summary>
+    public async Task<IActionResult> OnPostSuggestAsync(CancellationToken ct)
+    {
+        Suggesting = true;
+        var list = await LoadAsync(ct);
+        if (Checked(list) is not { } text)
+        {
+            return Page();
+        }
+
+        var start = rankings.Any()
+            ? await suggestions.StartAsync(Post.Base, text, ct)
+            : new TryStart(TryStartKind.Unavailable);
+        if (start.Kind is TryStartKind.Started or TryStartKind.UnderWay)
+        {
+            return LocalRedirect("/interests/try");
+        }
+
+        // Also for a stored answer: the page stays as it was posted, and the box shows it.
+        ShowPosted(list, text, Post.Base);
+        _notSuggested = start;
+        return Page();
+    }
+
+    /// <summary>
+    /// "Accept": one stored change goes into the posted form. Nothing is saved, and only the run's id and the change's
+    /// place are taken from the post, never words.
+    /// </summary>
+    public async Task<IActionResult> OnPostAcceptAsync(long run, int change, CancellationToken ct)
+    {
+        var list = await LoadAsync(ct);
+        var posted = Posted(list);
+        var document = FromForm ? Post.Document() : InterestsLayout.TryRead(posted, out var read) ? read : null;
+        if (document is not null && await ShownAsync(list, run, ct) is { } shown
+            && change >= 0 && change < shown.Changes.Count && !shown.Changes[change].Skipped
+            && ListChange.Apply(document, shown.Changes[change]) is { } changed)
+        {
+            if (FromForm)
+            {
+                ShowForm(list, changed, Post.Base);
+            }
+            else
+            {
+                ShowText(list, InterestsLayout.Write(changed), Post.Base);
+            }
+        }
+        else
+        {
+            ShowPosted(list, posted, Post.Base);
+        }
+
+        return Page();
+    }
+
+    /// <summary>"Skip": the change is not shown again.</summary>
+    public async Task<IActionResult> OnPostSkipAsync(long run, int change, CancellationToken ct)
+    {
+        var list = await LoadAsync(ct);
+        // The next change moves under the pointer, so the second click of a double click would skip it too.
+        if (PageTime.Waited(clock, Post.Drawn, PageTime.DoubleTap) == true && await ShownAsync(list, run, ct) is not null)
+        {
+            await suggestions.SkipAsync(run, change, ct);
+        }
+
+        ShowPosted(list, Posted(list), Post.Base);
+        return Page();
+    }
+
     /// <summary>"Discard changes": the try is over and the form shows the saved list again.</summary>
     public async Task<IActionResult> OnPostDiscardAsync(long id, CancellationToken ct)
     {
         await tries.CloseAsync(id, ct);
+        await suggestions.CloseAsync(ct);
         return LocalRedirect("/interests");
+    }
+
+    /// <summary>The finished request whose form the page still brings back; none once the quiz is too old.</summary>
+    private async Task<InterestSuggestion?> AskedFromAsync(SavedList list, CancellationToken ct) =>
+        await LatestAsync(list, ct) is var (_, latest) && latest is { ClosedAt: null, Status: not TryStatus.Queued }
+            ? latest
+            : null;
+
+    /// <summary>The answer the card shows, when it is the one named; an old tab names another.</summary>
+    private async Task<InterestSuggestion?> ShownAsync(SavedList list, long run, CancellationToken ct) =>
+        await LatestAsync(list, ct) is var (articles, latest)
+            && latest.Status == TryStatus.Ok && latest.Id == run && SuggestStore.SameAnswers(latest, articles)
+                ? latest
+                : null;
+
+    private async Task<(IReadOnlyList<QuizArticle> Articles, InterestSuggestion Latest)?> LatestAsync(
+        SavedList list, CancellationToken ct)
+    {
+        if (!rankings.Any() || list.Versions.Count == 0)
+        {
+            return null;
+        }
+
+        var (quiz, articles, stale) = await QuizStore.ReadAsync(db, clock.GetUtcNow(), ct);
+        if (quiz is null || stale
+            || await SuggestStore.LatestAsync(db, quiz.Id, list.Versions[0].Text, ct) is not { } latest)
+        {
+            return null;
+        }
+
+        return (articles, latest);
     }
 
     /// <summary>
