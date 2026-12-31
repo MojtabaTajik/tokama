@@ -181,6 +181,10 @@ echo "Its size: $(docker image inspect -f '{{.Size}}' "$image") bytes"
 # Besides /data, the app's user owns only the home folder that the .NET image gives it. A copy that also gave it /, or
 # its own program, would show here.
 created=$(docker create "$image")
+for file in LICENSE.txt THIRD-PARTY-NOTICES.txt; do
+  docker cp "$created:/app/licenses/SkiaSharp/$file" "$work/$file" || fail "The image lacks the drawing library's $file"
+  [ -s "$work/$file" ] || fail "The drawing library's $file in the image is empty"
+done
 owned=$(docker cp "$created:/" - | tar -tv --numeric-owner | awk '$2 ~ /^1654\// && $NF !~ /^(\.?\/)?(data|home\/app)(\/|$)/')
 docker rm "$created" > /dev/null
 [ -z "$owned" ] || fail "Outside /data, these belong to the app's user: $(head -n 5 <<< "$owned")"

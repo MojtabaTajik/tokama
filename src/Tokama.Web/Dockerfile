@@ -19,6 +19,11 @@ RUN dotnet publish src/Tokama.Web/Tokama.Web.csproj -c Release --no-restore --us
 # The command "tokama": the program that runs Tokama.Web.dll in its own folder, under a second name. The assembly keeps
 # its name, because tokama.dll and Tokama.dll are one file on a Mac.
 RUN cp /app/Tokama.Web /app/tokama
+# The drawing library's licence and the notices of what is built into it travel with it.
+RUN mkdir -p /app/licenses/SkiaSharp \
+    && cp /root/.nuget/packages/skiasharp.nativeassets.linux.nodependencies/*/LICENSE.txt \
+          /root/.nuget/packages/skiasharp.nativeassets.linux.nodependencies/*/THIRD-PARTY-NOTICES.txt \
+          /app/licenses/SkiaSharp/
 # The data folder, for the copy below: the image has no shell to make it. COPY takes what a folder holds and not the
 # folder itself, so /data is made one level down, or it would lose its mode.
 RUN mkdir -p /image && mkdir -m 700 /image/data
