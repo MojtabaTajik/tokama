@@ -9,7 +9,7 @@
 }
 .tabs__link:hover { color: var(--color-text); }
 .tabs__link:focus-visible { outline-offset: calc(var(--focus-ring-width) * -1); }
-.tabs__link[aria-current="page"], .tabs__link[aria-selected="true"] { box-shadow: inset 0 -2px var(--color-text); color: var(--color-text); }
+.tabs__link[aria-current="page"], .tabs__link[aria-selected="true"] { box-shadow: inset 0 -2px var(--color-current); color: var(--color-text); }
 @media (max-width: 720px) {
   .tabs { margin: 0 calc(var(--space-5) * -1); padding: 0 var(--space-nav); }
 }

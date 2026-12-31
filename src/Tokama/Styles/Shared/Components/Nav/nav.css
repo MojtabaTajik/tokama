@@ -7,6 +7,7 @@
 }
 .nav__link:hover { background: var(--color-hover); color: var(--color-text); }
 .nav__link[aria-current="page"] { background: var(--color-selected); color: var(--color-text); }
+.nav__link[aria-current="page"] .nav__icon { color: var(--color-current); }
 /* In the bar on top. A newer version is out: a solid green button that pulses once. */
 .nav__update {
   display: inline-flex; align-items: center; gap: var(--space-2); min-height: 28px; padding: 0 var(--space-chip); border-radius: var(--radius-sm);
@@ -29,7 +30,6 @@
   .nav__link { flex: 1 1 0; flex-direction: column; justify-content: center; gap: var(--space-1); min-height: 100%; min-width: 0; padding: 0; border-radius: 0; font-size: var(--font-size-tabbar); }
   .nav__link:hover, .nav__link[aria-current="page"] { background: transparent; }
   .nav__link .nav__icon { width: 24px; height: 24px; }
-  .nav__link[aria-current="page"] .nav__icon { color: var(--color-primary); }
 }
 /* What is open has the mark in the group below: the page it belongs to gives it up. */
 .nav:has(+ nav [aria-current]) .nav__link[aria-current="page"]:not(:hover) { background: transparent; }

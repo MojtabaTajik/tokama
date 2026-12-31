@@ -12,30 +12,32 @@ Pick a colour by what it is for, not by how it looks: an error is `--color-dange
 
 | Name | Light | Night | Used for |
 |---|---|---|---|
-| `--color-bg` | `#FCFBF8` | `#1A1918` | The page itself, and the phone tab bar |
-| `--color-veil` | `rgba(252, 251, 248, 0.22)` | `rgba(26, 25, 24, 0.22)` | Over the grain of the paper, so that it stays soft |
-| `--color-side` | `rgba(52, 56, 40, 0.03)` | `rgba(255, 250, 240, 0.022)` | The side bar, over the paper |
-| `--color-card` | `rgba(255, 255, 255, 0.62)` | `rgba(255, 250, 240, 0.035)` | Cards, over the paper |
-| `--color-box` | `rgba(55, 53, 47, 0.04)` | `rgba(255, 250, 240, 0.045)` | A box inside a page or a card: a quote, a command |
-| `--color-surface` | `#FFFFFF` | `#242220` | Text fields and menus, where no paper shows through |
-| `--color-surface-2` | `#F1F0EC` | `#2A2826` | A control on a field, and the letter of a feed |
-| `--color-selected` | `rgba(55, 53, 47, 0.08)` | `rgba(255, 250, 240, 0.085)` | Where you are: a nav link, a menu item |
-| `--color-border` | `rgba(55, 53, 47, 0.11)` | `rgba(255, 250, 240, 0.1)` | Hairlines between rows and around cards |
-| `--color-border-strong` | `rgba(55, 53, 47, 0.18)` | `rgba(255, 250, 240, 0.18)` | Outlines of buttons, and the card that is open |
-| `--color-border-control` | `#8C8A83` | `#7F7C76` | Outlines of fields, checkboxes and choices |
-| `--color-text` | `#37352F` | `#DEDBD5` | Titles, body text and links |
-| `--color-text-secondary` | `#5F5D57` | `#B0ADA6` | Longer text under a title |
-| `--color-text-muted` | `#6B6963` | `#A3A099` | Help text and the small line under a row |
-| `--color-primary` | `#1F5BFF` | `#1F5BFF` | The one filled button on a page, and the current tab's icon on a phone |
+| `--color-bg` | `#F6F8FC` | `#0E131D` | The page itself, and the phone tab bar |
+| `--color-veil` | `rgba(246, 248, 252, 0.3)` | `rgba(14, 19, 29, 0.3)` | Over the grain of the paper, so that it stays soft |
+| `--color-side` | `rgba(31, 91, 255, 0.04)` | `rgba(140, 175, 255, 0.03)` | The side bar, over the paper |
+| `--color-card` | `rgba(255, 255, 255, 0.78)` | `rgba(140, 175, 255, 0.055)` | Cards, over the paper |
+| `--color-box` | `rgba(31, 91, 255, 0.045)` | `rgba(140, 175, 255, 0.065)` | A box inside a page or a card: a quote, a command |
+| `--color-surface` | `#FFFFFF` | `#161D2B` | Text fields and menus, where no paper shows through |
+| `--color-surface-2` | `#EDF1F8` | `#1C2536` | A control on a field, and the letter of a feed |
+| `--color-selected` | `rgba(31, 91, 255, 0.1)` | `rgba(92, 140, 255, 0.18)` | Where you are: a nav link, a menu item |
+| `--color-border` | `rgba(11, 31, 77, 0.12)` | `rgba(160, 190, 255, 0.13)` | Hairlines between rows and around cards |
+| `--color-border-strong` | `rgba(11, 31, 77, 0.2)` | `rgba(160, 190, 255, 0.22)` | Outlines of buttons, and the card that is open |
+| `--color-border-control` | `#788494` | `#6B7A93` | Outlines of fields, checkboxes and choices |
+| `--color-text` | `#0F1729` | `#E3E9F2` | Titles, body text and links |
+| `--color-text-secondary` | `#3A465A` | `#B8C2D0` | Longer text under a title |
+| `--color-text-muted` | `#566273` | `#97A3B4` | Help text and the small line under a row |
+| `--color-primary` | `#1F5BFF` | `#1F5BFF` | The one filled button on a page |
 | `--color-primary-hover` | `#1A4FE0` | `#1A4FE0` | That button under the pointer |
 | `--color-primary-active` | `#1743C0` | `#1743C0` | That button while it is pressed |
 | `--color-on-primary` | `#FFFFFF` | `#FFFFFF` | Text on it |
-| `--color-accent` | `#1666B8` | `#7DB6F5` | What you pressed or chose, and the icon of a plain notice |
-| `--color-accent-wash` | `rgba(35, 131, 226, 0.13)` | `rgba(35, 131, 226, 0.24)` | Behind it |
-| `--color-focus` | `#2383E2` | `#4C9BEA` | The ring around the element that has the focus |
+| `--color-current` | `#1F5BFF` | `#7FA6FF` | The page and the tab you are on: the icon, and the line under the tab |
+| `--color-accent` | `#1A4FE0` | `#8AB4FF` | What you pressed or chose, and the icon of a plain notice |
+| `--color-accent-wash` | `rgba(31, 91, 255, 0.12)` | `rgba(31, 91, 255, 0.28)` | Behind it |
+| `--color-focus` | `#1A4FE0` | `#7FB2FF` | The ring around the element that has the focus |
 | `--color-mark` | `#F7E9C6` | `#574621` | The highlighter behind a word |
 | `--color-ok` | `#256B45` | `#6CBF8B` | It worked |
 | `--color-warn` | `#8A5300` | `#E0B062` | Look at this |
+| `--color-warn-wash` | `#FFF0D2` | `#30281A` | Behind a warning |
 | `--color-danger` | `#A32D24` | `#FF9A8F` | It failed, or this removes something |
 | `--color-urgent` | `#A32D24` | `#FF9A8F` | The tag “Act now” |
 | `--color-urgent-wash` | `rgba(224, 62, 48, 0.13)` | `rgba(224, 62, 48, 0.24)` | Behind it |
@@ -51,8 +53,8 @@ Pick a colour by what it is for, not by how it looks: an error is `--color-dange
 | `--color-topic-5-wash` | `#DBE8F3` | `#28445C` | Behind it |
 | `--color-topic-6` | `#6B2C48` | `#F5D2DF` | The sixth topic |
 | `--color-topic-6-wash` | `#F6DFE7` | `#5A2F43` | Behind it |
-| `--color-tag` | `#4B4943` | `#D8D5CE` | Every other tag, such as “Update” or “Other” |
-| `--color-tag-wash` | `#E8E6E1` | `#403E3A` | Behind it |
+| `--color-tag` | `#3A465A` | `#C9D3E2` | Every other tag, such as “Update” or “Other” |
+| `--color-tag-wash` | `#E4EAF4` | `#2A3446` | Behind it |
 
 ## Change a colour, or add a theme
 
