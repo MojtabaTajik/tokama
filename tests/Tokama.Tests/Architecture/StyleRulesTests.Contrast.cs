@@ -138,6 +138,10 @@ public sealed partial class StyleRulesTests
     [global::Xunit.InlineData("dark", "--color-ok", "--color-ok-wash/--color-selected/--color-side/--color-bg", 4.5)]
     [global::Xunit.InlineData("dark", "--color-danger", "--color-danger-wash/--color-bg", 4.5)]
     [global::Xunit.InlineData("dark", "--color-danger", "--color-danger-wash/--color-card/--color-bg", 4.5)]
+    [global::Xunit.InlineData("light", "--color-text-muted", "--color-selected/--color-bg", 4.5)]
+    [global::Xunit.InlineData("light", "--color-text-muted", "--color-selected/--color-card/--color-bg", 4.5)]
+    [global::Xunit.InlineData("dark", "--color-text-muted", "--color-selected/--color-bg", 4.5)]
+    [global::Xunit.InlineData("dark", "--color-text-muted", "--color-selected/--color-card/--color-bg", 4.5)]
     public void Theme_colour_pairs_meet_their_contrast(string theme, string foreground, string background, double minimum)
     {
         var text = Read($"src/Tokama/Styles/Shared/Tokens/Themes/{theme}.css");
