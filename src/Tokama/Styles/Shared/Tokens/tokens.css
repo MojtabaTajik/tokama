@@ -76,7 +76,7 @@
   --size-logo-word: 15px;           /* ratio 1.44 */
   --size-mascot: 112px;
   --size-paper: 512px;              /* one tile of the paper */
-  --width-page: 804px;              /* the one column of every page, with its gutters */
+  --width-page: 1056px;             /* the one column of every page, with its gutters */
   --width-side: 240px;              /* the side bar */
   --width-panel: 480px;             /* the side panel */
   --width-moment: 27rem;            /* a card that is alone on its page */

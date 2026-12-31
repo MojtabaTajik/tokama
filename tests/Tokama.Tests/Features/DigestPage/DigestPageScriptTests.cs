@@ -295,6 +295,63 @@ public sealed partial class DigestPageScriptTests(TestDb db, BrowserFixture brow
         await Expect(panel.Locator("[data-act=not_interested]")).ToHaveAttributeAsync("aria-pressed", "false");
     }
 
+    [Theory]
+    [InlineData(1440, false, 2)]
+    [InlineData(1440, true, 2)]
+    [InlineData(1728, false, 3)]
+    [InlineData(1728, true, 3)]
+    [InlineData(390, false, 1)]
+    public async Task The_cards_stand_two_in_a_row_and_three_on_a_very_wide_window(int width, bool panel, int columns)
+    {
+        var reader = await ReaderAsync(more: 4);
+        await using var session = await browser.OpenAsync(db.ConnectionString);
+        var page = session.Page;
+        await page.SetViewportSizeAsync(width, 900);
+        await page.GotoAsync("/today");
+        if (panel)
+        {
+            await page.Locator("#panel-all article [data-panel-link]").First.ClickAsync();
+        }
+
+        Assert.Equal(columns, await page.Locator("#panel-all .digest-page__cards").EvaluateAsync<int>(
+            "cards => getComputedStyle(cards).gridTemplateColumns.split(' ').length"));
+    }
+
+    /// <summary>The panel narrows the page, so what was pressed moves down: it stays in the window.</summary>
+    [Theory]
+    [InlineData("/today", "#panel-all article")]
+    [InlineData("/today#earlier", "#panel-earlier li.row")]
+    public async Task What_opened_the_side_panel_stays_in_sight(string path, string items)
+    {
+        var reader = await DigestPageSeed.CreateAsync(db);
+        var older = await reader.DigestAsync(started: DigestPageSeed.Now.AddDays(-1));
+        var digest = await reader.DigestAsync(considered: 1);
+        for (var rank = 1; rank <= 12; rank++)
+        {
+            var title = $"A title long enough to need another line where the panel has taken the room, number {rank}";
+            await reader.PickAsync(older, rank, "Older: " + title);
+            await reader.PickAsync(digest, rank, title);
+        }
+
+        await using var session = await browser.OpenAsync(db.ConnectionString);
+        var page = session.Page;
+        await page.SetViewportSizeAsync(1280, 800);
+        await page.GotoAsync(path);
+
+        // At the top of the list nothing has to move.
+        await page.Locator(items).First.Locator("[data-panel-link]").ClickAsync();
+        await Expect(page.Locator("dialog[open]")).ToHaveCountAsync(1);
+        Assert.Equal(0, await page.EvaluateAsync<int>("window.scrollY"));
+        await page.Keyboard.PressAsync("Escape");
+
+        var item = page.Locator(items).Nth(9);
+        await item.EvaluateAsync("e => e.scrollIntoView({ block: 'end', behavior: 'instant' })");
+        await item.Locator("[data-panel-link]").ClickAsync();
+
+        await Expect(page.Locator("dialog[open]")).ToHaveCountAsync(1);
+        await Expect(item).ToBeInViewportAsync(new() { Ratio = 0.99f });
+    }
+
     [Fact]
     public async Task A_digest_without_picks_opens_what_was_left_out()
     {
