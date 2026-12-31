@@ -76,6 +76,9 @@ internal sealed record TryBox(QuizState State, QuizWords Words)
     /// <summary>The tried list holds a change that was suggested from these same articles.</summary>
     public bool TriedSuggestions { get; init; }
 
+    /// <summary>The shown result says that these articles flatter it, so the card below does not say it again.</summary>
+    public bool ResultWarns => Outcome is not null && (Number >= 3 || TriedSuggestions);
+
     public static async Task<TryBox> LoadAsync(
         TokamaDbContext db, TryStore store, SuggestStore suggestions, ITrialRanking? ranking, DateTimeOffset now,
         TryPage page, CancellationToken ct)
@@ -147,7 +150,8 @@ internal sealed record TryBox(QuizState State, QuizWords Words)
             box = box with { Failed = open.Id, Notice = Over(open.ErrorKind) ? null : TryNotice.Failed(open.ErrorKind) };
         }
 
-        if (page.NotSuggested is null && suggest.Failed is { } failed && !Over(failed))
+        // What the last press came to is newer than how the request before it ended.
+        if (page.NotSuggested is null && page.Refused is null && suggest.Failed is { } failed && !Over(failed))
         {
             box = box with { Notice = TryNotice.Failed(failed, suggesting: true) };
         }
@@ -157,7 +161,7 @@ internal sealed record TryBox(QuizState State, QuizWords Words)
             box = box with { TriedSuggestions = set.Changes.Exists(c => ListChange.State(held, c) == ChangeState.InForm) };
         }
 
-        var card = !page.Problem && box.Outcome is null && suggest.Set is not null;
+        var card = !page.Problem && box.Outcome is null && box.Notice is null && suggest.Set is not null;
         var focus = !page.Problem && (box.Outcome is not null || box.Notice is not null);
         return box with { Focus = focus && !card, FocusSuggestions = card };
 

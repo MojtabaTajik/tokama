@@ -10,6 +10,7 @@
     var rows = suggest.Rows;
     var inForm = rows.Count(r => r.State == ChangeState.InForm);
     var run = suggest.Set!.Id;
+    var theArticles = suggest.Wrong == 1 ? "the article" : $"the {suggest.Wrong} articles";
     var title = rows.Count > 0 ? ReadSentence.Count(rows.Count, "suggested change")
         : suggest.Set.Changes.Count == 0 ? "No change to suggest"
         : "No suggestions left";
@@ -20,11 +21,11 @@
   </div>
   @if (rows.Count > 0)
   {
-    <p class="interests-check__text">From the @ReadSentence.Count(suggest.Wrong, "article") Tokama got wrong. Accept puts a change into the form below. Nothing is saved until you press Save.</p>
+    <p class="interests-check__text">From @theArticles Tokama got wrong. Accept puts a change into the form below. Nothing is saved until you press Save.</p>
   }
   else if (suggest.Set.Changes.Count == 0)
   {
-    <p class="interests-check__text">Tokama found no pattern in the @ReadSentence.Count(suggest.Wrong, "article") it got wrong. They may be close calls. You can still change your interests yourself and press Try it.</p>
+    <p class="interests-check__text">Tokama found no pattern in @theArticles it got wrong. @(suggest.Wrong == 1 ? "It may be a close call." : "They may be close calls.") You can still change your interests yourself and press Try it.</p>
   }
   else
   {
@@ -88,19 +89,22 @@
         </li>
       }
     </ul>
-    <tk-notice kind="info">These changes come from the same @total articles, so a try on them will look better than it is. Save what works, then
-      @if (state.CanStart)
-      {
-        <form class="interests-check__inline" method="post" action="/interests/check?handler=Start" asp-antiforgery="true">
-          <input type="hidden" name="from" value="@state.Quiz!.Id">
-          <button class="button button--link" type="submit">check my picks again</button>
-        </form>
-      }
-      else
-      {
-        @:check my picks again
-      }
-      after a few digests.</tk-notice>
+    if (!Model.ResultWarns)
+    {
+      <tk-notice kind="info">These changes come from the same @total articles, so a try on them will look better than it is. Save what works, then
+        @if (state.CanStart)
+        {
+          <form class="interests-check__inline" method="post" action="/interests/check?handler=Start" asp-antiforgery="true">
+            <input type="hidden" name="from" value="@state.Quiz!.Id">
+            <button class="button button--link" type="submit">check my picks again</button>
+          </form>
+        }
+        else
+        {
+          @:check my picks again
+        }
+        after a few digests.</tk-notice>
+    }
   }
   @if (Model.Outcome is null && (inForm > 0 || suggest.Kept))
   {

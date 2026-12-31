@@ -80,9 +80,15 @@ public sealed class SuggestStore(TokamaDbContext db, AiRegistry registry, TrySto
     internal async Task<TryStart> StartAsync(long baseId, string form, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        if (await UnderWayAsync(db, ct))
+        var underWay = await db.InterestSuggestions
+            .Where(s => s.Status == TryStatus.Queued)
+            .Select(s => s.FormText)
+            .FirstOrDefaultAsync(ct);
+        if (underWay is not null)
         {
-            return new TryStart(TryStartKind.UnderWay);
+            // With other words in the form, the wait page would lose them.
+            return new TryStart(
+                InterestsLayout.SameList(underWay, form) ? TryStartKind.UnderWay : TryStartKind.Suggesting);
         }
 
         if (await TryStore.UnderWayAsync(db, ct))

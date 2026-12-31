@@ -102,7 +102,7 @@ else
       @if (folded)
       {
         <details class="interests-check__fold">
-          <summary class="interests-check__fold-summary">The @ReadSentence.Count(rows.Length, "article") it got wrong<tk-icon name="chevron-down" class="icon--sm interests-check__fold-icon" /></summary>
+          <summary class="interests-check__fold-summary">@(rows.Length == 1 ? "The article" : $"The {rows.Length} articles") it got wrong<tk-icon name="chevron-down" class="icon--sm interests-check__fold-icon" /></summary>
           <partial name="/Features/Interests/PickQuiz/_TryRows.cshtml" model="rows" />
         </details>
       }
@@ -121,7 +121,9 @@ else
             <span class="interests-check__price">· @Dollars.AboutCents(price)</span>
           }
         </button>
-        <span>Tokama looks at @(suggest.Wrong == 1 ? "this 1 article" : $"these {suggest.Wrong} articles") and suggests up to @SuggestAnswer.MaxChanges changes to your list. You accept or skip each one.</span>
+        <span>@(suggest.Wrong == 1
+            ? "Tokama looks at this article and suggests changes to your list."
+            : $"Tokama looks at these {suggest.Wrong} articles and suggests up to {SuggestAnswer.MaxChanges} changes to your list.") You accept or skip each one.</span>
       </div>
     }
     else if (suggest is { SavedSince: true })
@@ -133,7 +135,11 @@ else
           <form class="interests-check__inline" method="post" action="/interests/check?handler=Start" asp-antiforgery="true">
             <input type="hidden" name="from" value="@state.Quiz.Id">
             <button class="button button--link" type="submit">check my picks again</button>
-          </form>
+          </form><text>.</text>
+        }
+        else
+        {
+          <text>For suggestions, check my picks again after a few digests.</text>
         }
       </p>
     }

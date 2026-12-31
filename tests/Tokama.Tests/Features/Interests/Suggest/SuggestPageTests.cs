@@ -232,6 +232,7 @@ public sealed class SuggestPageTests(DatabaseFixture databases) : DigestTestBase
 
         var result = await GetAsync(client);
         Assert.Contains("These changes come from the same 20 articles, so this result looks better than it is.", Text(result.Main), StringComparison.Ordinal);
+        Assert.DoesNotContain("so a try on them will look better", Text(result.Main), StringComparison.Ordinal);
         Assert.Equal("my own words", Value(result.Main, _about));
         Assert.StartsWith("3 suggested changes", Card(result.Main), StringComparison.Ordinal);
 
@@ -294,6 +295,101 @@ public sealed class SuggestPageTests(DatabaseFixture databases) : DigestTestBase
         Assert.Equal("later words", Value((await GetAsync(client)).Main, _about));
     }
 
+    [Fact]
+    public async Task One_wrong_article_is_spoken_of_as_one()
+    {
+        await SeedAsync();
+        await using (var context = Db.NewContext())
+        {
+            await context.QuizArticles.ExecuteUpdateAsync(s => s.SetProperty(a => a.Answer, a => (bool?)a.Picked), Ct);
+            var first = await context.QuizArticles.MinAsync(a => a.Position, Ct);
+            await context.QuizArticles.Where(a => a.Position == first)
+                .ExecuteUpdateAsync(s => s.SetProperty(a => a.Answer, a => (bool?)!a.Picked), Ct);
+        }
+
+        await using var factory = App(Provider(Answer()));
+        using var client = Browser(factory);
+        var offered = await GetAsync(client);
+        await ButtonAsync(client, offered, "Suggest changes");
+        var wait = await GetAsync(client, "/interests/try");
+        await RunAsync(factory);
+        var none = await GetAsync(client);
+
+        Assert.Contains("Tokama looks at this article and suggests changes to your list. You accept or skip each one.", Text(offered.Main), StringComparison.Ordinal);
+        Assert.Contains("Looking for changes in the article Tokama got wrong…", Text(wait.Main), StringComparison.Ordinal);
+        Assert.Contains("Tokama found no pattern in the article it got wrong. It may be a close call.", Text(none.Main), StringComparison.Ordinal);
+        Assert.Contains("The article it got wrong", Text(none.Main), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("canary-typed")]
+    [InlineData("plans")]
+    public async Task A_try_that_fails_after_a_failed_request_shows_its_own_notice_and_one_way_out(string atTheRequest)
+    {
+        await SeedAsync();
+        // The try gets an error that is not retried: a retry waits on the host's clock, which stands still.
+        await using var factory = App(Provider(StubStep.Respond("error-overloaded"), StubStep.Respond("error-bad-request")));
+        using var client = Browser(factory);
+        await PressAsync(client, await GetAsync(client), "/interests?handler=Suggest", (_about, atTheRequest));
+        await RunAsync(factory);
+
+        await PressAsync(client, await GetAsync(client), "/interests?handler=Try", (_about, "tried words"));
+        var tries = ActivatorUtilities.CreateInstance<TryWorker>(factory.Services);
+        while (await tries.RunDueAsync(Ct) > 0)
+        {
+        }
+
+        var page = await GetAsync(client);
+
+        Assert.Contains("The try didn’t run.", Text(page.Main), StringComparison.Ordinal);
+        Assert.DoesNotContain("The suggestions didn’t come.", Text(page.Main), StringComparison.Ordinal);
+        Assert.Single(page.Main.QuerySelectorAll("[data-discard]"));
+    }
+
+    [Fact]
+    public async Task A_refused_try_is_said_over_an_older_failed_request()
+    {
+        await SeedAsync();
+        await using var factory = App(Provider(StubStep.Respond("error-overloaded")));
+        using var client = Browser(factory);
+        await ButtonAsync(client, await GetAsync(client), "Suggest changes");
+        await RunAsync(factory);
+
+        var refused = await ReadAsync(await PressAsync(client, await GetAsync(client), "/interests?handler=Try"));
+
+        Assert.Contains("Nothing to try yet", Text(refused.Main), StringComparison.Ordinal);
+        Assert.DoesNotContain("The suggestions didn’t come.", Text(refused.Main), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_second_tab_with_other_words_keeps_them_while_the_first_request_runs()
+    {
+        await SeedAsync();
+        await using var factory = App(Provider());
+        using var client = Browser(factory);
+        var tab = await GetAsync(client);
+        await ButtonAsync(client, tab, "Suggest changes");
+
+        var same = await ButtonAsync(client, tab, "Suggest changes");
+        var other = await ReadAsync(await ButtonAsync(client, tab, "Suggest changes", typed: (_about, "other words")));
+
+        Assert.Equal("/interests/try", To(same));
+        Assert.Contains("Tokama is already looking for changes.", Text(other.Main), StringComparison.Ordinal);
+        Assert.Equal("other words", Value(other.Main, _about));
+        Assert.Single(await RowsAsync());
+    }
+
+    [Theory]
+    [InlineData("bills", "bills, no adverts", "Heat pumps: add “no adverts” to what you want")]
+    [InlineData("", "no adverts", "Heat pumps: add “no adverts” to what you want")]
+    [InlineData("bills", "bills.", "Heat pumps: new words for what you want")]
+    [InlineData("pan", "pans", "Heat pumps: new words for what you want")]
+    public void New_words_are_named_alone_only_when_they_are_added_at_the_end(string old, string next, string title) =>
+        Assert.Equal(title, ChangeWords.Of(new SuggestedChange
+        {
+            Kind = ChangeKind.Describe, Topic = "Heat pumps", Details = old, NewDetails = next,
+        }).Title);
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -351,7 +447,7 @@ public sealed class SuggestPageTests(DatabaseFixture databases) : DigestTestBase
     [InlineData("nothing", "No change to suggest Tokama found no pattern in the")]
     [InlineData("busy", "The suggestions didn’t come. Anthropic was too busy to answer. Nothing is wrong on your side. Press Suggest changes again.")]
     [InlineData("no key", "Suggesting needs a working API key. Tokama has no API key of yours. Add a key in a new tab, then come back and press Suggest changes.")]
-    [InlineData("saved since", "You saved your interests after this check, so its misses may already be fixed.")]
+    [InlineData("saved since", "so its misses may already be fixed. For suggestions, check my picks again after a few digests.")]
     public async Task The_other_states_say_what_happened(string state, string words)
     {
         await SeedAsync();

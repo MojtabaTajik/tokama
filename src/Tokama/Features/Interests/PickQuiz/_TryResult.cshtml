@@ -71,7 +71,7 @@
       <partial name="/Features/Interests/PickQuiz/_TryRows.cshtml" model="wrong" />
     </details>
   }
-  @if (Model.Number >= 3 || Model.TriedSuggestions)
+  @if (Model.ResultWarns)
   {
     <tk-notice kind="info">@(Model.Number >= 3
         ? $"{times} on these {total} articles. A list tuned to the same articles looks better than it is."

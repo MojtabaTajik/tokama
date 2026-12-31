@@ -110,9 +110,10 @@ internal sealed record ChangeWords(string Title, string? Before = null, string? 
                 var (old, next) = (change.Details, change.NewDetails);
                 // Only words added at the end are named alone: a word made longer is not.
                 if (next.StartsWith(old, StringComparison.Ordinal)
-                    && (old.Length == 0 || next[old.Length] is ' ' or ',' or ';' or '.'))
+                    && (old.Length == 0 || next[old.Length] is ' ' or ',' or ';' or '.')
+                    && next[old.Length..].TrimStart(' ', ',', ';', '.') is { Length: > 0 } added)
                 {
-                    return new($"{name}: add “{next[old.Length..].TrimStart(' ', ',', ';', '.')}” to what you want");
+                    return new($"{name}: add “{added}” to what you want");
                 }
 
                 return new($"{name}: new words for what you want", Quoted("Now", old), Quoted("New", next));

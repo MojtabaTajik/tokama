@@ -14,7 +14,7 @@
     <div class="interests-check__head">
       <span class="interests-check__busy" aria-hidden="true"></span>
       <h2 class="interests-check__title" id="interests-check-title">@(Model.Wrong is { } wrong
-          ? $"Looking for changes in the {ReadSentence.Count(wrong, "article")} Tokama got wrong…"
+          ? $"Looking for changes in {(wrong == 1 ? "the article" : $"the {wrong} articles")} Tokama got wrong…"
           : $"Trying your changes on the {Model.Articles} articles…")</h2>
     </div>
     @if (Model.Wrong is null)

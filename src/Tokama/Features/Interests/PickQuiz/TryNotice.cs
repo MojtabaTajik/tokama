@@ -15,8 +15,9 @@ internal sealed record TryNotice(string Kind, string Text, string? Title = null,
         TryStartKind.Busy => new("info", suggesting
             ? "A try is running. Your changes are still in the form: press Suggest changes when it is done."
             : "A try is already running. Your changes are still in the form: press Try it when it is done."),
-        TryStartKind.Suggesting => new("info",
-            "Tokama is looking for changes. Your changes are still in the form: press Try it when it is done."),
+        TryStartKind.Suggesting => new("info", suggesting
+            ? "Tokama is already looking for changes. What you typed here is still in the form."
+            : "Tokama is looking for changes. Your changes are still in the form: press Try it when it is done."),
         TryStartKind.NothingToTry => new("info",
             "Nothing to try yet: the form holds your saved list. Change something first."),
         TryStartKind.NoKey => Failed(refused.ErrorKind, suggesting),
