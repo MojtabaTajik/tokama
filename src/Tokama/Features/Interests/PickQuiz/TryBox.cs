@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Tokama.Features.Interests.Suggest;
 using Tokama.Shared.Ai;
 using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
@@ -13,7 +14,17 @@ internal sealed record TryChip(TryRow Row, string Word, string? Tone = null);
 /// <param name="Saved">The saved list; null when none is.</param>
 /// <param name="Refused">Why the last press of "Try it" started nothing.</param>
 /// <param name="Problem">The page has a result of its own, so the box leaves the focus to it.</param>
-internal sealed record TryPage(string Form, string? Saved, TryStart? Refused, bool Problem);
+internal sealed record TryPage(string Form, string? Saved, TryStart? Refused, bool Problem)
+{
+    /// <summary>When the saved list was saved.</summary>
+    public DateTimeOffset SavedAt { get; init; }
+
+    /// <summary>The form as it is drawn, read; null when the text does not open in the form.</summary>
+    public InterestsDocument? Document { get; init; }
+
+    /// <summary>What the last press of "Suggest changes" came to, when it did not start.</summary>
+    public TryStart? NotSuggested { get; init; }
+}
 
 /// <summary>The top of <c>/interests</c>: the quiz's box, and what the tries add to it. Reads only.</summary>
 internal sealed record TryBox(QuizState State, QuizWords Words)
@@ -56,9 +67,21 @@ internal sealed record TryBox(QuizState State, QuizWords Words)
     /// <summary>The box is the page's result.</summary>
     public bool Focus { get; init; }
 
+    /// <summary>What "Suggest changes" adds; null where there can be no try either.</summary>
+    public SuggestBox? Suggest { get; init; }
+
+    /// <summary>The card of suggested changes is the page's result.</summary>
+    public bool FocusSuggestions { get; init; }
+
+    /// <summary>The tried list holds a change that was suggested from these same articles.</summary>
+    public bool TriedSuggestions { get; init; }
+
+    /// <summary>The shown result says that these articles flatter it, so the card below does not say it again.</summary>
+    public bool ResultWarns => Outcome is not null && (Number >= 3 || TriedSuggestions);
+
     public static async Task<TryBox> LoadAsync(
-        TokamaDbContext db, TryStore store, ITrialRanking? ranking, DateTimeOffset now, TryPage page,
-        CancellationToken ct)
+        TokamaDbContext db, TryStore store, SuggestStore suggestions, ITrialRanking? ranking, DateTimeOffset now,
+        TryPage page, CancellationToken ct)
     {
         var state = await QuizStore.StateAsync(db, now, ct);
         var box = new TryBox(state, await QuizWords.LoadAsync(db, now, ct)) { HasRanking = ranking is not null };
@@ -96,8 +119,16 @@ internal sealed record TryBox(QuizState State, QuizWords Words)
             Saved = runs.Saved is null ? null : TryList.Of(state.Articles, runs.Saved.Picks),
         };
 
+        var suggest = await SuggestBox.LoadAsync(
+            db, suggestions, state, page, runs.Saved, key is null ? null : (key.Provider, key.Model), ct);
+        box = box with { Suggest = suggest };
+
         var (open, baseline) = (runs.Open, runs.Baseline);
-        if (page.Refused is { } refused)
+        if (page.NotSuggested is { } notSuggested)
+        {
+            box = box with { Notice = TryNotice.Of(notSuggested, box.Words, suggesting: true) };
+        }
+        else if (page.Refused is { } refused)
         {
             box = box with { Notice = TryNotice.Of(refused, box.Words) };
         }
@@ -116,12 +147,28 @@ internal sealed record TryBox(QuizState State, QuizWords Words)
         else if (open is { Status: TryStatus.Failed })
         {
             // A key notice is over once the saved key is one a run can use again.
-            var keyFixed = open.ErrorKind is AiErrorKinds.NoKey or AiErrorKinds.KeyInvalid or AiErrorKinds.KeyUnreadable
-                    or AiErrorKinds.ModelUnavailable
-                && key is not null && store.KeyError(key.Provider, key.Model, key.Status, key.InvalidReason) is null;
-            box = box with { Failed = open.Id, Notice = keyFixed ? null : TryNotice.Failed(open.ErrorKind) };
+            box = box with { Failed = open.Id, Notice = Over(open.ErrorKind) ? null : TryNotice.Failed(open.ErrorKind) };
         }
 
-        return box with { Focus = !page.Problem && (box.Outcome is not null || box.Notice is not null) };
+        // What the last press came to is newer than how the request before it ended.
+        if (page.NotSuggested is null && page.Refused is null && suggest.Failed is { } failed && !Over(failed))
+        {
+            box = box with { Notice = TryNotice.Failed(failed, suggesting: true) };
+        }
+
+        if (box.Outcome is var (tried, _) && suggest.Set is { } set && InterestsLayout.TryRead(tried.Text, out var held))
+        {
+            box = box with { TriedSuggestions = set.Changes.Exists(c => ListChange.State(held, c) == ChangeState.InForm) };
+        }
+
+        var card = !page.Problem && box.Outcome is null && box.Notice is null && suggest.Set is not null;
+        var focus = !page.Problem && (box.Outcome is not null || box.Notice is not null);
+        return box with { Focus = focus && !card, FocusSuggestions = card };
+
+        // A key notice is over once the saved key is one a run can use again.
+        bool Over(string? errorKind) =>
+            errorKind is AiErrorKinds.NoKey or AiErrorKinds.KeyInvalid or AiErrorKinds.KeyUnreadable
+                or AiErrorKinds.ModelUnavailable
+            && key is not null && store.KeyError(key.Provider, key.Model, key.Status, key.InvalidReason) is null;
     }
 }

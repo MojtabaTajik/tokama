@@ -14,7 +14,7 @@ public sealed class Quiz
 /// <summary>
 /// Owner: Interests. One article of the quiz. The page shows the item's text while the item is there; the copy kept here
 /// is the fallback, because pruning may delete the item.
-/// The answers live here only: they are no feedback, and the model never sees them.
+/// The answers are no feedback: they steer no digest, and a try never sends them.
 /// </summary>
 public sealed class QuizArticle
 {

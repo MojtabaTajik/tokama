@@ -1,0 +1,128 @@
+@using Tokama.Features.Interests.PickQuiz
+@using Tokama.Features.Interests.Suggest
+@using Tokama.Shared.Text
+@model TryBox
+@* The suggested changes, under the box. Its buttons send the form below, so that what is typed is kept. *@
+@{
+    var suggest = Model.Suggest!;
+    var state = Model.State;
+    var total = state.Articles.Count;
+    var rows = suggest.Rows;
+    var inForm = rows.Count(r => r.State == ChangeState.InForm);
+    var run = suggest.Set!.Id;
+    var theArticles = suggest.Wrong == 1 ? "the article" : $"the {suggest.Wrong} articles";
+    var title = rows.Count > 0 ? ReadSentence.Count(rows.Count, "suggested change")
+        : suggest.Set.Changes.Count == 0 ? "No change to suggest"
+        : "No suggestions left";
+}
+<section class="card interests-check" id="suggest" aria-labelledby="suggest-title" tabindex="-1" autofocus="@(Model.FocusSuggestions ? "autofocus" : null)">
+  <div class="interests-check__head">
+    <h2 class="interests-check__title" id="suggest-title">@title</h2>
+  </div>
+  @if (rows.Count > 0)
+  {
+    <p class="interests-check__text">From @theArticles Tokama got wrong. @(suggest.NotInForm ? TryNotice.NotInForm : "Accept puts a change into the form below; nothing is saved until you press Save." + (rows.Count > 1 ? " Accept all you want before you save." : ""))</p>
+  }
+  else if (suggest.Set.Changes.Count == 0)
+  {
+    <p class="interests-check__text">Tokama found no change that fits @theArticles it got wrong. @(suggest.Wrong == 1 ? "It may be a close call." : "They may be close calls.") You can still change your interests yourself and press Try it.</p>
+  }
+  else
+  {
+    <p class="interests-check__text">You skipped them all. You can still change your interests yourself and press Try it.</p>
+  }
+  @if (suggest.Kept && rows.Count > 0)
+  {
+    <p class="interests-check__note">Suggested for your saved list. Your own unsaved changes are still in the form.</p>
+  }
+  @if (rows.Count > 0)
+  {
+    <ul class="interests-check__rows">
+      @foreach (var row in rows)
+      {
+        var words = ChangeWords.Of(row.Change);
+        <li class="row interests-check__row interests-suggest__row">
+          <div class="row__main">
+            <p class="row__title" dir="auto">@words.Title</p>
+            @if (words.Before is not null)
+            {
+              <p class="interests-suggest__why u-break" dir="auto">@words.Before</p>
+            }
+            @if (words.After is not null)
+            {
+              <p class="interests-suggest__why u-break" dir="auto">@words.After</p>
+            }
+            <p class="interests-suggest__why" dir="auto">@row.Change.Reason</p>
+            <p class="row__meta">
+              <span>From</span>
+              @foreach (var article in row.From)
+              {
+                @if (WebLink.Href(article.Url) is { } href)
+                {
+                  <a href="@href" target="_blank" rel="noopener noreferrer" dir="auto">@article.Title</a>
+                }
+                else
+                {
+                  <span dir="auto">@article.Title</span>
+                }
+              }
+            </p>
+          </div>
+          <div class="row__end interests-suggest__end">
+            @if (row.State == ChangeState.InForm)
+            {
+              <span class="chip chip--ok"><tk-icon name="check" class="icon--sm" />In the form</span>
+            }
+            else
+            {
+              @if (row.State == ChangeState.Fits)
+              {
+                <button class="button button--sm" type="submit" form="interests-form" formaction="/interests?handler=Accept&amp;run=@run&amp;change=@(row.Index)#suggest">Accept</button>
+              }
+              else if (!suggest.NotInForm)
+              {
+                <span class="u-muted">Changed in the form since</span>
+              }
+              <button class="button button--quiet button--sm" type="submit" form="interests-form" formaction="/interests?handler=Skip&amp;run=@run&amp;change=@(row.Index)#suggest">Skip</button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+    if (!Model.ResultWarns)
+    {
+      <tk-notice kind="info">These changes come from the same @total articles, so a try on them will look better than it is. Save what works, then
+        @if (state.CanStart)
+        {
+          <form class="interests-check__inline" method="post" action="/interests/check?handler=Start" asp-antiforgery="true">
+            <input type="hidden" name="from" value="@state.Quiz!.Id">
+            <button class="button button--link" type="submit">check my picks again</button>
+          </form>
+        }
+        else
+        {
+          @:check my picks again
+        }
+        after a few digests.</tk-notice>
+    }
+  }
+  @if (Model.Outcome is null && (inForm > 0 || suggest.Kept))
+  {
+    <div class="interests-check__foot">
+      @if (inForm > 0)
+      {
+        <span>@(inForm == 1 ? "1 change is" : $"{inForm} changes are") in the form, not saved yet. Press Try it to see what @(inForm == 1 ? "it does" : "they do"), or Save.</span>
+      }
+      else
+      {
+        <span>Nothing is saved.</span>
+      }
+      @if (suggest.Kept)
+      {
+        <form method="post" action="/interests?handler=Discard" asp-antiforgery="true" data-discard>
+          <button class="button button--sm" type="submit">Discard changes</button>
+        </form>
+      }
+    </div>
+  }
+</section>

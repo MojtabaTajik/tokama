@@ -10,7 +10,7 @@ using Tokama.Tests.Infrastructure;
 
 namespace Tokama.Tests.Design;
 
-/// <summary>The boards of “Check my picks” and “Try it”.</summary>
+/// <summary>The boards of “Check my picks”, “Try it” and “Suggest changes”.</summary>
 public sealed partial class BoardTests
 {
     private const string _check = "Check my picks and Try it";
@@ -150,7 +150,50 @@ public sealed partial class BoardTests
         }
     });
 
+    /// <summary>A request for changes that has ended: with the changes below, with none, or failed.</summary>
+    private static async Task AskedAsync(CheckRows rows, bool none = false, string? failed = null)
+    {
+        var articles = await rows.Db.QuizArticles.AsNoTracking().OrderBy(a => a.Position).ToListAsync(Ct);
+        rows.Db.InterestSuggestions.Add(new InterestSuggestion
+        {
+            QuizId = rows.Quiz,
+            ListText = _list,
+            FormText = _list,
+            BaseId = rows.List,
+            Articles = [.. articles.Select(a => new SuggestArticle(a.Position, a.Picked, a.Answer == true, a.Topic))],
+            Status = failed is null ? TryStatus.Ok : TryStatus.Failed,
+            ErrorKind = failed,
+            Changes = none || failed is not null ? [] : [.. _suggested],
+            CreatedAt = _now,
+            CalledAt = _now,
+            Provider = "anthropic",
+            Model = DigestWorld.Model,
+        });
+        await rows.Db.SaveChangesAsync(Ct);
+    }
+
+    private static readonly SuggestedChange[] _suggested =
+    [
+        new()
+        {
+            Kind = ChangeKind.Describe, Topic = "Cycling", Tab = "Getting around", Weight = "high", NewWeight = "high",
+            Details = "commuting, safe routes", NewDetails = "commuting, safe routes, repairs",
+            Reason = "You wanted a repair guide that it left out.", Articles = [11],
+        },
+        new()
+        {
+            Kind = ChangeKind.Describe, Topic = "Cooking", Tab = "Home", Weight = "med", NewWeight = "med",
+            Details = "weeknight recipes, technique", NewDetails = "weeknight recipes, technique, no gadget rankings",
+            Reason = "You said no to a ranking of gadgets that it picked.", Articles = [10],
+        },
+    ];
+
+    private static Func<TestDb, Task> Suggested(bool none = false, string? failed = null) =>
+        Check(20, then: rows => AskedAsync(rows, none, failed));
+
     private const string _try = ".interests__actions button:has-text('Try it')";
+
+    private const string _suggest = "button:has-text('Suggest changes')";
 
     private static async Task ChangeAndTry(IPage page)
     {
@@ -172,7 +215,7 @@ public sealed partial class BoardTests
             new(_check, Check(20), Plain("check-result", "The result", "/interests/check?result=true")),
             new(_check, Check(20, position => position is > 8 and <= 17), Plain("check-result-poor", "A poor result", "/interests/check?result=true")),
             new(_check, Check(20, position => position <= 10), Plain("check-result-perfect", "A result without a miss", "/interests/check?result=true")),
-            Card(Check(20), "try-before", "Before a try, with the button and its price"),
+            Card(Check(20), "try-before", "Before a try: Suggest changes and Try it, with their prices"),
             new(_check, Check(20), new Board("try-running", "While a try runs", "/interests", ChangeAndTry, "text=Trying your changes")),
             Card(Tried(_picksBetter), "try-better", "A try: better"),
             Card(Tried([3, 4, 5, 6, 7, 8, 10, 14, 15]), "try-worse", "A try: worse"),
@@ -180,6 +223,24 @@ public sealed partial class BoardTests
             Card(Tried(failed: "key_invalid"), "try-key-refused", "The key is refused"),
             new(_check, Tried(earlier: 10), new Board("try-limit", "The limit of 24 hours is reached", "/interests", ChangeAndTry, "text=that limit is reached")),
             new(_check, Check(20), Pressed("try-nothing", "Nothing to try yet", "/interests", _try, "text=Nothing to try yet")),
+            new(_check, Check(20), Pressed("suggest-waiting", "While Tokama looks for changes", "/interests", _suggest, "text=Looking for changes")),
+            new(_check, Suggested(),
+                Plain("suggest-changes", "The suggested changes", "/interests", "#suggest"),
+                Pressed("suggest-accepted", "One change accepted into the form", "/interests", "#suggest button:has-text('Accept')", "text=In the form")),
+            Card(Check(20, then: async rows =>
+            {
+                await AskedAsync(rows);
+                var before = await rows.TryAsync(_list, null, _picksBefore);
+                await rows.TryAsync(_changedList, before.Id, _picksBetter);
+            }), "suggest-tried", "A try of an accepted change"),
+            Card(Suggested(none: true), "suggest-none", "No change to suggest"),
+            Card(Suggested(failed: "ai_overloaded"), "suggest-failed", "The suggestions did not come"),
+            Card(Check(20, then: async rows =>
+            {
+                rows.Db.Interests.Add(new Interest { SavedAt = _now.AddMinutes(1), Text = _list });
+                await rows.Db.SaveChangesAsync(Ct);
+            }), "suggest-saved-since", "The list was saved after the check"),
+            Card(Check(20, position => position <= 11), "suggest-one-wrong", "One article it got wrong"),
         ];
     }
 }

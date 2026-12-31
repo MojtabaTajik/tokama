@@ -14,6 +14,7 @@ using Tokama.Features.Fetching;
 using Tokama.Features.Fetching.Pages;
 using Tokama.Features.Icons;
 using Tokama.Features.Interests.PickQuiz;
+using Tokama.Features.Interests.Suggest;
 using Tokama.Features.Notifications;
 using Tokama.Features.Pruning;
 using Tokama.Features.Saves.DigestNote;
@@ -36,7 +37,8 @@ public static class TestHosts
     private static readonly Type[] _digesting =
     [
         typeof(BookWorker), typeof(KindleWorker), typeof(DigestWorker),
-        typeof(NotificationWorker), typeof(PruningWorker), typeof(SaveNoteWorker), typeof(TryWorker), typeof(UpdateWorker),
+        typeof(NotificationWorker), typeof(PruningWorker), typeof(SaveNoteWorker), typeof(SuggestWorker), typeof(TryWorker),
+        typeof(UpdateWorker),
     ];
 
     /// <summary>Removes the workers that are not in <paramref name="keep"/>. Other hosted services stay.</summary>
