@@ -8,7 +8,7 @@
   const mark = (id) => {
     for (const el of document.querySelectorAll('[data-opens-panel]')) el.toggleAttribute('data-current', el.dataset.pickId === id);
   };
-  let from = null; // the title that opened the panel: it gets the focus back
+  let from = null; // the button that opened the panel: it gets the focus back
   const open = (el) => {
     const panel = panels.find((p) => p.dataset.pickId === el.dataset.pickId);
     if (!panel || panel.open) return;
@@ -24,16 +24,11 @@
       from?.focus({ preventScroll: true });
     });
   }
-  // Before feedback.js, for which a click that is not prevented is an opened article.
   document.addEventListener('click', (ev) => {
     if (ev.target.closest('[data-panel-close]')) { current()?.close(); return; }
-    const el = ev.target.closest('[data-opens-panel]');
-    if (!el || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return; // a new tab or window, as on any link
-    const other = ev.target.closest('a, button, [data-feedback-reasons]') || !getSelection().isCollapsed;
-    if (other && !ev.target.closest('[data-panel-link]')) return;
-    ev.preventDefault();
-    open(el);
-  }, true);
+    const el = ev.target.closest('[data-panel-link]')?.closest('[data-opens-panel]');
+    if (el) open(el);
+  });
   document.addEventListener('keydown', (ev) => {
     const panel = current();
     if (ev.key !== 'Escape' || !panel) return;

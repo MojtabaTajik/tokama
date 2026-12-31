@@ -47,6 +47,13 @@ public sealed class BrowserFixture : IAsyncLifetime
             new TokamaWebFactory(connectionString, testServices: testServices),
             new Dictionary<string, string> { [TestAuthHandler.HeaderName] = "1" });
 
+    /// <summary>As <see cref="OpenAsync"/>, for a reader with scripts turned off.</summary>
+    public Task<BrowserSession> OpenWithoutScriptsAsync(string connectionString) =>
+        StartAsync(
+            new TokamaWebFactory(connectionString),
+            new Dictionary<string, string> { [TestAuthHandler.HeaderName] = "1" },
+            scripts: false);
+
     /// <summary>
     /// A signed-out visitor in <paramref name="timeZone"/>, with the app's own session cookie scheme, so that the real
     /// sign-in form works. The host has the real time, as the browser's cookie jar does.
@@ -76,7 +83,7 @@ public sealed class BrowserFixture : IAsyncLifetime
     }
 
     private async Task<BrowserSession> StartAsync(
-        TokamaWebFactory factory, Dictionary<string, string> headers, string? timeZone = null)
+        TokamaWebFactory factory, Dictionary<string, string> headers, string? timeZone = null, bool scripts = true)
     {
         var certificate = Certificate();
         factory.UseKestrel(o => o.Listen(IPAddress.Loopback, 0, listen => listen.UseHttps(certificate)));
@@ -89,6 +96,7 @@ public sealed class BrowserFixture : IAsyncLifetime
             IgnoreHTTPSErrors = true,
             TimezoneId = timeZone,
             ExtraHTTPHeaders = headers,
+            JavaScriptEnabled = scripts,
         });
         return new BrowserSession(factory, certificate, context, await context.NewPageAsync());
     }

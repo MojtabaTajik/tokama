@@ -136,7 +136,7 @@ public sealed partial class DigestPageScriptTests(TestDb db, BrowserFixture brow
     [Theory]
     [InlineData(1440, false)]
     [InlineData(390, true)]
-    public async Task A_card_opens_its_side_panel_and_escape_or_the_cross_closes_it(int width, bool modal)
+    public async Task Why_this_pick_opens_the_side_panel_and_escape_or_the_cross_closes_it(int width, bool modal)
     {
         var reader = await ReaderAsync(more: 1);
         await using var session = await browser.OpenAsync(db.ConnectionString);
@@ -146,7 +146,9 @@ public sealed partial class DigestPageScriptTests(TestDb db, BrowserFixture brow
         var first = page.Locator("#panel-all article").First;
         var open = page.Locator("dialog[open]");
 
-        await first.Locator(".digest-page-pick__summary").ClickAsync();
+        var why = first.GetByRole(AriaRole.Button, new() { Name = "Why this pick: A pick" });
+
+        await why.ClickAsync();
 
         await Expect(open).ToHaveCountAsync(1);
         await Expect(open.Locator("h2")).ToHaveTextAsync("A pick");
@@ -156,10 +158,10 @@ public sealed partial class DigestPageScriptTests(TestDb db, BrowserFixture brow
         Assert.Single(page.Context.Pages); // the article itself is one step further
         await page.Keyboard.PressAsync("Escape");
         await Expect(open).ToHaveCountAsync(0);
-        await Expect(first.Locator("h2 a")).ToBeFocusedAsync();
+        await Expect(why).ToBeFocusedAsync();
         await Expect(page.Locator("[data-current]")).ToHaveCountAsync(0);
 
-        await page.Keyboard.PressAsync("Enter"); // on the title
+        await page.Keyboard.PressAsync("Enter"); // on the button
         await open.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
         await Expect(open).ToHaveCountAsync(0);
     }
@@ -173,9 +175,9 @@ public sealed partial class DigestPageScriptTests(TestDb db, BrowserFixture brow
         await page.SetViewportSizeAsync(1440, 900);
         await page.GotoAsync("/today");
         var open = page.Locator("dialog[open]");
-        await page.Locator("#panel-all article h2 a").First.ClickAsync();
+        await page.Locator("#panel-all article [data-panel-link]").First.ClickAsync();
 
-        await page.Locator("#panel-all article h2 a").Last.ClickAsync();
+        await page.Locator("#panel-all article [data-panel-link]").Last.ClickAsync();
 
         await Expect(open).ToHaveCountAsync(1);
         await Expect(open.Locator("h2")).ToHaveTextAsync("Pick 2");
@@ -184,7 +186,7 @@ public sealed partial class DigestPageScriptTests(TestDb db, BrowserFixture brow
         Assert.True(card.X + card.Width <= (await open.BoundingBoxAsync())!.X);
         await page.Locator("[data-list=earlier]").ClickAsync();
         await Expect(open).ToHaveCountAsync(0);
-        await page.Locator("a.row__title").First.ClickAsync();
+        await page.Locator("#panel-earlier [data-panel-link]").First.ClickAsync();
         await Expect(open.Locator("h2")).ToHaveTextAsync("Unread");
     }
 
@@ -195,7 +197,7 @@ public sealed partial class DigestPageScriptTests(TestDb db, BrowserFixture brow
         await using var session = await browser.OpenAsync(db.ConnectionString);
         var page = session.Page;
         await page.GotoAsync("/today");
-        await page.Locator("#panel-all article h2 a").ClickAsync();
+        await page.Locator("#panel-all article [data-panel-link]").ClickAsync();
         var panel = page.Locator("dialog[open]");
         await panel.Locator("[data-act=not_interested]").ClickAsync();
         await Expect(panel.Locator("[data-feedback-reasons]")).ToBeVisibleAsync();
@@ -206,6 +208,52 @@ public sealed partial class DigestPageScriptTests(TestDb db, BrowserFixture brow
         await Expect(panel).ToHaveCountAsync(1);
         await page.Keyboard.PressAsync("Escape");
         await Expect(panel).ToHaveCountAsync(0);
+    }
+
+    [Theory]
+    [InlineData(1440)]
+    [InlineData(390)]
+    public async Task A_title_opens_the_article_and_the_rest_of_a_card_does_nothing(int width)
+    {
+        var reader = await ReaderAsync();
+        await using var session = await browser.OpenAsync(db.ConnectionString);
+        var page = session.Page;
+        await page.Context.RouteAsync("https://site.example/**", route => route.FulfillAsync(new() { Body = "article" }));
+        await page.SetViewportSizeAsync(width, 844);
+        await page.GotoAsync("/today");
+        var card = page.Locator("#panel-all article");
+
+        await card.Locator(".digest-page-pick__summary").ClickAsync();
+        await card.Locator(".digest-page-pick__meta").ClickAsync();
+
+        await Expect(page.Locator("dialog[open]")).ToHaveCountAsync(0);
+        Assert.Single(page.Context.Pages);
+
+        var article = await page.Context.RunAndWaitForPageAsync(() => card.Locator("h2 a").ClickAsync());
+
+        await Expect(article).ToHaveURLAsync("https://site.example/a");
+        await Expect(page.Locator("dialog[open]")).ToHaveCountAsync(0);
+        await page.BringToFrontAsync();
+        await page.EvaluateAsync("location.hash = '#earlier'");
+        await page.Context.RunAndWaitForPageAsync(() => page.Locator("#panel-earlier a.row__title").ClickAsync());
+        await Expect(page.Locator("dialog[open]")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Without_scripts_the_reason_stands_on_the_card()
+    {
+        var reader = await ReaderAsync();
+        await using var session = await browser.OpenWithoutScriptsAsync(db.ConnectionString);
+        var page = session.Page;
+
+        await page.GotoAsync("/today");
+
+        var card = page.Locator("#panel-all article");
+        // By class: Playwright's text search passes over everything in a noscript.
+        await Expect(card.Locator(".digest-page-pick__why")).ToHaveTextAsync("A reason.");
+        await Expect(card.Locator(".digest-page-pick__why")).ToBeVisibleAsync();
+        await Expect(card.Locator("blockquote")).ToBeVisibleAsync();
+        await Expect(card.Locator("[data-panel-link]")).ToBeHiddenAsync(); // it could open nothing
     }
 
     [Fact]

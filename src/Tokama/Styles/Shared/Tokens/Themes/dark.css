@@ -59,6 +59,5 @@
   --color-tag-wash: #403E3A;                         /* Behind it */
 
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.2);       /* a card on the page */
-  --shadow-raised: 0 3px 10px rgba(0, 0, 0, 0.32);   /* a card under the pointer */
   --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.5);    /* menus, and the side panel over the page */
 }
