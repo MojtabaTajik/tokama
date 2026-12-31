@@ -387,7 +387,10 @@ public sealed class SuggestPageTests(DatabaseFixture databases) : DigestTestBase
     public void New_words_are_named_alone_only_when_they_are_added_at_the_end(string old, string next, string title) =>
         Assert.Equal(title, ChangeWords.Of(new SuggestedChange
         {
-            Kind = ChangeKind.Describe, Topic = "Heat pumps", Details = old, NewDetails = next,
+            Kind = ChangeKind.Describe,
+            Topic = "Heat pumps",
+            Details = old,
+            NewDetails = next,
         }).Title);
 
     [Theory]

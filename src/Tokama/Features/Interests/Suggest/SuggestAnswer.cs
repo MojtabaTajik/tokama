@@ -1,4 +1,6 @@
+using System.Buffers;
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using Tokama.Shared.Ai.Answers;
 using Tokama.Shared.Data.Entities;
@@ -90,7 +92,7 @@ internal static class SuggestAnswer
         };
         var name = Text(entry, "topic");
         var reason = HtmlText.CleanText(Text(entry, "reason"), _maxReason);
-        if (kind is null || name.Length == 0 || reason.Length == 0 || Cited(entry, articles) is not { } cited)
+        if (kind is null || name.Length == 0 || reason.Length == 0 || Unseen(reason) || Cited(entry, articles) is not { } cited)
         {
             return null;
         }
@@ -163,7 +165,8 @@ internal static class SuggestAnswer
 
             default:
                 var text = Text(entry, "details");
-                return text.Length > 0 && text != row.Details && Plain(text, _maxDetails) && unwanted.TrueForAll(OfTopic)
+                return text.Length > 0 && text != row.Details && Plain(text, _maxDetails)
+                    && (missed > 0 || unwanted.Count > 0) && unwanted.TrueForAll(OfTopic)
                     ? change with { NewDetails = text }
                     : null;
         }
@@ -201,9 +204,32 @@ internal static class SuggestAnswer
     private static bool Plain(string value, int limit) =>
         PlainText.Length(value) <= limit
         && HtmlText.CleanText(value, int.MaxValue) == value
+        && !Unseen(value)
         && value.IndexOfAny(['<', '>']) < 0
         && !value.Contains("://", StringComparison.Ordinal)
         && !value.Contains("www.", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Whether a part of it can't be seen on the page, where words could hide: variation selectors, fillers, blank
+    /// signs and half a surrogate pair. An emoji that carries a selector goes with them.
+    /// </summary>
+    private static bool Unseen(string value)
+    {
+        for (var i = 0; i < value.Length;)
+        {
+            if (Rune.DecodeFromUtf16(value.AsSpan(i), out var rune, out var consumed) != OperationStatus.Done
+                || rune.Value is 0x034F or 0x2800 or 0x3164 or 0xFFA0
+                    or (>= 0x115F and <= 0x1160) or (>= 0x17B4 and <= 0x17B5) or (>= 0x180B and <= 0x180F)
+                    or (>= 0xFE00 and <= 0xFE0F) or (>= 0xE0100 and <= 0xE01EF))
+            {
+                return true;
+            }
+
+            i += consumed;
+        }
+
+        return false;
+    }
 
     private static string Text(JsonElement element, string name) =>
         JsonText.TryGetString(element, name, out var value) ? value : "";

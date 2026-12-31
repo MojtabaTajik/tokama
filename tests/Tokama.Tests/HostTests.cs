@@ -31,7 +31,7 @@ public sealed class HostTests(TestDb db) : IClassFixture<TestDb>
             [
                 "BookWorker", "DigestWorker", "FetchWorker", "IconWorker", "KindleWorker",
                 "NotificationWorker", "PageWorker", "PruningWorker", "SaveNoteWorker",
-                "TryWorker", "UpdateWorker",
+                "SuggestWorker", "TryWorker", "UpdateWorker",
             ],
             workers);
     }

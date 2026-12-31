@@ -10,7 +10,7 @@ namespace Tokama.Features.Interests.Suggest;
 /// One claimed request: at most one call, ever, and no retry. Its end is saved whatever happened. Scoped, one per run.
 /// </summary>
 internal sealed class SuggestRun(
-    TokamaDbContext db, SuggestStore store, IApiKeySource apiKeys, AiRegistry registry, TimeProvider time,
+    TokamaDbContext db, SuggestStore store, IEnumerable<IApiKeySource> keys, AiRegistry registry, TimeProvider time,
     ILogger<SuggestRun> logger)
 {
     /// <summary>The time for the call, shorter than the worker's lease.</summary>
@@ -79,6 +79,12 @@ internal sealed class SuggestRun(
             .Where(a => a.QuizId == row.QuizId).OrderBy(a => a.Position).ToListAsync(stopping);
         // No articles: a new quiz took their place.
         if (articles.Count == 0 || !InterestsLayout.TryRead(row.ListText, out var saved))
+        {
+            return new SuggestOutcome(_internalError);
+        }
+
+        // No key source: the feature that keeps the key is off.
+        if (keys.SingleOrDefault() is not { } apiKeys)
         {
             return new SuggestOutcome(_internalError);
         }

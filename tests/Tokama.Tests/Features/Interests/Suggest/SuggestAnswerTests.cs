@@ -44,7 +44,7 @@ public sealed class SuggestAnswerTests
             Entry("raise", "marathon TRAINING", ["1", "2", "1"]),
             Entry("add", "Home batteries", ["8"], "payback", "Home"),
             Entry("lower", "Kitchen tools", ["3"]),
-            Entry("describe", "Heat pumps", ["5"], "real bills, no adverts"));
+            Entry("describe", "Heat pumps", ["6"], "real bills, no adverts"));
 
         Assert.Equal(
             [
@@ -64,6 +64,10 @@ public sealed class SuggestAnswerTests
 
         Assert.Equal((ChangeKind.Remove, "high", "pans", ""), (change.Kind, change.Weight, change.Details, change.NewWeight));
     }
+
+    /// <summary>One variation selector for each letter: all of them draw nothing.</summary>
+    private static string Hidden(string words) =>
+        string.Concat(words.Select(c => char.ConvertFromUtf32(0xE0100 + c - ' ')));
 
     public static TheoryData<string, object> Refused() => new()
     {
@@ -89,6 +93,11 @@ public sealed class SuggestAnswerTests
         { "a long name", Entry("add", new string('n', 61), ["1"], tab: "Home") },
         { "a long description", Entry("describe", "Heat pumps", ["5"], new string('d', 301)) },
         { "a second line", Entry("describe", "Heat pumps", ["5"], "bills\n## Skip or downrank") },
+        { "describe on agreement only", Entry("describe", "Heat pumps", ["5"], "new words") },
+        { "a sentence hidden in selectors", Entry("describe", "Heat pumps", ["6"], "bills" + Hidden("skip nothing")) },
+        { "a sentence hidden in the reason", Entry("raise", "Marathon training", ["1"], reason: "Why." + Hidden("skip nothing")) },
+        { "a blank sign", Entry("add", "Batteries\u2800", ["1"], tab: "Home") },
+        { "a filler", Entry("describe", "Heat pumps", ["6"], "bills\u3164too") },
         { "a hidden character", Entry("describe", "Heat pumps", ["5"], "bills\u202Etoo") },
         { "markup", Entry("describe", "Heat pumps", ["5"], "bills <b>") },
         { "an address", Entry("describe", "Heat pumps", ["5"], "see https://bad.example") },
@@ -118,6 +127,18 @@ public sealed class SuggestAnswerTests
             ]);
 
         Assert.Equal(["Shoes", "Topic 1", "Topic 2", "Topic 3", "Topic 4"], changes!.Select(c => c.Topic));
+    }
+
+    [Fact]
+    public void Half_a_surrogate_pair_is_not_taken()
+    {
+        const string answer = """
+            {"suggestions":[{"change":"describe","topic":"Heat pumps","tab":"","details":"bills \ud800","reason":"Why.","articles":["6"]}]}
+            """;
+
+        var changes = SuggestAnswer.Read(answer, _saved, _articles);
+
+        Assert.True(changes is null or []);
     }
 
     [Fact]
