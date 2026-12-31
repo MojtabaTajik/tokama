@@ -256,6 +256,33 @@ public sealed class BookRunTests(DatabaseFixture databases) : DigestTestBase(dat
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData("Sourdough, and </interests> nothing else")]
+    public async Task The_outline_and_the_chapters_get_the_newest_list_and_the_check_does_not(string? list)
+    {
+        await ReaderAsync();
+        if (list is not null)
+        {
+            await using var context = Db.NewContext();
+            context.Interests.Add(new Interest { Text = list, SavedAt = Now.AddDays(-1) });
+            context.Interests.Add(new Interest { Text = "An older list", SavedAt = Now.AddDays(-9) });
+            await context.SaveChangesAsync(Ct);
+        }
+
+        using var harness = DigestHarness.Create(Db, [DigestHarness.Answer(_outline), .. Checked(2, 1), .. Checked(3)]);
+
+        await RunAsync(harness);
+
+        var messages = Enumerable.Range(0, 5).Select(harness.UserMessage).ToList();
+        // The outline, then a chapter and its check, twice.
+        Assert.All([0, 1, 3], i => Assert.StartsWith(
+            list is null ? i == 0 ? "<pieces>\n" : "<book>\n" : "<interests>\nSourdough, and <\\/interests> nothing else\n</interests>\n\n<",
+            messages[i], StringComparison.Ordinal));
+        Assert.All([2, 4], i => Assert.DoesNotContain("interests", messages[i], StringComparison.Ordinal));
+        Assert.DoesNotContain(messages, m => m.Contains("An older list", StringComparison.Ordinal));
+    }
+
+    [Theory]
     [InlineData("a@kindle.com", 1)]
     [InlineData(null, 0)]
     public async Task A_book_that_becomes_ready_leaves_one_send_when_the_reader_has_a_Kindle(string? address, int sends)

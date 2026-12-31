@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Tokama.Shared.Ai;
 using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
+using Tokama.Shared.Interests;
 using Tokama.Shared.Secrets;
 
 namespace Tokama.Features.Saves.DigestNote;
@@ -84,7 +85,7 @@ internal sealed class SaveNoteRun(
         var request = new AiRequest(
             model.Id,
             SaveNotePrompt.System,
-            SaveNotePrompt.BuildUser(save.Kind, save.Title, save.Text),
+            SaveNotePrompt.BuildUser(await db.CurrentInterestsAsync(stopping), save.Kind, save.Title, save.Text),
             _maxOutputTokens,
             new AiHints(CacheableSystemPrompt: true));
         // Before the call, never after: whatever happens to it, it counts.

@@ -269,7 +269,7 @@ A start that fails says why, in one of these sentences. Docker then tries again 
 ## What leaves your machine
 
 - Requests to your feeds and to the pages they link to.
-- Texts to the AI provider that you choose, with your key. The [README](../README.md) lists which.
+- Texts to the AI provider that you choose, with your key. The [README](../README.md) says what they are.
 - Emails, through your own mail server, when you set one up.
 - One question a day to GitHub, whether there is a newer version. You can switch it off under Settings, About.
 

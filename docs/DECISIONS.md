@@ -158,3 +158,12 @@ drawing is deleted when the screen is built.
 
 Rejected: screenshots, which need one file for each width and theme and whose differences can't be read in a review;
 and checking only some boards, which lets the others fall behind.
+
+## The interests list decides, everything else is a light hint
+
+The AI may learn more about the reader than the list: what they rated, what they said should have been picked, what
+they saved and, only for "Suggest changes", their answers in "Check my picks". What somebody reads is not private data
+in an app they run for themselves, so this asks for no notice and no consent. For the quality of the choice, the list
+alone says what the reader wants. Ratings and saves only raise a close match a little, and never justify a pick or a
+claim about the reader by itself. The note on a saved page uses the list for its verdict only, and a book for what it
+stresses and in which order: neither leaves a page out because no topic matches it.

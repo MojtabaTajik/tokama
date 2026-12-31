@@ -7,6 +7,7 @@ using Tokama.Features.Books.Kindle;
 using Tokama.Shared.Ai;
 using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
+using Tokama.Shared.Interests;
 using Tokama.Shared.Secrets;
 using Tokama.Shared.Text;
 
@@ -180,7 +181,9 @@ internal sealed class BookRun(
             return (AiErrorKinds.Abandoned, null, done);
         }
 
-        var plan = await AskAsync(writer, BookPrompt.OutlineSystem, BookPrompt.Outline(texts), BookPrompt.OutlineTokens, stopping);
+        // Read once: the outline and every chapter get the same list.
+        var interests = await db.CurrentInterestsAsync(stopping);
+        var plan = await AskAsync(writer, BookPrompt.OutlineSystem, BookPrompt.Outline(texts, interests), BookPrompt.OutlineTokens, stopping);
         if (plan.Text is null || BookOutline.Read(plan.Text, texts) is not { } outline)
         {
             return (plan.Error, null, done);
@@ -200,7 +203,7 @@ internal sealed class BookRun(
             Reply reply = default;
             for (var turn = 0; turn < 2 && draft is null; turn++)
             {
-                reply = await AskAsync(writer, BookPrompt.ChapterSystem, BookPrompt.Chapter(outline, chapter), BookPrompt.ChapterTokens, stopping);
+                reply = await AskAsync(writer, BookPrompt.ChapterSystem, BookPrompt.Chapter(outline, chapter, interests), BookPrompt.ChapterTokens, stopping);
                 if (reply.Text is null)
                 {
                     break;

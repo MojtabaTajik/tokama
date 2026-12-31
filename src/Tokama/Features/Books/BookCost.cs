@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Tokama.Shared.Ai;
 using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
+using Tokama.Shared.Interests;
 using Tokama.Shared.Text;
 
 namespace Tokama.Features.Books;
@@ -22,7 +23,8 @@ public sealed class BookCost(TokamaDbContext db, AiRegistry ai)
             return null;
         }
 
-        var (low, high) = BookEstimate.Of(pieces, minimum, model);
+        var interests = await db.CurrentInterestsAsync(ct);
+        var (low, high) = BookEstimate.Of(pieces, minimum, interests?.Length ?? 0, model);
         return $"A book costs an estimated {Dollars.Cents(low)} to {Dollars.Cents(high)} on your API key.";
     }
 

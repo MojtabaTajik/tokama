@@ -6,7 +6,8 @@ namespace Tokama.Features.Books.Writing;
 /// <summary>
 /// What the model reads. The system prompts are <c>BookOutlinePrompt.md</c>, <c>BookChapterPrompt.md</c> and
 /// <c>BookCheckPrompt.md</c>. A user message holds the pieces' numbers, titles, sites and texts, and the word target or
-/// the chapter's paragraphs: no address, no interests, no ids.
+/// the chapter's paragraphs: no address and no ids. The outline and the chapters also get the reader's interests, when
+/// they have saved a list; the check does not need them.
 /// </summary>
 internal static class BookPrompt
 {
@@ -37,8 +38,9 @@ internal static class BookPrompt
 
     public static string CheckSystem { get; } = Load("BookCheckPrompt.md");
 
-    public static string Outline(IReadOnlyList<WriterPiece> pieces) =>
-        $"<pieces>\n{PromptText.Json(pieces.Select(p => new
+    public static string Outline(IReadOnlyList<WriterPiece> pieces, string? interests) =>
+        Interests(interests)
+        + $"<pieces>\n{PromptText.Json(pieces.Select(p => new
         {
             number = p.Number,
             title = BookAnswer.Cut(p.Piece.Title, _title),
@@ -47,8 +49,9 @@ internal static class BookPrompt
             about = p.Summary ?? BookAnswer.Cut(p.Text, _excerpt),
         }))}\n</pieces>\n";
 
-    public static string Chapter(BookOutline outline, OutlineChapter chapter) =>
-        $"<book>\n{PromptText.Json(outline.Title)}\n</book>\n\n"
+    public static string Chapter(BookOutline outline, OutlineChapter chapter, string? interests) =>
+        Interests(interests)
+        + $"<book>\n{PromptText.Json(outline.Title)}\n</book>\n\n"
         + $"<chapter>\n{PromptText.Json(chapter.Title)}\n</chapter>\n\n"
         + $"<words>\n{Words(outline, chapter)}\n</words>\n\n"
         + Pieces(chapter);
@@ -69,6 +72,9 @@ internal static class BookPrompt
             only_for_full = p.Piece.IsPointer,
             text = PromptText.CutToJsonLength(p.Text, PieceJsonChars, _chapterWireChars / chapter.Pieces.Count),
         }))}\n</pieces>\n";
+
+    private static string Interests(string? interests) =>
+        string.IsNullOrWhiteSpace(interests) ? "" : PromptText.InterestsBlock(interests) + "\n\n";
 
     /// <summary>600 for each piece with a text, at most 3,000 a chapter, and all chapters together at most 6,600.</summary>
     internal static int Words(BookOutline outline, OutlineChapter chapter)

@@ -22,7 +22,8 @@ internal static class BookEstimate
     private const int _maxChapters = 6;
 
     /// <summary>With fewer pieces than <paramref name="minimum"/>, ordinary articles fill the rest.</summary>
-    public static (decimal Low, decimal High) Of(IReadOnlyCollection<BookPiece> pieces, int minimum, AiModel model)
+    /// <param name="interestsChars">The length of the reader's list, which the outline and every chapter carry.</param>
+    public static (decimal Low, decimal High) Of(IReadOnlyCollection<BookPiece> pieces, int minimum, int interestsChars, AiModel model)
     {
         var written = pieces.Where(p => !p.IsPointer).Take(BookDay.MaxPieces).Select(p => Math.Min(p.Characters, BookPrompt.PieceJsonChars)).ToList();
         while (written.Count < minimum)
@@ -34,7 +35,7 @@ internal static class BookEstimate
         var words = (int)(Math.Min(written.Count * BookPrompt.WordsPerPiece, BookPrompt.WordsPerBook) * _tokensPerWord);
 
         AiUsage Usage(int chapters, bool thinking) => new(
-            ((1 + chapters) * _promptTokens) + (chapters * _checkPromptPerChapter) + (written.Count * _outlineTokensPerPiece)
+            ((1 + chapters) * (_promptTokens + (interestsChars / _charactersPerToken))) + (chapters * _checkPromptPerChapter) + (written.Count * _outlineTokensPerPiece)
                 + (2 * (characters / _charactersPerToken)) + words,
             words + (chapters * _flagTokensPerChapter) + (thinking ? (1 + (2 * chapters)) * _thinkingTokens : 0),
             0,

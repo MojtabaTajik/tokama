@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Tokama.Features.Digests.Trial;
 using Tokama.Shared.Ai;
 using Tokama.Shared.Data.Entities;
+using Tokama.Tests.Features.Saves;
 using Tokama.Tests.Infrastructure;
 using Tokama.Tests.Shared.Ai;
 
@@ -65,6 +66,8 @@ public sealed class TrialRankingTests(DatabaseFixture databases) : DigestTestBas
             });
             await context.SaveChangesAsync(Ct);
         }
+
+        await SavesPageKit.SeedAsync(Db, "canary saved", DigestHarness.Now.AddHours(-1));
 
         using var harness = DigestHarness.Create(Db, [DigestHarness.Answer(DigestAnswers.Json())]);
         var outcome = await RunAsync(harness, _request);
