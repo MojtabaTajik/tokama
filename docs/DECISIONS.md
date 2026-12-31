@@ -91,3 +91,20 @@ with the reader's answers. It leaves out recent picks and feedback, so that the 
 live in their own table: nothing of a try becomes a digest, a pick or a saved list. A difference of up to two articles
 counts as about the same, until it is measured how much one list varies between runs. At most 10 tries in 24 hours,
 and a run is never made twice, so that a restart can't pay for it again.
+
+## The book's cover is drawn when the file is made
+
+A weekly book's cover carries its title and date over its photo, so the books on an e-reader can be told apart. It is
+drawn each time the EPUB is built, for a download or a send, with SkiaSharp and Inter. Nothing is stored: the book's row
+already has what is needed, and an older book gets the new cover the next time.
+
+- Inter has no Arabic, Persian, Hebrew or East Asian letters and no emoji. A title that needs a letter Inter lacks gives
+  its place to the date; a missing emoji is only left out. Extra fonts and right-to-left layout are not worth it while the
+  titles are nearly always in English.
+- Nothing shapes the text, so letters are not kerned.
+- A cover that can't be drawn leaves the plain photo. A cover never stops a book.
+- SkiaSharp brings a native library of about 13 MB. The image is built for one processor at a time, so that it holds only
+  that one.
+
+Rejected: an SVG or HTML cover, which an e-reader's library may not show; a managed image library, which needs a key at
+build time; and our own JPEG encoder.

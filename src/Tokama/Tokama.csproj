@@ -15,6 +15,8 @@
     <PackageReference Include="MailKit" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="NodaTime" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
     <PackageReference Include="System.ServiceModel.Syndication" />
   </ItemGroup>
 
@@ -31,6 +33,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Features/Books/Covers/covers.json" LogicalName="Tokama.Features.Books.Covers.covers.json" />
     <EmbeddedResource Include="Features/Books/Covers/*.jpg" LogicalName="Tokama.Features.Books.Covers.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Features/Books/Epub/Fonts/*.ttf" LogicalName="Tokama.Features.Books.Epub.Fonts.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

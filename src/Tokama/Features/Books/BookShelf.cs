@@ -89,6 +89,11 @@ public sealed class BookShelf(TokamaDbContext db, ILogger<BookShelf> logger)
             ShelfLog.CoverMissing(logger, book.Id);
         }
 
+        if (cover is not null)
+        {
+            cover = Titled(cover, book.Id, book.Title!, book.BookDate, logger);
+        }
+
         var file = EpubFile.Build(new EpubBook(
             book.Id, book.Title!, book.Opening, book.BookDate, book.ReadyAt!.Value, content, sources, cover));
         return (file, $"tokama-book-{book.BookDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.epub");
@@ -111,6 +116,20 @@ public sealed class BookShelf(TokamaDbContext db, ILogger<BookShelf> logger)
         var deleted = await Ready().Where(b => b.Id == bookId).ExecuteDeleteAsync(ct);
         await transaction.CommitAsync(ct);
         return deleted > 0;
+    }
+
+    /// <summary>The photo with the title and the date on it. A cover never stops a book: the plain photo stands in.</summary>
+    internal static EpubCover Titled(EpubCover photo, long bookId, string title, DateOnly date, ILogger logger)
+    {
+        try
+        {
+            return photo with { Jpeg = CoverDrawing.Draw(photo.Jpeg.Span, title, date) };
+        }
+        catch (Exception e)
+        {
+            ShelfLog.CoverNotDrawn(logger, bookId, e);
+            return photo;
+        }
     }
 
     private BookContent? Open(long bookId, string? title, DateTimeOffset? readyAt, string? json, IReadOnlySet<int> sources)
