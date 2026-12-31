@@ -33,3 +33,6 @@
 }
 /* What is open has the mark in the group below: the page it belongs to gives it up. */
 .nav:has(+ nav [aria-current]) .nav__link[aria-current="page"]:not(:hover) { background: transparent; }
+@media (min-width: 721px) {
+  .nav:has(+ nav [aria-current]) .nav__link[aria-current="page"] .nav__icon { color: inherit; }
+}

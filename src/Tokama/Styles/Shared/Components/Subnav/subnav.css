@@ -8,6 +8,7 @@
 }
 .subnav__link:hover { background: var(--color-hover); color: var(--color-text); }
 .subnav__link[aria-current="page"], .subnav__link[aria-current="true"] { background: var(--color-selected); color: var(--color-text); }
+.subnav__link[aria-current="page"] .subnav__icon { color: var(--color-current); }
 .subnav__count { margin-left: auto; font-variant-numeric: tabular-nums; }
 .subnav__flag { width: 8px; height: 8px; margin-left: auto; border-radius: var(--radius-round); background: var(--color-warn); }
 @media (max-width: 720px) {
