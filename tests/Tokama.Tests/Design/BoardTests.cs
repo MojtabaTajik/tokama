@@ -41,7 +41,7 @@ public sealed partial class BoardTests(DatabaseFixture databases, BrowserFixture
     {
         var folder = Path.Combine(ArchitectureTests.FindRepositoryRoot(), _folder);
         var made = await BuildAsync();
-        var committed = Directory.Exists(folder) ? Directory.GetFiles(folder).Select(f => Path.GetFileName(f)!).ToList() : [];
+        var committed = Directory.Exists(folder) ? Boards(folder).Select(f => Path.GetFileName(f)!).ToList() : [];
 
         string[] wrong =
         [
@@ -65,7 +65,7 @@ public sealed partial class BoardTests(DatabaseFixture databases, BrowserFixture
         var folder = Path.Combine(ArchitectureTests.FindRepositoryRoot(), _folder);
         var made = await BuildAsync();
         Directory.CreateDirectory(folder);
-        foreach (var old in Directory.GetFiles(folder).Where(f => !made.ContainsKey(Path.GetFileName(f))))
+        foreach (var old in Boards(folder).Where(f => !made.ContainsKey(Path.GetFileName(f))))
         {
             File.Delete(old);
         }
@@ -75,6 +75,10 @@ public sealed partial class BoardTests(DatabaseFixture databases, BrowserFixture
             await File.WriteAllTextAsync(Path.Combine(folder, name), content, Ct);
         }
     }
+
+    // Only the kinds of file that are written here: a file manager leaves files of its own in a folder it opened.
+    private static IEnumerable<string> Boards(string folder) =>
+        Directory.GetFiles(folder).Where(f => Path.GetExtension(f) is ".html" or ".css");
 
     private static string FirstDifference(string was, string now)
     {
