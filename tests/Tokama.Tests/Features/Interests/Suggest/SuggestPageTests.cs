@@ -455,12 +455,15 @@ public sealed class SuggestPageTests(DatabaseFixture databases) : DigestTestBase
         Assert.StartsWith("2 suggested changes", Card(page.Main), StringComparison.Ordinal);
         Assert.DoesNotContain("Marathon training:", Card(page.Main), StringComparison.Ordinal);
         Assert.Equal(asText, page.Main.QuerySelector("textarea[name='text']") is not null);
+        Assert.Contains("Accept all you want before you save.", Card(page.Main), StringComparison.Ordinal);
 
-        for (var left = 2; left > 0; left--)
-        {
-            factory.Clock.Advance(TimeSpan.FromSeconds(2));
-            page = await ReadAsync(await ButtonAsync(client, page, "Skip"));
-        }
+        factory.Clock.Advance(TimeSpan.FromSeconds(2));
+        page = await ReadAsync(await ButtonAsync(client, page, "Skip"));
+        // With one left there is no "all".
+        Assert.DoesNotContain("Accept all you want", Card(page.Main), StringComparison.Ordinal);
+
+        factory.Clock.Advance(TimeSpan.FromSeconds(2));
+        page = await ReadAsync(await ButtonAsync(client, page, "Skip"));
 
         Assert.StartsWith("No suggestions left", Card(page.Main), StringComparison.Ordinal);
     }

@@ -21,7 +21,7 @@
   </div>
   @if (rows.Count > 0)
   {
-    <p class="interests-check__text">From @theArticles Tokama got wrong. @(suggest.NotInForm ? TryNotice.NotInForm : "Accept puts a change into the form below; nothing is saved until you press Save. Accept all you want before you save.")</p>
+    <p class="interests-check__text">From @theArticles Tokama got wrong. @(suggest.NotInForm ? TryNotice.NotInForm : "Accept puts a change into the form below; nothing is saved until you press Save." + (rows.Count > 1 ? " Accept all you want before you save." : ""))</p>
   }
   else if (suggest.Set.Changes.Count == 0)
   {
