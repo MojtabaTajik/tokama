@@ -135,3 +135,11 @@ without a script. The words name the day only when it is less than a week away, 
 read as the nearer one.
 
 Rejected: a hint text on every list, and a dialog that needs a script.
+
+## The interests list decides, everything else is a light hint
+
+The AI may learn more about the reader than the list: what they rated, what they said should have been picked and what
+they saved. What somebody reads is not private data in an app they run for themselves, so this asks for no notice and no
+consent. For the quality of the choice, the list alone says what the reader wants. The rest raises a close match a
+little, and never justifies a pick or a claim about the reader by itself. The note on a saved page uses the list for its
+verdict only, and a book for what it stresses and in which order: neither leaves a page out because no topic matches it.
