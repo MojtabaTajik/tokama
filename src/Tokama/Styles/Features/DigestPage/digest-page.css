@@ -49,8 +49,8 @@
 .digest-page-pick__meta { display: flex; align-items: center; gap: var(--space-favicon); min-width: 0; font-size: var(--font-size-small); color: var(--color-text-muted); overflow-wrap: anywhere; }
 /* The icons end where the text ends. */
 .digest-page-pick__actions { display: flex; flex: none; margin: 0 calc(var(--space-3) * -1) 0 auto; }
-/* "Saved" takes the place of the source or the day, so nothing below it moves. */
-.digest-page__saved { display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--font-size-small); color: var(--color-text-secondary); white-space: nowrap; }
+/* "Saved" takes the place of the source or the day. Where a card is narrow it wraps, so that the icons stay on the card. */
+.digest-page__saved { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); min-width: 0; font-size: var(--font-size-small); color: var(--color-text-secondary); }
 .digest-page-pick__meta:has(+ [data-feedback-saved]:not([hidden])), .digest-page__day:has(+ [data-feedback-saved]:not([hidden])) { display: none; }
 
 .digest-page__reasons { display: flex; flex-direction: column; flex: 1 1 100%; }
