@@ -30,6 +30,8 @@
 .site__panel { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); gap: var(--space-9); align-items: center; padding: var(--space-9) var(--space-8); background: var(--color-box); border-radius: var(--radius-lg); }
 .site__stack { display: flex; flex-direction: column; gap: var(--space-5); }
 .site__phone { width: min(260px, 100%); justify-self: center; border-radius: 28px; }
+/* No wider than the picture was taken, so its text is never scaled up. */
+.site__try { width: min(500px, 100%); justify-self: center; }
 .site__cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
 .site__card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-6); background: var(--color-card); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
 .site__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-7) var(--space-8); margin: 0; padding: 0; list-style: none; }
