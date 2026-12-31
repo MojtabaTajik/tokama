@@ -1,9 +1,11 @@
 using System.IO.Compression;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Tokama.Features.Books;
 using Tokama.Features.Books.Epub;
 using Tokama.Shared.Data.Entities;
 using Tokama.Tests.Infrastructure;
+using Tokama.Tests.Shared.Ai;
 
 namespace Tokama.Tests.Features.Books;
 
@@ -55,12 +57,36 @@ public sealed class BookShelfTests(TestDb db) : IClassFixture<TestDb>
         Assert.Equal("tokama-book-2026-12-20.epub", name);
         using (var zip = new ZipArchive(new MemoryStream(file)))
         {
-            Assert.NotNull(zip.GetEntry("OEBPS/cover.jpg"));
+            using var cover = new MemoryStream();
+            using (var entry = zip.GetEntry("OEBPS/cover.jpg")!.Open())
+            {
+                await entry.CopyToAsync(cover, Ct);
+            }
+
+            // The book's own title and date on its photo.
+            Assert.Equal(
+                CoverDrawing.Draw(BookFiles.Cover(BookFiles.Covers[0].Name)!.Jpeg.Span, "A book", new DateOnly(2026, 12, 20)),
+                cover.ToArray());
         }
 
         Assert.True(await shelf.DeleteAsync(mine, Ct));
 
         Assert.Empty(await shelf.ListAsync(1, Ct));
         Assert.Empty(await new BookPieces(context).ListAsync(BooksSeed.Now, Ct));
+    }
+
+    [Fact]
+    public void A_cover_that_can_not_be_drawn_is_the_plain_photo_and_the_log_has_no_title()
+    {
+        using var logs = new CapturingLoggerProvider();
+        using var loggers = new LoggerFactory([logs]);
+        var photo = new EpubCover(new byte[] { 0xFF, 0xD8, 1, 2, 3 }, "a credit");
+
+        var cover = BookShelf.Titled(photo, 7, "A private title", new DateOnly(2026, 12, 20), loggers.CreateLogger<BookShelf>());
+
+        Assert.Same(photo, cover);
+        var line = Assert.Single(logs.Lines);
+        Assert.Contains("Book 7 has the plain photo as its cover: drawing on it failed with InvalidDataException.", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("private", line, StringComparison.Ordinal);
     }
 }

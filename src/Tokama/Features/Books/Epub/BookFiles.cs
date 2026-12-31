@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Tokama.Features.Books.Epub;
 
-/// <summary>The cover photos and their list, which ship in the assembly.</summary>
+/// <summary>The cover photos and their list, which ship in the assembly, and the reader of its other book files.</summary>
 public static class BookFiles
 {
     private const string _prefix = "Tokama.Features.Books.";
@@ -21,7 +21,7 @@ public static class BookFiles
     internal static EpubCover? Cover(IReadOnlyList<CoverPhoto> covers, string? name) =>
         covers.FirstOrDefault(c => c.Name == name) is { } photo ? new EpubCover(Read($"Covers.{photo.Name}"), photo.Credit) : null;
 
-    private static byte[] Read(string file)
+    internal static byte[] Read(string file)
     {
         using var stream = typeof(BookFiles).Assembly.GetManifestResourceStream(_prefix + file)
             ?? throw new InvalidOperationException($"The embedded resource {file} is missing.");
