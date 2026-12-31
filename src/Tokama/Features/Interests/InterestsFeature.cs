@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Tokama.Features.Interests.Components.TrySpend;
 using Tokama.Features.Interests.Components.TuneTopic;
 using Tokama.Features.Interests.PickQuiz;
 using Tokama.Shared.Ai;
@@ -28,6 +29,7 @@ public sealed class InterestsFeature : IFeature
         context.Services.AddScoped<TryStore>();
         context.Services.AddScoped<TryRun>();
         context.AddWorker<TryWorker>();
+        context.AddSlot<TrySpendViewComponent>(PageSlots.ApiKeySpend);
     }
 
     // The page's script asks here before it sends the form: a signed-out reader would lose the typed text.

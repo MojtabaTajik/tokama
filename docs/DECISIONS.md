@@ -65,3 +65,11 @@ the picks; if they also steered them, the next check would measure itself. Only 
 copy of each article, so pruning can't empty it.
 
 Rejected: taking "picked" from the model's score, which is not what the reader was shown.
+
+## Trying changed interests saves nothing
+
+"Try it" ranks the 20 articles of the last check with the form's list and, once, with the saved one, and compares both
+with the reader's answers. It leaves out recent picks and feedback, so that the two runs differ in the list only. Runs
+live in their own table: nothing of a try becomes a digest, a pick or a saved list. A difference of up to two articles
+counts as about the same, until it is measured how much one list varies between runs. At most 10 tries in 24 hours,
+and a run is never made twice, so that a restart can't pay for it again.
