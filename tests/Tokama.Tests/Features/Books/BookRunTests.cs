@@ -987,6 +987,27 @@ public sealed class BookRunTests(DatabaseFixture databases) : DigestTestBase(dat
         Assert.Single(harness.Handler.Requests);
     }
 
+    [Fact]
+    public async Task A_save_archived_before_the_first_try_is_not_sent_and_one_archived_later_is_in_the_retry()
+    {
+        var reader = await ReaderAsync();
+        await SaveAsync(reader, "canary archived", -1);
+        await reader.Reader.SqlAsync($"UPDATE saves SET archived_at = {Now} WHERE title = 'canary archived'");
+        using var harness = DigestHarness.Create(Db, Enumerable.Repeat(DigestHarness.Answer("no json"), 2));
+
+        await RunAsync(harness);
+        await reader.Reader.SqlAsync($"UPDATE saves SET archived_at = {Now.AddHours(1)} WHERE title = 'canary one'");
+        harness.Clock.SetUtcNow((await reader.SettingsAsync())!.NextAt!.Value);
+        await RunAsync(harness);
+
+        Assert.Equal(2, harness.Handler.Requests.Count);
+        Assert.All(harness.Handler.Requests, r =>
+        {
+            Assert.Contains("canary one", r.Body, StringComparison.Ordinal);
+            Assert.DoesNotContain("canary archived", r.Body, StringComparison.Ordinal);
+        });
+    }
+
     [Theory]
     [InlineData(1, true)]
     [InlineData(3, false)]

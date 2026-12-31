@@ -24,7 +24,7 @@ public sealed class BookStore(TokamaDbContext db, BookPieces pieces, TimeProvide
     public Task<bool> IsOnAsync(CancellationToken ct) => db.BookSettings.AnyAsync(s => s.Enabled, ct);
 
     public async Task<IReadOnlySet<long>> PicksThatCanJoinAsync(long[] pickIds, CancellationToken ct) =>
-        await IsOnAsync(ct) ? await pieces.PicksThatCanJoinAsync(pickIds, ct) : new HashSet<long>();
+        await IsOnAsync(ct) ? await pieces.PicksThatCanJoinAsync(pickIds, time.GetUtcNow(), ct) : new HashSet<long>();
 
     /// <summary>True while the book is off and the reader has not answered the offer.</summary>
     public async Task<bool> CanOfferAsync(CancellationToken ct) =>

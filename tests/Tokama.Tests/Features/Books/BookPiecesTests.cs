@@ -96,7 +96,7 @@ public sealed class BookPiecesTests(TestDb db) : IClassFixture<TestDb>
         var pieces = await ListAsync(reader);
 
         Assert.Equal(
-            ["save on the last day", "pick on the last day", "archived", "video", "save", "pick"],
+            ["save on the last day", "pick on the last day", "video", "save", "pick"],
             pieces.Select(p => p.Title));
         var save = Assert.Single(pieces, p => p.Title == "save");
         Assert.Equal((BookPieceKind.Save, "site.example", false, 7, 14, true),
@@ -231,6 +231,74 @@ public sealed class BookPiecesTests(TestDb db) : IClassFixture<TestDb>
 
         Assert.True(fault.Happened);
         Assert.Empty(await reader.ExclusionsAsync());
+    }
+
+    [Fact]
+    public async Task An_archived_save_is_no_piece_until_it_is_moved_back_and_the_next_book_counts_without_it()
+    {
+        var reader = await BooksSeed.CreateAsync(db);
+        await reader.SaveAsync("kept", Now.AddDays(-2));
+        var archived = await reader.SaveAsync("archived", Now.AddDays(-1), archived: true);
+
+        Assert.Equal(["kept"], (await ListAsync(reader)).Select(p => p.Title));
+        Assert.Equal((1, 1), await NextAsync());
+
+        await reader.Reader.SqlAsync($"UPDATE saves SET archived_at = NULL WHERE id = {archived}");
+
+        Assert.Equal(["kept", "archived"], (await ListAsync(reader)).Select(p => p.Title));
+        Assert.Equal((2, 2), await NextAsync());
+
+        async Task<(int All, int Counted)> NextAsync()
+        {
+            await using var context = db.NewContext();
+            var next = await new BookPieces(context).NextAsync(5, Now.AddDays(3), Now, Ct);
+            return (next.All.Count, next.Counted.Count);
+        }
+    }
+
+    [Fact]
+    public async Task A_book_leaves_out_a_save_archived_before_its_first_try_and_keeps_one_archived_later()
+    {
+        var reader = await BooksSeed.CreateAsync(db);
+        var due = Now.AddHours(-3);
+        var before = await reader.SaveAsync("archived before the first try", Now.AddDays(-2));
+        var after = await reader.SaveAsync("archived after it", Now.AddDays(-1));
+        // The book time passed, and the run came an hour ago.
+        await reader.Reader.SqlAsync($"UPDATE saves SET archived_at = {Now.AddHours(-2)} WHERE id = {before}");
+        await reader.Reader.SqlAsync($"UPDATE saves SET archived_at = {Now} WHERE id = {after}");
+
+        await using var context = db.NewContext();
+        var pieces = await new BookPieces(context).OfBookAsync(new Book { DueAt = due, CreatedAt = Now.AddHours(-1) }, 1, Ct);
+
+        Assert.Equal(["archived after it"], pieces.Select(p => p.Title));
+    }
+
+    [Fact]
+    public async Task A_pick_with_the_address_of_an_archived_save_stays_out()
+    {
+        const string url = "https://site.example/archived";
+        var reader = await BooksSeed.CreateAsync(db);
+        var save = await reader.SaveAsync("the save", url: url, archived: true);
+        var worthIt = await reader.PickAsync("worth it", url: url);
+        var filler = await reader.FillerAsync("fills a thin week", url: url);
+        var noText = await reader.PickAsync("saved without a text", url: "https://site.example/no-text", rating: null);
+        await reader.SaveAsync("link only", url: "https://site.example/no-text", text: false, archived: true);
+        await reader.SaveAsync("own one");
+        await reader.SaveAsync("own two");
+
+        await using var context = db.NewContext();
+        var pieces = new BookPieces(context);
+
+        Assert.Equal(["own one", "own two"], (await ListAsync(reader)).Select(p => p.Title).Order());
+        Assert.Equal(0, (await pieces.NextAsync(3, Now.AddDays(3), Now, Ct)).Picks);
+        // A save without a text keeps no pick out, archived or not.
+        Assert.Equal([noText], await pieces.PicksThatCanJoinAsync([worthIt, filler, noText], Now, Ct));
+
+        await reader.Reader.SqlAsync($"UPDATE saves SET archived_at = NULL WHERE id = {save}");
+
+        Assert.Equal(
+            new[] { worthIt, filler, noText }.Order(),
+            (await pieces.PicksThatCanJoinAsync([worthIt, filler, noText], Now, Ct)).Order());
     }
 
     private async Task<List<BookPiece>> ListAsync(BooksSeed reader)

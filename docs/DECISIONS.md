@@ -111,6 +111,14 @@ already has what is needed, and an older book gets the new cover the next time.
 Rejected: an SVG or HTML cover, which an e-reader's library may not show; a managed image library, which needs a key at
 build time; and our own JPEG encoder.
 
+## An archived save stays out of the next book
+
+Archiving says the reader is done with a page, so a book is not written from it, and "Move back" brings it in again
+while it is still young enough. Its address stays taken: the same page as a pick does not come in instead. A save
+archived after a book's first try stays in that book, so a retry or a restart writes what was chosen.
+
+Rejected: taking the page out of a book that is already being made, and storing each book's chosen pieces.
+
 ## A save says which book it went into
 
 A save's card in Saved and Archive links to the weekly book that used it, so a reader can find where a page went.

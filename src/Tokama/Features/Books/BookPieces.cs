@@ -49,9 +49,12 @@ public sealed class BookPieces(TokamaDbContext db)
     private static readonly TimeSpan _fillsFrom = TimeSpan.FromDays(7);
 
     /// <summary>The pieces that have not left at <paramref name="at"/>, oldest first.</summary>
-    public async Task<List<BookPiece>> ListAsync(DateTimeOffset at, CancellationToken ct)
+    public Task<List<BookPiece>> ListAsync(DateTimeOffset at, CancellationToken ct) => ListAsync(at, chosen: at, ct);
+
+    /// <param name="chosen">A save archived after this moment was already chosen, and stays.</param>
+    private async Task<List<BookPiece>> ListAsync(DateTimeOffset at, DateTimeOffset chosen, CancellationToken ct)
     {
-        var saves = await Saves(at).ToListAsync(ct);
+        var saves = await Saves(at, chosen).ToListAsync(ct);
         var picks = await Picks(at).ToListAsync(ct);
         return
         [
@@ -68,12 +71,13 @@ public sealed class BookPieces(TokamaDbContext db)
 
     /// <summary>
     /// The pieces of this book's day, for each of its tries: of those chosen by then, the ones that still have a text and are
-    /// free. A thin week is filled up with picks, which stand after the reader's own.
+    /// free. A thin week is filled up with picks, which stand after the reader's own. A save archived before the book's
+    /// first try is not in it; one archived later stays, because a book already being made keeps its pieces.
     /// </summary>
     public async Task<List<BookPiece>> OfBookAsync(Book book, int minimum, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(book);
-        var own = BookDay.Choose(await ListAsync(book.DueAt, ct), book.DueAt);
+        var own = BookDay.Choose(await ListAsync(book.DueAt, book.CreatedAt, ct), book.DueAt);
         return [.. own, .. await FillAsync(own, minimum, book.DueAt, ct)];
     }
 
@@ -156,7 +160,7 @@ public sealed class BookPieces(TokamaDbContext db)
     private static BookPiece Piece(PickRow p, DateTimeOffset chosenAt) => new(
         BookPieceKind.Pick, p.Id, p.Title, p.Url, p.Site, false, ReadingTime.Minutes(p.Text), PlainText.Length(p.Text), chosenAt);
 
-    internal IQueryable<SaveRow> Saves(DateTimeOffset at)
+    private IQueryable<SaveRow> Saves(DateTimeOffset at, DateTimeOffset chosen)
     {
         var since = at - BookPiece.Waits;
         var gone = Gone(BookPieceKind.Save);
@@ -166,7 +170,8 @@ public sealed class BookPieces(TokamaDbContext db)
         return
             from s in db.Saves
             join t in db.SaveTexts on s.Id equals t.SaveId
-            where s.SavedAt >= since && !gone.Contains(s.Id) && !goneAddresses.Contains(s.CanonicalUrl)
+            where s.SavedAt >= since && (s.ArchivedAt == null || s.ArchivedAt > chosen)
+                && !gone.Contains(s.Id) && !goneAddresses.Contains(s.CanonicalUrl)
             select new SaveRow(s.Id, s.Title, s.Url, s.Kind, s.ReadMinutes, t.Text.Length, s.SavedAt);
     }
 
@@ -188,7 +193,8 @@ public sealed class BookPieces(TokamaDbContext db)
         var gone = Gone(BookPieceKind.Pick);
         var goneSaves = Gone(BookPieceKind.Save);
 
-        // The save wins. An address that is a piece as a save, or was one, is not a piece again as a pick.
+        // The save wins. An address that is a piece as a save, or was one, is not a piece again as a pick. An archived
+        // save counts too: its page stays out of the book, also as a pick.
         var saved = db.Saves
             .Where(s => goneSaves.Contains(s.Id) || (s.SavedAt >= since && db.SaveTexts.Any(t => t.SaveId == s.Id)))
             .Select(s => s.CanonicalUrl);
@@ -203,15 +209,17 @@ public sealed class BookPieces(TokamaDbContext db)
     }
 
     /// <summary>
-    /// Of these picks, those that "Worth it" would put in the next book: the article is stored, and neither
-    /// the pick nor its address was used or taken out.
+    /// Of these picks, those that "Worth it" would put in the next book: the article is stored, neither
+    /// the pick nor its address was used or taken out, and the address is not an archived save.
     /// </summary>
-    public async Task<IReadOnlySet<long>> PicksThatCanJoinAsync(long[] pickIds, CancellationToken ct)
+    public async Task<IReadOnlySet<long>> PicksThatCanJoinAsync(long[] pickIds, DateTimeOffset at, CancellationToken ct)
     {
+        var since = at - BookPiece.Waits;
         var gone = Gone(BookPieceKind.Pick);
         var goneSaves = Gone(BookPieceKind.Save);
-        var goneSaveAddresses = db.Saves
-            .Where(s => goneSaves.Contains(s.Id))
+        var closedSaveAddresses = db.Saves
+            .Where(s => goneSaves.Contains(s.Id)
+                || (s.ArchivedAt != null && s.SavedAt >= since && db.SaveTexts.Any(t => t.SaveId == s.Id)))
             .Select(s => s.CanonicalUrl);
         var goneAddresses = GoneAddresses();
         var ids = await (
@@ -219,7 +227,7 @@ public sealed class BookPieces(TokamaDbContext db)
             join i in db.Items on p.ItemId equals i.Id
             where pickIds.Contains(p.Id) && !gone.Contains(p.Id)
                 && (i.CanonicalUrl == null
-                    || (!goneSaveAddresses.Contains(i.CanonicalUrl) && !goneAddresses.Contains(i.CanonicalUrl)))
+                    || (!closedSaveAddresses.Contains(i.CanonicalUrl) && !goneAddresses.Contains(i.CanonicalUrl)))
             select p.Id).ToListAsync(ct);
         return ids.ToHashSet();
     }
