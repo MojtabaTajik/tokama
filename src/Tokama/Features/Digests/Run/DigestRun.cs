@@ -166,7 +166,7 @@ internal sealed class DigestRun(
 
         var recent = await store.RecentPicksAsync(digest, timeZone, stopping);
         var disliked = await store.NotInterestedAsync(digest, stopping);
-        var liked = await store.LikedAsync(digest, stopping);
+        var liked = await store.LikedAsync(digest, selection.Items, stopping);
         var today = DateOnly.FromDateTime(ScheduleMath.ToLocal(timeZone, digest.StartedAt).DateTime);
 
         using var budget = new CancellationTokenSource(DigestRunner.Budget, time);
