@@ -110,3 +110,10 @@ already has what is needed, and an older book gets the new cover the next time.
 
 Rejected: an SVG or HTML cover, which an e-reader's library may not show; a managed image library, which needs a key at
 build time; and our own JPEG encoder.
+
+## A save says which book it went into
+
+A save's card in Saved and Archive links to the weekly book that used it, so a reader can find where a page went.
+"Only listed" means the book wrote nothing from the page: it is in no paragraph and no quote. That is read from the
+book's stored text, so it is right for older books too and needs no new column. The link names the book, not a page of
+the list, because later books move it on. Books gives Saves the words and the link through `ISaveBooks`.

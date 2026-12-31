@@ -39,6 +39,9 @@ public sealed class BooksModel(
 
     public long Drawn => PageTime.Drawn(time);
 
+    /// <summary>A link to one book led here: the chapters of every book stay folded.</summary>
+    public bool Linked { get; private set; }
+
     /// <summary>The book is on, has a Kindle address and there is a mail account, so a failed send can be sent again.</summary>
     public bool CanSend { get; private set; }
 
@@ -71,13 +74,16 @@ public sealed class BooksModel(
         CanSend && book.Content is not null && _lines.GetValueOrDefault(book.Id) is { Status: BookSendStatus.Failed };
 
     /// <summary><c>Sunday 20 December</c>, with the year when it is not this one.</summary>
-    public string Date(DateOnly date) =>
-        date.ToString(date.Year == _year ? "dddd d MMMM" : "dddd d MMMM yyyy", CultureInfo.InvariantCulture);
+    public string Date(DateOnly date) => $"{BookWords.Weekday(date)} {BookWords.Date(date, _year)}";
 
     public static string PageHref(int number) => number > 1 ? FormattableString.Invariant($"{_route}?page={number}") : _route;
 
+    /// <summary>A link to one book. It names no page of the list: later books move the book on.</summary>
+    public static string BookHref(long id) => FormattableString.Invariant($"{_route}?book={id}#book-{id}");
+
     // "page" is a route value of Razor Pages itself, so the query's "page" needs its source and another name.
-    public async Task<IActionResult> OnGetAsync([FromQuery(Name = "page")] int number, CancellationToken ct)
+    public async Task<IActionResult> OnGetAsync(
+        [FromQuery(Name = "page")] int number, [FromQuery(Name = "book")] long? book, CancellationToken ct)
     {
         var settings = await store.GetAsync(ct);
         var hasReady = await shelf.HasReadyAsync(ct);
@@ -91,7 +97,9 @@ public sealed class BooksModel(
         var zone = await store.ZoneAsync(ct);
         _zone = zone;
         _year = ScheduleMath.ToLocal(zone, now).Year;
-        Number = Math.Clamp(number, 1, BookShelf.LastPage);
+        var linked = book is { } asked ? await shelf.PageOfAsync(asked, ct) : null;
+        Linked = linked is not null;
+        Number = Math.Clamp(linked ?? number, 1, BookShelf.LastPage);
         var books = await shelf.ListAsync(Number, ct);
         HasOlder = books.Count > BookShelf.PageSize && Number < BookShelf.LastPage;
         Books = [.. books.Take(BookShelf.PageSize)];
@@ -113,7 +121,10 @@ public sealed class BooksModel(
 
         if (Notice is { Kind: BookNoticeKind.Writing or BookNoticeKind.FirstWriting })
         {
-            Response.Headers["Refresh"] = _refreshSeconds;
+            // Behind a link to one book the address has a fragment, and a browser does not load that again, only scrolls.
+            Response.Headers["Refresh"] = Linked
+                ? FormattableString.Invariant($"{_refreshSeconds}; url={_route}?book={book}")
+                : _refreshSeconds;
         }
 
         return Page();

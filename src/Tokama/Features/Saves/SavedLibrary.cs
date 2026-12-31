@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Tokama.Features.Saves.DigestNote;
+using Tokama.Shared.Books;
 using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
 
@@ -14,7 +15,8 @@ namespace Tokama.Features.Saves;
 public sealed record SavedPage(IReadOnlyList<SavedRow> Rows, int Number, int Last, bool Any, ReaderKey? Key);
 
 /// <summary>What the pages read and change of the saves.</summary>
-public sealed class SavedLibrary(TokamaDbContext db, TimeProvider time, NoteBudget notes, IOptions<SavesOptions> options)
+public sealed class SavedLibrary(
+    TokamaDbContext db, TimeProvider time, NoteBudget notes, IOptions<SavesOptions> options, IEnumerable<ISaveBooks> books)
 {
     public const int PageSize = 50;
 
@@ -33,6 +35,11 @@ public sealed class SavedLibrary(TokamaDbContext db, TimeProvider time, NoteBudg
         number = Math.Clamp(number, 1, last);
 
         var rows = await RowsAsync(Newest(list).Skip((number - 1) * PageSize).Take(PageSize), underDigest: false, ct);
+        if (books.SingleOrDefault() is { } shelf)
+        {
+            var inBooks = await shelf.FindAsync([.. rows.Select(r => r.Id)], ct);
+            rows = [.. rows.Select(r => r with { Book = inBooks.GetValueOrDefault(r.Id) })];
+        }
 
         var key = await db.ApiKeys
             .Select(k => new ReaderKey(k.Status, k.InvalidReason))

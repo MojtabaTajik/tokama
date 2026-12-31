@@ -94,6 +94,10 @@ else
               {
                 <span>Link only: there is no text to summarize</span>
               }
+              @if (row.Book is { } book)
+              {
+                <a class="saves__book" href="@book.Href"><tk-icon name="book-open" class="icon--sm" />@book.Text</a>
+              }
             </p>
             @if (row.Note is { Status: SaveNoteStatus.Ok } note)
             {

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Tokama.Features.Saves.DigestNote;
+using Tokama.Shared.Books;
 using Tokama.Shared.Data.Entities;
 using Tokama.Shared.Text;
 
@@ -11,6 +12,9 @@ public sealed record SavedRow(
 {
     /// <summary>Said instead of "Summary being written" while the limit of a day holds the note back.</summary>
     public string? Waiting { get; init; }
+
+    /// <summary>The book this save went into. Only the two lists ask for it.</summary>
+    public SaveBook? Book { get; init; }
 
     /// <summary>The address, only when it is http or https: nothing else becomes a link.</summary>
     public Uri? Link =>

@@ -239,6 +239,16 @@ public sealed class BooksPageTests(TestDb db) : IClassFixture<TestDb>
         Assert.Equal("15", Assert.Single(writing.Response.Headers.GetValues("Refresh")));
         Assert.Contains("emails you", writing.TextOf(".empty-state"), StringComparison.Ordinal);
 
+        // Behind a link to a book the address has a fragment, so the header names one without it.
+        var ready = await BookAsync(reader, date: new DateOnly(2026, 12, 6));
+        await reader.Reader.SqlAsync($"UPDATE books SET status = 'ready' WHERE id = {ready}");
+        await reader.Reader.SqlAsync($"UPDATE books SET status = 'ready' WHERE id = {id}");
+        var newer = await BookAsync(reader, status: BookStatus.Writing, date: new DateOnly(2026, 12, 27));
+        var linked = await TodayPage.GetAsync(client, $"{_route}?book={ready}");
+        Assert.Equal($"15; url=/saved/books?book={ready}", Assert.Single(linked.Response.Headers.GetValues("Refresh")));
+        await reader.Reader.SqlAsync($"DELETE FROM books WHERE id IN ({ready}, {newer})");
+        await reader.Reader.SqlAsync($"UPDATE books SET status = 'writing' WHERE id = {id}");
+
         // With emails off the page promises none.
         await reader.Reader.SqlAsync(
             $"INSERT INTO notification_settings (id, digest_ready, updated_at) VALUES (1, false, {Now})");

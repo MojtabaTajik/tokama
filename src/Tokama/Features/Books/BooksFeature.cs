@@ -34,6 +34,7 @@ public sealed class BooksFeature : IFeature
         context.Services.AddScoped<KindleStore>();
         context.Services.AddScoped<BookRun>();
         context.Services.AddScoped<IReadyBooks, ReadyBooks>();
+        context.Services.AddScoped<ISaveBooks, SaveBooks>();
         context.AddWorker<BookWorker>();
         context.Services.AddEmail();
         context.Services.AddScoped<KindleRunner>();
