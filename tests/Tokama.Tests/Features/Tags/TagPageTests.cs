@@ -244,20 +244,6 @@ public sealed class TagPageTests(TestDb db) : IClassFixture<TestDb>
         Assert.Contains("<span>a.example</span>", page, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task With_no_feed_left_the_card_of_tags_has_a_width_of_its_own()
-    {
-        await ChooseAsync(Tag("a"));
-        await using var factory = Factory(Tag("a"));
-        using var reader = factory.CreateSignedInClient();
-        var beside = await reader.GetStringAsync("/feeds", Ct);
-
-        await UnfollowAsync("a");
-
-        Assert.DoesNotContain("tags__card-alone", beside, StringComparison.Ordinal);
-        Assert.Contains("class=\"card tags__card-alone\"", await reader.GetStringAsync("/feeds", Ct), StringComparison.Ordinal);
-    }
-
     /// <summary>The feed can be added from the tag's page, and nothing calls it new.</summary>
     private static async Task AssertNotNewAsync(HttpClient reader, string key, string name)
     {

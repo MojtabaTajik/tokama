@@ -5,7 +5,7 @@ namespace Tokama.Features.DigestPage;
 /// <summary>The words of an empty state.</summary>
 /// <param name="Button">The one main action.</param>
 /// <param name="Link">A quieter way next to it.</param>
-/// <param name="Marked">The words under the flame highlighter, after the title.</param>
+/// <param name="Marked">The words under the highlighter, after the title.</param>
 public sealed record StateCopy(string? Title, string Text, StateAction? Button = null, StateLink? Link = null, string? Marked = null);
 
 /// <param name="Label">The words on the button.</param>

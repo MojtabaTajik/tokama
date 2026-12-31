@@ -1,10 +1,9 @@
 .card {
   display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-6);
-  background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-lg);
+  background: var(--color-card); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card);
 }
-.card--float { box-shadow: var(--shadow-card); border-color: var(--color-border-strong); }
-.card--danger { border-color: color-mix(in srgb, var(--color-danger) 45%, transparent); }
-.card--solo { width: 100%; max-width: 27rem; gap: var(--space-6); padding: var(--space-7); }
+.card--danger { border-color: color-mix(in srgb, var(--color-danger) 40%, transparent); }
+.card--solo { width: 100%; max-width: var(--width-moment); gap: var(--space-6); padding: var(--space-7); }
 .card__title { font-size: var(--font-size-lead); font-weight: var(--font-weight-strong); letter-spacing: var(--tracking-normal); }
 .card__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); }
 @media (max-width: 720px) {

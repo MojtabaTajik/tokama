@@ -1,25 +1,30 @@
-.shell {
-  display: flex; flex-direction: column; padding-left: var(--space-safe-left); padding-right: var(--space-safe-right);
-  background-image: radial-gradient(52rem 26rem at 6% -8rem, var(--color-glow-brand), transparent 70%);
-  background-repeat: no-repeat;
+/* The page is paper: its colour, and over it the grain. Signed in, the links stand in a side bar; on a phone they are a
+   tab bar, and the side bar's other links stand under the bar on top. */
+.shell { display: flex; flex-direction: column; padding-left: var(--space-safe-left); padding-right: var(--space-safe-right); background-image: var(--paper); background-size: auto, var(--size-paper); }
+.shell--tabbar { display: grid; grid-template-columns: var(--width-side) minmax(0, 1fr); }
+.shell__side {
+  position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding: var(--space-nav) var(--space-3) var(--space-5);
+  overflow-y: auto; border-right: var(--border-width) solid var(--color-border); background: var(--color-side);
 }
-.shell--moment {
-  background-image:
-    radial-gradient(56rem 34rem at 8% -6rem, var(--color-glow-brand), transparent 70%),
-    radial-gradient(38rem 30rem at 100% 24rem, var(--color-glow-flame), transparent 70%);
+.shell__brand { display: flex; align-items: center; flex: none; min-height: 40px; margin-bottom: var(--space-3); padding: 0 var(--space-3); }
+.shell__page { display: flex; flex: 1 0 auto; flex-direction: column; min-width: 0; }
+.shell__bar { display: flex; flex: none; align-items: center; gap: var(--space-5); min-height: var(--size-header); padding: 0 var(--space-4) 0 var(--space-5); }
+.shell__name { min-width: 0; overflow: hidden; font-size: var(--font-size-small); text-overflow: ellipsis; white-space: nowrap; }
+.shell__end { display: flex; flex: none; align-items: center; gap: var(--space-3); margin-left: auto; }
+.shell__main { flex: 1 0 auto; width: 100%; max-width: var(--width-page); margin: 0 auto; padding: var(--space-9) var(--space-8); }
+/* A page that says one thing: sign-in, the first run, an error. */
+.shell--moment .shell__main { display: grid; align-content: center; padding: var(--space-6) var(--space-8); }
+/* A side panel that is open stands beside the page where there is room for both, and over it where there is not. */
+@media (min-width: 1240px) {
+  .shell--tabbar:has([data-side-panel][open]) { grid-template-columns: var(--width-side) minmax(0, 1fr) var(--width-panel); }
 }
-.shell__header { flex: none; }
-.shell__bar {
-  display: flex; align-items: center; gap: var(--space-7); width: 100%; max-width: var(--width-page);
-  min-height: var(--size-header); margin: 0 auto; padding: 0 var(--space-6);
-}
-.shell__end { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
-/* Beside the nav, whose last link is already at the right: close the bar's gap down to the gap inside this group. */
-.shell__end--nav { margin-left: calc(var(--space-3) - var(--space-7)); }
-.shell__main { flex: 1 0 auto; width: 100%; max-width: var(--width-page); margin: 0 auto; padding: var(--space-6) var(--space-6) var(--space-9); }
 @media (max-width: 720px) {
-  .shell__bar { min-height: var(--size-header-phone); gap: var(--space-2); padding: 0 var(--space-5); }
-  .shell__end--nav { margin-left: auto; }
-  .shell__main { padding: var(--space-5) var(--space-5) var(--space-8); }
+  .shell--tabbar { display: flex; }
+  .shell--tabbar .shell__side, .shell--tabbar .shell__page { display: contents; }
+  .shell__brand { display: none; }
+  .shell--tabbar .shell__bar { order: -1; }
+  .shell__bar { padding: 0 var(--space-3) 0 var(--space-5); }
+  .shell__main, .shell--moment .shell__main { padding: var(--space-5) var(--space-5) var(--space-8); }
   .shell--tabbar .shell__main { padding-bottom: var(--space-tabbar); }
+  .shell:has([data-side-panel][open]) { overflow: hidden; }
 }

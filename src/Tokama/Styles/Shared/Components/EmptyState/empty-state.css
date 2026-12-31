@@ -1,8 +1,7 @@
 /* Mascot (optional), one line that says what is true, one line that says what to do, one main action. */
-.empty-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); max-width: 34rem; padding: var(--space-6) 0 0; }
-.empty-state__title { font-size: var(--font-size-heading); font-weight: var(--font-weight-display); line-height: var(--line-height-tight); letter-spacing: var(--tracking-heading); text-wrap: balance; }
-.empty-state__title--display { font-size: var(--font-size-display); line-height: var(--line-height-display); letter-spacing: var(--tracking-display); }
+.empty-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); max-width: 34rem; }
+.empty-state__title { font-size: var(--font-size-heading); font-weight: var(--font-weight-display); line-height: var(--line-height-tight); letter-spacing: var(--tracking-display); text-wrap: balance; }
 .empty-state__reason { font-size: var(--font-size-lead); line-height: var(--line-height-reader); color: var(--color-text-secondary); text-wrap: pretty; }
-.empty-state__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-top: var(--space-3); }
-.empty-state--quiet { padding: var(--space-6) 0; }
-.empty-state--quiet .empty-state__title { font-size: var(--font-size-title); font-weight: var(--font-weight-strong); }
+.empty-state__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-top: var(--space-3); }
+.empty-state--quiet { padding: var(--space-3) 0 var(--space-6); }
+.empty-state--quiet .empty-state__title { font-size: var(--font-size-title); font-weight: var(--font-weight-strong); line-height: var(--line-height-heading); letter-spacing: var(--tracking-heading); }

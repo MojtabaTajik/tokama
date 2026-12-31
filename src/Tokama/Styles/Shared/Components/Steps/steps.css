@@ -1,6 +1,6 @@
 .steps { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; padding: 0; list-style: none; counter-reset: step; }
 .steps__step { display: flex; gap: var(--space-4); color: var(--color-text-secondary); }
-.steps__step::before { counter-increment: step; content: counter(step); display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; border-radius: var(--radius-round); background: var(--color-surface-2); color: var(--color-text); font-size: var(--font-size-small); font-weight: var(--font-weight-strong); }
+.steps__step::before { counter-increment: step; content: counter(step); display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; border-radius: var(--radius-round); background: var(--color-selected); color: var(--color-text); font-size: var(--font-size-chip); font-weight: var(--font-weight-medium); }
 .steps__body { display: flex; flex-direction: column; gap: var(--space-3); flex: 1 1 auto; min-width: 0; }
 .steps__title { margin: 0; font-weight: var(--font-weight-strong); color: var(--color-text); }
 .steps__text { margin: 0; }

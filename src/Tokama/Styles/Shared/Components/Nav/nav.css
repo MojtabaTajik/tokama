@@ -1,54 +1,32 @@
-/* One element: a row in the header on a wide screen, a fixed tab bar on a phone. */
-.nav { display: flex; flex: 1 1 auto; align-items: center; gap: var(--space-2); }
+/* One element: a column in the side bar, and on a phone a fixed tab bar of icons. */
+.nav { display: flex; flex-direction: column; gap: var(--space-1); }
 .nav__link {
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3); min-height: 40px; padding: 0 var(--space-4);
-  border-radius: var(--radius-md); color: var(--color-text-secondary); font-weight: var(--font-weight-medium); text-decoration: none;
+  display: flex; align-items: center; gap: var(--space-nav); min-height: var(--size-nav); padding: 0 var(--space-3);
+  border-radius: var(--radius-md); color: var(--color-text-muted); font-size: var(--font-size-small); font-weight: var(--font-weight-medium); text-decoration: none;
   transition: background-color var(--duration-fast), color var(--duration-fast);
 }
 .nav__link:hover { background: var(--color-hover); color: var(--color-text); }
-.nav__link[aria-current="page"] { background: var(--color-selected); color: var(--color-text); font-weight: var(--font-weight-strong); }
-.nav__link .nav__icon { display: none; }
-.nav__link--end { margin-left: auto; }
-.nav__link--end .nav__icon { display: block; }
-.nav__link--end ~ .nav__link .nav__icon { display: block; }
-/* A newer version is out: a solid button before Settings, and on a phone its copy in the top bar. It pulses once. */
-.nav__update {
-  margin-left: auto; min-height: 28px; gap: var(--space-2); border-color: transparent; background: var(--color-ok); color: var(--color-bg);
-  font-weight: var(--font-weight-strong); text-decoration: none; animation: nav-update-pulse 1.4s ease-out 0.6s 1;
-}
-.nav__update:hover { color: var(--color-bg); filter: brightness(1.08); }
-.nav__update--bar { display: none; }
+.nav__link[aria-current="page"] { background: var(--color-selected); color: var(--color-text); }
+/* In the bar on top. A newer version is out: a green tag that pulses once. */
+.nav__update { min-height: 28px; font-weight: var(--font-weight-medium); text-decoration: none; animation: nav-update-pulse 1.4s ease-out 0.6s 1; }
+.nav__update:hover { text-decoration: underline; }
 @keyframes nav-update-pulse { from { box-shadow: 0 0 0 0 var(--color-ok); } to { box-shadow: 0 0 0 10px transparent; } }
-/* Up to date: the running version, small and quiet, where the button would be. */
+/* Up to date: the running version, small and quiet. */
 .nav__version {
-  display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 40px; margin-left: auto; padding: 0 var(--space-3);
+  display: inline-flex; align-items: center; justify-content: center; min-width: var(--size-control); min-height: var(--size-control); padding: 0 var(--space-3);
   border-radius: var(--radius-md); color: var(--color-text-muted); font-size: var(--font-size-small); text-decoration: none; white-space: nowrap;
 }
 .nav__version:hover { background: var(--color-hover); color: var(--color-text); }
-.nav__version--bar { display: none; }
-.nav__update + .nav__link--end, .nav__version + .nav__link--end { margin-left: 0; }
 @media (max-width: 720px) {
   .nav {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; height: calc(var(--size-tabbar) + var(--space-safe-bottom)); gap: 0; padding: 0 var(--space-3) var(--space-safe-bottom);
-    background: var(--color-surface-2); border-top: var(--border-width) solid var(--color-border);
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; flex-direction: row; gap: 0; height: calc(var(--size-tabbar) + var(--space-safe-bottom)); padding: 0 var(--space-3) var(--space-safe-bottom);
+    background: var(--color-bg); border-top: var(--border-width) solid var(--color-border);
   }
-  .nav__link { position: relative; flex: 1 1 0; flex-direction: column; gap: var(--space-1); min-height: 100%; padding: 0; border-radius: 0; font-size: var(--font-size-tabbar); min-width: 0; color: var(--color-text-muted); }
-  .nav__link .nav__icon { display: block; width: 22px; height: 22px; }
-  .nav__link--end { margin-left: 0; }
-  .nav__link[aria-current="page"] { background: transparent; color: var(--color-text); }
-  .nav__link[aria-current="page"] .nav__icon { color: var(--color-link); }
-  .nav__update { display: none; }
-  .nav__update--bar { display: inline-flex; }
-  .nav__version { display: none; }
-  .nav__version--bar { display: inline-flex; min-height: 44px; }
+  .nav__link { flex: 1 1 0; justify-content: center; min-height: 100%; min-width: 0; padding: 0; border-radius: 0; }
+  .nav__link:hover, .nav__link[aria-current="page"] { background: transparent; }
+  .nav__link .nav__icon { width: 24px; height: 24px; }
+  /* The names stay for a screen reader. */
+  .nav__link > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-
-/* Just above the phone width the links move together, so that the button or a long version fits beside them. */
-@media (min-width: 720.02px) and (max-width: 839px) {
-  .nav:has(.nav__update, .nav__version) .nav__link { padding: 0 var(--space-3); }
-}
-
-/* No room for the version: just above the phone width, and on the narrowest phones. The label keeps it. */
-@media (max-width: 359px), (min-width: 720.02px) and (max-width: 780px) {
-  .nav__update-version { display: none; }
-}
+/* What is open has the mark in the group below: the page it belongs to gives it up. */
+.nav:has(+ nav [aria-current]) .nav__link[aria-current="page"]:not(:hover) { background: transparent; }

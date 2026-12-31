@@ -1,16 +1,15 @@
-/* One column up to 1023 px. From 1024 px: the editor in the main column, the guide in a sticky rail on the right. */
-.interests__layout { display: flex; flex-direction: column; gap: var(--space-7); max-width: var(--width-form); }
-.interests__aside { display: flex; flex-direction: column; gap: var(--space-7); }
-.interests__help-rail { display: none; }
+/* The text view: the guide in a fold, then the editor. */
+.interests__layout { display: flex; flex-direction: column; gap: var(--space-6); }
+.interests__aside { display: flex; flex-direction: column; gap: var(--space-5); }
 .interests__form { display: flex; flex-direction: column; gap: var(--space-5); }
 .interests__editor { min-height: 26rem; }
-.interests__example { display: block; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-2); font-family: var(--font-mono); font-size: var(--font-size-small); line-height: var(--line-height-reader); color: var(--color-text); overflow-wrap: anywhere; }
+.interests__example { display: block; padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-box); font-family: var(--font-mono); font-size: var(--font-size-small); line-height: var(--line-height-reader); color: var(--color-text); overflow-wrap: anywhere; }
 .interests__guide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
 .interests__rule { display: flex; flex-direction: column; gap: var(--space-2); color: var(--color-text-secondary); }
 .interests__rule-title { font-weight: var(--font-weight-strong); color: var(--color-text); }
 .interests__problems { display: flex; flex-direction: column; gap: var(--space-2); padding-left: var(--space-5); list-style: disc; color: var(--color-text); overflow-wrap: anywhere; }
 
-/* The form view: one column at the page width. A card is a digest tab, a row is a topic. */
+/* The form view. A card is a digest tab, a row is a topic. */
 .interests__sheet { display: flex; flex-direction: column; gap: var(--space-6); }
 /* The action bar sticks over the form: what the browser scrolls to stays clear of it (see u-action-bar). */
 .interests__sheet :is(input, select, textarea, button, summary) { scroll-margin-bottom: var(--space-action-bar); }
@@ -21,13 +20,13 @@
 .interests__tab-label { font-weight: var(--font-weight-strong); }
 .interests__tab-name { flex: 1 1 12rem; max-width: 22rem; font-weight: var(--font-weight-strong); }
 .interests__tab-tools { display: flex; gap: var(--space-2); margin-left: auto; }
-.interests__cols, .interests__topic { display: grid; grid-template-columns: minmax(0, 4fr) 8rem minmax(0, 7fr) var(--size-control); gap: var(--space-3); align-items: start; }
+.interests__cols, .interests__topic { display: grid; grid-template-columns: minmax(0, 4fr) 8rem minmax(0, 7fr) var(--size-nav); gap: var(--space-3); align-items: start; }
 .interests__cols { font-size: var(--font-size-small); color: var(--color-text-muted); }
 .interests__topics { display: flex; flex-direction: column; gap: var(--space-3); }
 .interests__topic-weight { min-width: 0; }
 .interests__topic-error { grid-column: 1 / -1; }
-.interests__remove { width: var(--size-control); padding: 0; }
-.interests__pair { display: grid; gap: var(--space-5) var(--space-6); }
+.interests__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
+.interests__pair > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 /* Both views: Save stays in view. */
 .interests__actions { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); padding: var(--space-4) 0; border-top: var(--border-width) solid var(--color-border); background: var(--color-bg); }
 
@@ -36,10 +35,10 @@
 @media (max-width: 720px) {
   .interests__guide { grid-template-columns: 1fr; }
   .interests__editor { min-height: 20rem; }
-  .interests__layout, .interests__aside { gap: var(--space-6); }
+  .interests__pair { grid-template-columns: minmax(0, 1fr); }
   .interests__cols { display: none; }
   .interests__topics { gap: var(--space-5); }
-  .interests__topic { grid-template-columns: minmax(0, 1fr) var(--size-control); }
+  .interests__topic { grid-template-columns: minmax(0, 1fr) var(--size-nav); }
   .interests__topic + .interests__topic { padding-top: var(--space-5); border-top: var(--border-width) solid var(--color-border); }
   .interests__topic-weight { grid-row: 2; grid-column: 1 / -1; justify-self: start; width: 10rem; }
   .interests__topic-details { grid-row: 3; grid-column: 1 / -1; }
@@ -47,18 +46,6 @@
   .interests__tab-tools { margin-left: 0; }
   .interests__actions { bottom: calc(var(--size-tabbar) + var(--space-safe-bottom)); }
   .interests__sheet :is(input, select, textarea, button, summary) { scroll-margin-bottom: var(--space-action-bar-phone); }
-}
-@media (min-width: 1024px) {
-  .interests__layout { display: grid; grid-template-columns: minmax(0, 1fr) var(--width-aside); align-items: start; gap: var(--space-8); max-width: none; }
-  .interests__aside { grid-column: 2; grid-row: 1; position: sticky; top: var(--space-5); gap: var(--space-5); }
-  .interests__help-fold { display: none; }
-  .interests__help-rail { display: flex; }
-  .interests__help-rail .interests__guide { grid-template-columns: 1fr; }
-  .interests__form { grid-column: 1; grid-row: 1; min-height: calc(100dvh - 15.75rem); }
-  .interests__form > :has(> .interests__editor) { flex: 1 1 auto; }
-  .interests__editor { flex: 1 1 auto; }
-  .interests__pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .interests__pair > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 /* A low screen, as at 200 % zoom: a bar that sticks would leave room for about one field, so it is the end of the form. */
 @media (max-height: 560px) {

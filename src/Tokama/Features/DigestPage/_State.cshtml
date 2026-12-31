@@ -5,28 +5,31 @@
     var first = Model.State == TodayState.NoDigest;
     var moment = first || Model.State == TodayState.Running;
 }
-<div class="@(moment ? "empty-state" : "empty-state empty-state--quiet digest-page__quiet")">
+<div class="empty-state @(Model.Head is null ? null : "empty-state--quiet")">
   @if (moment)
   {
     <tk-mascot />
   }
-  <h1 class="@(first ? "empty-state__title empty-state__title--display" : "empty-state__title")">@copy.Title
-    @if (copy.Marked is not null)
-    {
-      <span class="mark">@copy.Marked</span>
-    }
-  </h1>
+  @if (Model.Head is null)
+  {
+    <h1 class="empty-state__title">@copy.Title@if (copy.Marked is not null) {<text> </text><span class="mark">@copy.Marked</span>}</h1>
+  }
+  else
+  {
+    @* The page has its title already: the day of the digest. *@
+    <h2 class="empty-state__title">@copy.Title</h2>
+  }
   <p class="empty-state__reason">@copy.Text</p>
   @if (copy.Button is { Href: null } run)
   {
-    <partial name="/Features/DigestPage/_RunNow.cshtml" model='new RunNowModel("empty-state__actions", first ? "button button--primary button--lg button--cta" : "button button--primary", run.Label, first, null, copy.Link, Model.WaitText, Model.RunNowWaiting)' />
+    <partial name="/Features/DigestPage/_RunNow.cshtml" model='new RunNowModel("empty-state__actions", first ? "button button--primary button--lg" : "button button--primary", run.Label, first, null, copy.Link, Model.WaitText, Model.RunNowWaiting)' />
   }
   else if (copy.Button is not null || copy.Link is not null)
   {
     <div class="empty-state__actions">
       @if (copy.Button is { } button)
       {
-        <a class="@(first ? "button button--primary button--lg button--cta" : Model.State == TodayState.NoPicks ? "button" : "button button--primary")" href="@button.Href">@button.Label</a>
+        <a class="@(first ? "button button--primary button--lg" : Model.State == TodayState.NoPicks ? "button" : "button button--primary")" href="@button.Href">@button.Label</a>
       }
       @if (copy.Link is { } link)
       {

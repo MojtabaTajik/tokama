@@ -1,51 +1,33 @@
 @using System.Globalization
 @using Tokama.Features.DigestPage
-@using Tokama.Shared.Data.Entities
 @model PickModel
 @{
     var pick = Model.Card;
-    var disliked = pick.Rating == PickRating.NotInterested;
 }
-<article class="digest-page-pick" data-pick-id="@pick.PickId" data-read="@(pick.Read ? "true" : "false")">
-  <div class="digest-page-pick__rank" role="img" aria-label="Pick @pick.Position">@pick.Position</div>
-  <div class="digest-page-pick__body">
-    <p class="digest-page-pick__meta">
-      @if (pick.Urgent)
-      {
-        <span class="chip chip--warn"><tk-icon name="alert-triangle" class="icon--sm" />Act now</span>
-      }
-      @if (pick.Update)
-      {
-        <span class="chip">Update</span>
-      }
-      @if (!Model.InOwnTab && pick.TopicLabel is not null)
-      {
-        <span class="chip digest-page__wrap"><bdi>@pick.TopicLabel</bdi></span>
-      }
-      <span class="digest-page-pick__source"><tk-favicon src="@pick.IconSrc" name="@pick.Source" /><bdi>@pick.Source</bdi></span>
-      <time datetime="@pick.PublishedAt.ToString("O", CultureInfo.InvariantCulture)">@pick.Published</time>
-    </p>
-    <h2 class="digest-page-pick__title" dir="auto">
-      @if (pick.Href is not null)
-      {
-        <a data-open href="@pick.Href" target="_blank" rel="noopener noreferrer">@pick.Title</a>
-      }
-      else
-      {
-        @pick.Title
-      }
-    </h2>
-    <partial name="/Features/DigestPage/_PickText.cshtml" model="pick.Text" />
+<article class="digest-page-pick" data-pick-id="@pick.PickId" data-read="@(pick.Read ? "true" : "false")" data-opens-panel>
+  <p class="digest-page-pick__tags"><partial name="/Features/DigestPage/_Tags.cshtml" model="Model" /></p>
+  <h2 class="digest-page-pick__title" dir="auto">
+    @if (pick.Href is not null)
+    {
+      <a data-open data-panel-link href="@pick.Href" target="_blank" rel="noopener noreferrer">@pick.Title</a>
+    }
+    else
+    {
+      <button class="digest-page__open" type="button" data-panel-link>@pick.Title</button>
+    }
+  </h2>
+  <p class="digest-page-pick__summary" dir="auto">@pick.Text.Summary</p>
+  <div class="digest-page-pick__foot">
+    <p class="digest-page-pick__meta"><tk-favicon src="@pick.IconSrc" name="@pick.Source" /><span><bdi>@pick.Source</bdi>, <time class="u-nowrap" datetime="@pick.PublishedAt.ToString("O", CultureInfo.InvariantCulture)">@pick.Published</time></span></p>
     @if (Model.Feedback)
     {
-      <div class="digest-page-pick__actions">
-        <button class="button button--soft digest-page-pick__action" type="button" data-act="worth_it" aria-pressed="@(pick.Rating == PickRating.WorthIt ? "true" : "false")"><tk-icon name="thumbs-up" class="button__icon digest-page-pick__action-icon" />Worth it</button>
-        <button class="button button--soft digest-page-pick__action" type="button" data-act="not_interested" aria-pressed="@(disliked ? "true" : "false")"><tk-icon name="thumbs-down" class="button__icon digest-page-pick__action-icon" /><span><span class="digest-page-pick__action-name">Not interested</span><span data-reason-label="off-topic" hidden="@(!(disliked && pick.Reason == RatingReason.OffTopic))"><span class="digest-page-pick__action-name"> · </span>Off-topic</span><span data-reason-label="shallow" hidden="@(!(disliked && pick.Reason == RatingReason.Shallow))"><span class="digest-page-pick__action-name"> · </span>Shallow</span><span data-reason-label="duplicate" hidden="@(!(disliked && pick.Reason == RatingReason.Duplicate))"><span class="digest-page-pick__action-name"> · </span>Duplicate</span><span data-reason-label="already-knew" hidden="@(!(disliked && pick.Reason == RatingReason.AlreadyKnew))"><span class="digest-page-pick__action-name"> · </span>Already knew</span></span></button>
-        <button class="button button--soft digest-page-pick__action" type="button" data-act="mark_read" aria-pressed="@(pick.Read ? "true" : "false")"><tk-icon name="check" class="button__icon digest-page-pick__action-icon" /><span data-read-label="no" hidden="@pick.Read">Mark read</span><span data-read-label="yes" hidden="@(!pick.Read)">Read</span></button>
-        <span class="digest-page-pick__saved" role="status" data-feedback-saved hidden><partial name="/Features/DigestPage/_SavedLabel.cshtml" model="Model.NextBook" /> <button class="button button--quiet button--sm" type="button" data-act="undo"><tk-icon name="undo" class="button__icon icon--sm" />Undo</button></span>
-      </div>
-      <partial name="/Features/DigestPage/_Reasons.cshtml" />
-      <partial name="/Features/DigestPage/_SaveError.cshtml" model="(string?)null" />
+      <partial name="/Features/DigestPage/_Saved.cshtml" model="Model.NextBook" />
+      <div class="digest-page-pick__actions"><partial name="/Features/DigestPage/_Actions.cshtml" model="new ActionsModel(pick, false)" /></div>
     }
   </div>
+  @if (Model.Feedback)
+  {
+    <partial name="/Features/DigestPage/_Reasons.cshtml" model="false" />
+    <partial name="/Features/DigestPage/_SaveError.cshtml" model="(string?)null" />
+  }
 </article>

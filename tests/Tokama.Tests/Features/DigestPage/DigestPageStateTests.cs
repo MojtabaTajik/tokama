@@ -22,8 +22,8 @@ public sealed class DigestPageStateTests(TestDb db) : IClassFixture<TestDb>
 
         var page = await reader.GetAsync();
 
-        Assert.Equal("Your first digest arrives tomorrow at 07:00", page.TextOf("h1"));
-        Assert.Equal("tomorrow at 07:00", page.TextOf("h1 .mark"));
+        Assert.Equal("Your first digest arrives tomorrow at 07:00", page.TextOf(".empty-state__title"));
+        Assert.Equal("tomorrow at 07:00", page.TextOf(".empty-state__title .mark"));
         Assert.Equal(1, page.Count(".mascot"));
         Assert.Contains("shell--moment", page.Document.Body!.ClassName!, StringComparison.Ordinal);
         Assert.False(ButtonDisabled(page));
@@ -41,7 +41,7 @@ public sealed class DigestPageStateTests(TestDb db) : IClassFixture<TestDb>
         await reader.DigestAsync(DigestStatus.Failed, "ai_error");
         var failed = await reader.GetAsync();
 
-        Assert.Equal("No digest yet", first.TextOf("h1"));
+        Assert.Equal("No digest yet", first.TextOf(".empty-state__title"));
         Assert.Equal(0, first.Count("main a[href='/settings/schedule']"));
         Assert.Equal("Anthropic was too busy to answer. Nothing is wrong on your side.", failed.TextOf(".empty-state__reason"));
     }
@@ -115,7 +115,7 @@ public sealed class DigestPageStateTests(TestDb db) : IClassFixture<TestDb>
         var page = await reader.GetAsync();
 
         Assert.False(Refreshes(page));
-        Assert.Equal("The digest at 12:39 didn’t work", page.TextOf("h1"));
+        Assert.Equal("The digest at 12:39 didn’t work", page.TextOf(".empty-state__title"));
         Assert.StartsWith("Something went wrong on Tokama’s side.", page.TextOf(".empty-state__reason"), StringComparison.Ordinal);
     }
 
@@ -136,12 +136,12 @@ public sealed class DigestPageStateTests(TestDb db) : IClassFixture<TestDb>
 
         var page = await reader.GetAsync();
 
-        Assert.Equal(title, page.TextOf("h1"));
+        Assert.Equal(title, page.TextOf(".empty-state__title"));
         Assert.Equal(StateCopies.For(kind).Text + tail, page.TextOf(".empty-state__reason"));
         Assert.Empty(page.Tabs);
         Assert.Contains("Old Loaf isn’t updating", page.TextOf("#panel-all"), StringComparison.Ordinal);
         Assert.DoesNotContain(kind, page.Html, StringComparison.Ordinal);
-        Assert.Equal(0, page.Count("details, .digest-page__head, .digest-page__run-notice"));
+        Assert.Equal(0, page.Count("details, .page__head, .digest-page > .notice"));
         var button = StateCopies.For(kind).Button!;
         if (button.Href is null)
         {
@@ -200,8 +200,8 @@ public sealed class DigestPageStateTests(TestDb db) : IClassFixture<TestDb>
 
         var page = await reader.GetAsync();
 
-        Assert.Equal("Monday 21 December · 07:02", page.TextOf(".page__eyebrow"));
-        Assert.Equal("Nothing made the cut today", page.TextOf("h1"));
+        Assert.Equal("Monday 21 December 07:02", page.TextOf("h1"));
+        Assert.Equal("Nothing made the cut today", page.TextOf(".empty-state__title"));
         Assert.StartsWith(
             listed ? "Tokama read 1 new article from 1 feed." : "Tokama read 0 new articles.",
             page.TextOf(".empty-state__reason"), StringComparison.Ordinal);
@@ -232,10 +232,10 @@ public sealed class DigestPageStateTests(TestDb db) : IClassFixture<TestDb>
         Assert.Equal(0, none.Count(".notice:not([hidden])"));
         Assert.Equal(
             "gone.example isn’t updating, so its new articles can’t reach your digests. See why",
-            one.TextOf(".digest-page__head .notice"));
+            one.TextOf(".page__head .notice"));
         Assert.Equal(
             "2 of your feeds aren’t updating, so their new articles can’t reach your digests. See which",
-            two.TextOf(".digest-page__head .notice"));
+            two.TextOf(".page__head .notice"));
         Assert.Equal("/feeds", two.Document.QuerySelector(".notice a")!.GetAttribute("href"));
     }
 

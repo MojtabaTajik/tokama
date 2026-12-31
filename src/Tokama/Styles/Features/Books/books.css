@@ -1,5 +1,4 @@
-.books { display: flex; flex-direction: column; gap: var(--space-6); max-width: 46rem; }
-.books__offer { max-width: var(--measure); }
+.books { display: flex; flex-direction: column; gap: var(--space-6); }
 .books__next { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
 .books__next-when { margin: 0; font-size: var(--font-size-title); font-weight: var(--font-weight-strong); color: var(--color-text); }
 .books__minimum { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
@@ -9,14 +8,13 @@
 .books__item { gap: var(--space-4); }
 .books__item-head { display: flex; flex-direction: column; gap: var(--space-2); }
 .books__item-when { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0; font-size: var(--font-size-small); color: var(--color-text-muted); }
-.books__item-title { margin: 0; font-size: var(--font-size-heading); line-height: var(--line-height-heading); letter-spacing: var(--tracking-heading); color: var(--color-text); }
-.books__contents { border-top: var(--border-width) solid var(--color-border); padding-top: var(--space-3); }
-.books__contents-summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--size-control); font-weight: var(--font-weight-medium); color: var(--color-text-secondary); cursor: pointer; list-style: none; }
+.books__item-title { margin: 0; font-size: var(--font-size-title); line-height: var(--line-height-heading); letter-spacing: var(--tracking-heading); color: var(--color-text); }
+.books__contents-summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--size-control); font-size: var(--font-size-small); font-weight: var(--font-weight-medium); color: var(--color-text-muted); cursor: pointer; list-style: none; }
 .books__contents-list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0 0 var(--space-2); list-style: none; }
 .books__contents-row { display: flex; align-items: baseline; gap: var(--space-3); color: var(--color-text); }
 .books__meta { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; font-size: var(--font-size-small); color: var(--color-text-muted); }
-.books__num { flex: none; font-family: var(--font-mono); font-size: var(--font-size-small); color: var(--color-flame-text); }
-.books__time { margin-left: auto; flex: none; font-size: var(--font-size-label); font-weight: var(--font-weight-regular); color: var(--color-text-muted); }
+.books__num { flex: none; min-width: 1.5rem; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.books__time { margin-left: auto; flex: none; font-size: var(--font-size-small); font-weight: var(--font-weight-regular); color: var(--color-text-muted); }
 .books__kindle-to { margin: 0; font-size: var(--font-size-title); font-weight: var(--font-weight-strong); color: var(--color-text); overflow-wrap: anywhere; }
 .books__kindle-steps { gap: var(--space-6); }
 .books__kindle-help { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-5); border-top: var(--border-width) solid var(--color-border); color: var(--color-text-secondary); }

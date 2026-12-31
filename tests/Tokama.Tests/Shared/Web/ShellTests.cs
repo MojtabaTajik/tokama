@@ -23,7 +23,7 @@ public sealed partial class ShellTests(TestDb db) : IClassFixture<TestDb>
 
         var nav = Single(html, NavRegex());
         var settings = Anchor(nav, "href=\"/settings/notifications\"");
-        Assert.Contains("nav__link nav__link--end", settings, StringComparison.Ordinal);
+        Assert.Contains("class=\"nav__link\"", settings, StringComparison.Ordinal);
         Assert.Contains("aria-current=\"page\"", settings, StringComparison.Ordinal);
         Assert.Contains("class=\"icon nav__icon\"", settings, StringComparison.Ordinal);
         var subnav = Single(html, SubnavRegex());
@@ -88,7 +88,6 @@ public sealed partial class ShellTests(TestDb db) : IClassFixture<TestDb>
         var html = await GetAsync("/no-such-page", signedIn: true, new MainOnlyProbeFeature());
 
         Assert.Equal(["Today", "Feeds", "Interests"], Labels(Single(html, NavRegex())));
-        Assert.DoesNotContain("nav__link--end", html, StringComparison.Ordinal);
     }
 
     [Fact]

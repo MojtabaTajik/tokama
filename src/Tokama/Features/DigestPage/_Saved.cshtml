@@ -1,0 +1,7 @@
+@* What a card, a row and the side panel say after a press. feedback.js shows it for ten seconds.
+   With the weekly book on, a pick that can be a piece has a second label for "Worth it". *@
+@model bool
+<span class="digest-page__saved" role="status" data-feedback-saved hidden>@if (Model)
+{<span data-saved-label="other">Saved</span><span data-saved-label="worth_it" hidden>In your next book</span>}
+else
+{<text>Saved</text>} <button class="button button--link" type="button" data-act="undo">Undo</button></span>

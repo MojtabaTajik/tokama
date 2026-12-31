@@ -43,7 +43,7 @@ A normal opening of the popup sends nothing.
 - `extract.js`: reads the page, after the click.
 - `youtube.js`: reads the transcript of a YouTube video, after the click. Its `YOUTUBE` object holds the selectors, the
   part that needs upkeep. Ported from Implighter (MIT, the notice is in the file).
-- `base.css`: a copy of the site's tokens and shared rules; `fonts/` and their licences are the site's.
+- `base.css`: a copy of the site's tokens and shared rules; `paper/`, `fonts/` and their licences are the site's.
 - `icons/`: rendered from the art of `docs/design/AppIcon.dc.html`.
 
 ## Updating an extension that was loaded from a folder

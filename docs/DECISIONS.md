@@ -65,3 +65,19 @@ the picks; if they also steered them, the next check would measure itself. Only 
 copy of each article, so pruning can't empty it.
 
 Rejected: taking "picked" from the model's score, which is not what the reader was shown.
+
+## A page of paper
+
+A change of mind about the look. The first one was a cool blue-grey with a bright blue, an orange highlight and a rank beside
+every pick. Now every screen is a quiet off-white page (or a warm dark one) with the grain of paper, one typeface, near-black
+buttons and hairlines. Colour is left for what means something: the topic of a pick, urgent, an error.
+
+- The pages of the app stand in a side bar; on a phone they are a tab bar of icons.
+- The picks are cards: the first one across the page, the others two in a row. A card says what an article is about. Why it
+  was picked, the quotes and the rest open in a panel beside it, so a page of picks can be read at a glance. The order still
+  is the ranking; the number is gone.
+- The grain is one small picture per theme that repeats, under a veil of the page's own colour, so text stays as readable as
+  on a plain ground. Nothing else imitates paper: no page edges, no turning pages, no serif headline.
+
+Rejected: one row per pick that folds open, which shows little until it is opened; a plain reading list; and a list with a
+page beside it.

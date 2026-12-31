@@ -55,7 +55,7 @@ public sealed class DigestPageTrueStateTests(TestDb db) : IClassFixture<TestDb>
 
     private static void AssertReady(TodayPage page, string text)
     {
-        Assert.Equal(_ready, page.TextOf("h1"));
+        Assert.Equal(_ready, page.TextOf(".empty-state__title"));
         Assert.Equal(text + _next, page.TextOf(".empty-state__reason"));
         Assert.Equal(1, page.Count(_runNowForm));
         Assert.Equal(1, page.Count($"{_runNowForm} button.button--primary:not([disabled])"));
@@ -122,7 +122,7 @@ public sealed class DigestPageTrueStateTests(TestDb db) : IClassFixture<TestDb>
         // And when the failed run is all there is.
         await reader.SqlAsync($"DELETE FROM digests WHERE status <> 'failed'");
         var first = await reader.GetAsync();
-        Assert.EndsWith(" didn’t work", first.TextOf("h1"), StringComparison.Ordinal);
+        Assert.EndsWith(" didn’t work", first.TextOf(".empty-state__title"), StringComparison.Ordinal);
         Assert.DoesNotContain("tries again", first.Text, StringComparison.Ordinal);
     }
 
@@ -159,7 +159,7 @@ public sealed class DigestPageTrueStateTests(TestDb db) : IClassFixture<TestDb>
         var refused = await reader.GetAsync();
 
         var own = complete.TextOf(".notice__title");
-        Assert.Equal(1, complete.Count(".digest-page__run-notice .notice--info"));
+        Assert.Equal(1, complete.Count(".digest-page > .notice--info"));
         Assert.Equal(1, complete.Count(_runNowForm));
         Assert.Equal(_replace, refused.TextOf(".notice__title"));
         Assert.Equal(0, refused.Count(_runNowForm));
@@ -210,7 +210,7 @@ public sealed class DigestPageTrueStateTests(TestDb db) : IClassFixture<TestDb>
 
         foreach (var page in new[] { none, tooEarly, stillRefused })
         {
-            Assert.NotEqual(_ready, page.TextOf("h1"));
+            Assert.NotEqual(_ready, page.TextOf(".empty-state__title"));
             Assert.Equal(1, page.Count("a.button--primary[href='/settings/api-key'], " + _runNowForm));
         }
 
@@ -308,7 +308,7 @@ public sealed class DigestPageTrueStateTests(TestDb db) : IClassFixture<TestDb>
         Assert.Equal("Replace your API key", holds.TextOf(".notice__actions a"));
         // The notice says to replace the key first, so the page offers no run.
         Assert.Equal(0, holds.Count(_runNowForm));
-        Assert.Equal(1, gone.Count(".digest-page__run-notice .notice--info"));
+        Assert.Equal(1, gone.Count(".digest-page > .notice--info"));
         AssertReadyNotice(gone, "Your API key is saved.");
         Assert.Equal(1, gone.Count(_runNowForm));
     }
@@ -336,7 +336,7 @@ public sealed class DigestPageTrueStateTests(TestDb db) : IClassFixture<TestDb>
 
         var page = await reader.GetAsync();
 
-        Assert.Equal(title, page.TextOf("h1"));
+        Assert.Equal(title, page.TextOf(".empty-state__title"));
         Assert.Contains(says, page.TextOf(".empty-state__reason"), StringComparison.Ordinal);
         Assert.EndsWith(
             title == _ready ? _next : title.EndsWith("didn’t work", StringComparison.Ordinal) ? " Digests start again when you replace it." : ".",
@@ -358,7 +358,7 @@ public sealed class DigestPageTrueStateTests(TestDb db) : IClassFixture<TestDb>
 
         var page = await reader.GetAsync();
 
-        Assert.Equal(1, page.Count(".digest-page__run-notice .notice--warn"));
+        Assert.Equal(1, page.Count(".digest-page > .notice--warn"));
         Assert.Equal(_replace, page.TextOf(".notice__title"));
         Assert.Equal(says, page.TextOf(".notice__text"));
         Assert.Equal("Replace your API key", page.TextOf(".notice__actions a[href='/settings/api-key']"));
@@ -430,7 +430,7 @@ public sealed class DigestPageTrueStateTests(TestDb db) : IClassFixture<TestDb>
 
             var page = await reader.GetAsync();
 
-            Assert.Equal(title, page.TextOf("h1"));
+            Assert.Equal(title, page.TextOf(".empty-state__title"));
             Assert.Equal(1, page.Count(".empty-state .mascot"));
             Assert.Equal(href is null ? 1 : 0, page.Count(_runNowForm));
             Assert.Equal(href is null ? 1 : 0, page.Count(".empty-state a[href='/settings/schedule']"));
@@ -439,7 +439,7 @@ public sealed class DigestPageTrueStateTests(TestDb db) : IClassFixture<TestDb>
             Assert.DoesNotContain("Next digest", page.Text, StringComparison.Ordinal);
             if (href is not null)
             {
-                Assert.Equal(1, page.Count($".empty-state__actions a.button--primary.button--lg.button--cta[href='{href}']"));
+                Assert.Equal(1, page.Count($".empty-state__actions a.button--primary.button--lg[href='{href}']"));
                 Assert.Equal(1, page.Count(".empty-state__actions a"));
             }
         }
@@ -472,6 +472,6 @@ public sealed class DigestPageTrueStateTests(TestDb db) : IClassFixture<TestDb>
         var without = await PageAsync(picks: false);
 
         Assert.Equal(next is null ? end : $"{end} Next digest: {next}.", withPicks.TextOf(".digest-page__next span"));
-        Assert.Equal(title, without.TextOf("h1"));
+        Assert.Equal(title, without.TextOf(".empty-state__title"));
     }
 }

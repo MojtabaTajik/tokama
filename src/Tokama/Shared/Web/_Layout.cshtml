@@ -17,24 +17,41 @@
 </head>
 @{
     var signedIn = User.Identity?.IsAuthenticated == true;
+    var home = HomeLink.For(Nav, signedIn)?.Href ?? "/";
 }
 <body class="shell@(ViewData[ShellFlags.Moment] is true ? " shell--moment" : "")@(signedIn ? " shell--tabbar" : "")">
-  <header class="shell__header">
-    <div class="shell__bar">
-      <partial name="/Shared/Web/Components/Logo/_Logo.cshtml" model="@(HomeLink.For(Nav, signedIn)?.Href ?? "/")" />
+  @if (signedIn)
+  {
+    <div class="shell__side">
+      <div class="shell__brand"><partial name="/Shared/Web/Components/Logo/_Logo.cshtml" model="home" /></div>
+      <tk-nav area="Main" />
+      @* The links of one part of the app: the settings, the lists of Today. *@
+      @await RenderSectionAsync("Side", required: false)
+    </div>
+  }
+  else
+  {
+    IgnoreSection("Side");
+  }
+  <div class="shell__page">
+    <header class="shell__bar">
       @if (signedIn)
       {
-        <tk-nav area="Main" />
+        <p class="shell__name">@(ViewData["Title"] ?? "Tokama")</p>
       }
-      <div class="shell__end@(signedIn ? " shell__end--nav" : "")">
+      else
+      {
+        <partial name="/Shared/Web/Components/Logo/_Logo.cshtml" model="home" />
+      }
+      <div class="shell__end">
         <tk-nav-notice />
         <tk-slot name="layout.header-end" />
       </div>
-    </div>
-  </header>
-  <tk-slot name="layout.banner" />
-  <main class="shell__main">
-    @RenderBody()
-  </main>
+    </header>
+    <tk-slot name="layout.banner" />
+    <main class="shell__main">
+      @RenderBody()
+    </main>
+  </div>
 </body>
 </html>

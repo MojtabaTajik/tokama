@@ -1,27 +1,15 @@
 .feeds__add { gap: var(--space-4); }
-.feeds__count { margin-left: var(--space-2); font-size: var(--font-size-small); font-weight: var(--font-weight-regular); color: var(--color-text-muted); }
+.feeds__add legend { margin-bottom: var(--space-4); }
+.feeds__first { display: flex; flex-direction: column; gap: var(--space-6); }
+.feeds__side { display: flex; flex-direction: column; gap: var(--space-5); }
+.feeds__count { margin-left: var(--space-2); font-size: var(--font-size-small); font-weight: var(--font-weight-regular); letter-spacing: var(--tracking-normal); color: var(--color-text-muted); }
 .feeds__icon { align-self: flex-start; margin-top: var(--space-1); }
-.feeds__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); }
+.feeds__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .feeds__sort { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-5); font-size: var(--font-size-small); color: var(--color-text-muted); }
 .feeds__sort-links { display: flex; align-items: center; gap: var(--space-4); }
-.feeds__sort a { display: inline-flex; align-items: center; min-height: var(--size-control); color: inherit; }
-.feeds__sort [aria-current="true"] { color: var(--color-text); font-weight: var(--font-weight-strong); text-decoration: none; }
+.feeds__sort a { display: inline-flex; align-items: center; min-height: var(--size-control); }
+.feeds__sort [aria-current="true"] { color: var(--color-text); font-weight: var(--font-weight-medium); text-decoration: none; }
 .feeds__row-notice { scroll-margin: var(--space-5) 0 var(--space-tabbar); }
 .feeds__row-notice > * { flex: 1 1 auto; }
 .feeds__result { display: flex; flex-direction: column; gap: var(--space-3); }
-.feeds__urls { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-2); font-family: var(--font-mono); font-size: var(--font-size-small); overflow-wrap: anywhere; }
-.feeds__add legend { margin-bottom: var(--space-4); }
-.feeds__first { display: flex; flex-direction: column; gap: var(--space-7); max-width: var(--width-form); }
-/* One column up to 1023 px. From 1024 px: the list in the main column, the add box in a sticky rail on the right. */
-.feeds__layout { display: flex; flex-direction: column; gap: var(--space-7); max-width: var(--width-form); }
-.feeds__side { display: flex; flex-direction: column; gap: var(--space-7); }
-.feeds__choose { max-width: var(--width-form); }
-@media (max-width: 720px) {
-  .feeds__first, .feeds__layout, .feeds__side { gap: var(--space-6); }
-}
-@media (min-width: 1024px) {
-  .feeds__layout { display: grid; grid-template-columns: minmax(0, 1fr) var(--width-aside); grid-template-rows: auto 1fr; align-items: start; gap: var(--space-6) var(--space-8); max-width: none; }
-  .feeds__notice, .feeds__list { grid-column: 1; }
-  .feeds__side { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: var(--space-5); gap: var(--space-5); }
-  .feeds__side .feeds__add-row { flex-direction: column; }
-}
+.feeds__urls { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: var(--color-box); font-family: var(--font-mono); font-size: var(--font-size-small); overflow-wrap: anywhere; }

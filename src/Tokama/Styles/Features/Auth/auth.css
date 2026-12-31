@@ -1,9 +1,8 @@
-.auth { position: relative; width: 100%; max-width: 27rem; margin-top: var(--space-mascot-overlap); }
+.auth { position: relative; width: 100%; max-width: var(--width-moment); margin-top: var(--space-mascot-overlap); }
 .auth__mascot { position: absolute; left: var(--space-7); bottom: calc(100% - 30px); }
-.auth__card { position: relative; z-index: 1; gap: var(--space-6); padding: var(--space-7); }
-.auth__title { font-size: var(--font-size-display); line-height: var(--line-height-display); letter-spacing: var(--tracking-display); }
+/* Not see-through as other cards are: it covers the lower part of the mascot. */
+.auth__card { position: relative; z-index: 1; background: var(--color-surface); }
+.auth__time { flex: none; }
 @media (max-width: 720px) {
-  .auth__card { padding: var(--space-6) var(--space-5); }
   .auth__mascot { left: var(--space-5); }
 }
-.auth__time { flex: none; }

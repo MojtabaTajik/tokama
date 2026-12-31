@@ -1,0 +1,17 @@
+@using Tokama.Features.DigestPage
+@model PickModel
+@{
+    var pick = Model.Card;
+}
+@if (pick.Topic is { } topic && !Model.InOwnTab)
+{
+  <span class="chip chip--wrap @(topic.Colour > 0 ? $"chip--topic-{topic.Colour}" : null)"><bdi>@topic.Label</bdi></span>
+}
+@if (pick.Urgent)
+{
+  <span class="chip chip--urgent">Act now</span>
+}
+@if (pick.Update)
+{
+  <span class="chip">Update</span>
+}

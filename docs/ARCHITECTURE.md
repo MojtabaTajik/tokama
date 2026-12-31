@@ -68,7 +68,8 @@ never throws.
 - Class names are BEM, and the block is the folder's name in kebab-case.
 - State is an attribute such as `aria-pressed` or `checked`, not a class. Scripts select by `data-*`.
 
-`StyleRulesTests` fails on a broken rule. The boards in `docs/design/` show how the finished screens look.
+`StyleRulesTests` fails on a broken rule. The boards in `docs/design/` were drawn before the look changed ("A page of paper" in
+[DECISIONS.md](DECISIONS.md)): what the screens say and do still holds, their colours and layout don't.
 
 ## Tests
 

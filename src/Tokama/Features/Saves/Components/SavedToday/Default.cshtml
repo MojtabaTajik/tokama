@@ -8,7 +8,7 @@
     var link = row.Link;
     var note = row.Note;
     <article class="saves__item">
-      <div class="saves__main">
+      <div class="saves-today__head">
         <h3 class="saves__title">
           @if (link is not null)
           {
@@ -19,41 +19,35 @@
             @row.Title
           }
         </h3>
-        <p class="saves__meta">
-          @if (link is not null)
-          {
-            <span class="saves__site">@link.Host</span>
-          }
-          @if (row.ReadMinutes > 0)
-          {
-            <span>@row.ReadMinutes @(row.IsVideo ? "min video" : "min read")</span>
-          }
-        </p>
-        @if (note is { Status: SaveNoteStatus.Ok })
+        @if (row.ReadMinutes > 0)
         {
-          var read = note.Verdict == SaveVerdict.Read;
-          <p class="saves__verdict">
-            <span class="@(read ? "chip chip--ok" : "chip")">@(read ? "Read it in full" : "The summary is enough")</span>
-            <span>@(read ? note.Why : note.Summary)</span>
-          </p>
-        }
-        else if (note is { Status: SaveNoteStatus.Failed })
-        {
-          <p class="saves__meta"><span>No summary. <a href="/saved">Open Saved</a></span></p>
-        }
-        else if (row.Waiting is not null)
-        {
-          <p class="saves__meta"><span>@row.Waiting</span></p>
-        }
-        else if (note is not null || (row.HasText && Model.UnderDigest))
-        {
-          <p class="saves__meta"><span class="chip">Summary being written</span></p>
-        }
-        else
-        {
-          <p class="saves__meta"><span>@(row.HasText ? "Your next digest summarizes it" : "Link only: there is no text to summarize")</span></p>
+          <span class="saves-today__time">@row.ReadMinutes @(row.IsVideo ? "min video" : "min read")</span>
         }
       </div>
+      @if (note is { Status: SaveNoteStatus.Ok })
+      {
+        var read = note.Verdict == SaveVerdict.Read;
+        <p class="saves__verdict">
+          <span class="@(read ? "chip chip--ok" : "chip")">@(read ? "Read it in full" : "The summary is enough")</span>
+          <span>@(read ? note.Why : note.Summary)</span>
+        </p>
+      }
+      else if (note is { Status: SaveNoteStatus.Failed })
+      {
+        <p class="saves__meta"><span>No summary. <a href="/saved">Open Saved</a></span></p>
+      }
+      else if (row.Waiting is not null)
+      {
+        <p class="saves__meta"><span>@row.Waiting</span></p>
+      }
+      else if (note is not null || (row.HasText && Model.UnderDigest))
+      {
+        <p class="saves__meta"><span class="chip">Summary being written</span></p>
+      }
+      else
+      {
+        <p class="saves__meta"><span>@(row.HasText ? "Your next digest summarizes it" : "Link only: there is no text to summarize")</span></p>
+      }
     </article>
   }
   <a class="button button--sm saves-today__more" href="/saved">All saved</a>

@@ -5,6 +5,7 @@ namespace Tokama.Shared.Web;
 /// </summary>
 public static class ShellFlags
 {
-    /// <summary>A moment page (sign-in, first run, empty states, errors): both glows. Independent of who is signed in.</summary>
+    /// <summary>A moment page (sign-in, first run, empty states, errors): what it says stands in the middle of the window.
+    /// Independent of who is signed in.</summary>
     public const string Moment = "Shell.Moment";
 }

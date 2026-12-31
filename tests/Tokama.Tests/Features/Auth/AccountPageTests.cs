@@ -117,7 +117,7 @@ public sealed class AccountPageTests(TestDb db, DatabaseFixture databases) : ICl
         var header = html[html.IndexOf("<header", StringComparison.Ordinal)..html.IndexOf("</header>", StringComparison.Ordinal)];
         Assert.DoesNotContain("href=\"/settings/account\"", header, StringComparison.Ordinal);
         Assert.DoesNotContain("/signout", header, StringComparison.Ordinal);
-        Assert.Matches("<a [^>]*href=\"/probe\"[^>]*>.*?<span>Settings</span></a>", header.ReplaceLineEndings(" "));
+        Assert.Matches("<nav class=\"nav\"[^>]*>.*?<a [^>]*href=\"/probe\"[^>]*>.*?<span>Settings</span></a>", html.ReplaceLineEndings(" "));
     }
 
     [Fact]

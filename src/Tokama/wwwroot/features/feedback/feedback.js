@@ -222,7 +222,7 @@
   });
   const opened = (ev) => {
     const el = ev.target.closest('[data-open]')?.closest('[data-pick-id]');
-    if (!el || ev.button > 1) return;
+    if (!el || ev.button > 1 || ev.defaultPrevented) return; // prevented: the title opened the side panel instead
     const key = `read ${el.dataset.pickId}`;
     if (now(key).action !== 'mark_read') put(key, { pickId: Number(el.dataset.pickId), action: 'click' });
   };

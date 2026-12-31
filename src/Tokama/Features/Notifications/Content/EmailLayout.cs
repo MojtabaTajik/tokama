@@ -71,7 +71,7 @@ internal static class EmailLayout
         {
             html.Append(CultureInfo.InvariantCulture, $"""
                 <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:20px;">
-                <tr><td style="border-radius:10px;background:{Brand};"><a href="{E(email.Button.AbsoluteUri)}" style="display:inline-block;padding:14px 24px;border-radius:10px;font-size:16px;font-weight:600;color:{ButtonText};text-decoration:none;">{E(email.ButtonLabel)}</a></td></tr>
+                <tr><td style="border-radius:6px;background:{Brand};"><a href="{E(email.Button.AbsoluteUri)}" style="display:inline-block;padding:12px 20px;border-radius:6px;font-size:16px;font-weight:500;color:{ButtonText};text-decoration:none;">{E(email.ButtonLabel)}</a></td></tr>
                 </table>
 
                 """);

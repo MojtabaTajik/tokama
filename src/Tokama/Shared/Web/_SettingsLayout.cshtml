@@ -1,18 +1,9 @@
 @{
     Layout = "/Shared/Web/_Layout.cshtml";
 }
-@if (User.Identity?.IsAuthenticated == true)
-{
-  <div class="page page--split">
-    <tk-nav area="Settings" />
-    <div class="page page--form u-grow">
-      @RenderBody()
-    </div>
-  </div>
+@section Side {
+  <tk-nav area="Settings" />
 }
-else
-{
-  <div class="page page--form">
-    @RenderBody()
-  </div>
-}
+<div class="page">
+  @RenderBody()
+</div>

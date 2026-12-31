@@ -12,11 +12,9 @@ namespace Tokama.Shared.Web.Components.Nav;
 /// <item><c>Main</c>: <c>&lt;nav class="nav"&gt;</c> with the Main links, then the Settings link (the first link of
 /// the Settings area; current when any Settings link is). The nav also renders when this is its only link.</item>
 /// <item><c>Settings</c>: <c>&lt;nav class="subnav"&gt;</c>, the settings menu. A link with an <see cref="INavFlag"/> shows
-/// the amber dot (<c>subnav__flag</c>) when the flag is raised; only a signed-in request asks.</item>
+/// the amber dot (<c>subnav__flag</c>) when the flag is raised; only a signed-in request asks. With an
+/// <see cref="INavNotice"/> for the signed-in user it also shows a newer version beside the link to the notice's page.</item>
 /// </list>
-/// With an <see cref="INavNotice"/> for the signed-in user, <c>Main</c> shows the version or the update button before the
-/// Settings link (a phone shows the copy of <see cref="NavNoticeTagHelper"/>), and <c>Settings</c> a newer version beside
-/// the link to the notice's page.
 /// Renders nothing when there is nothing to show.
 /// </summary>
 [HtmlTargetElement("tk-nav", Attributes = "area", TagStructure = TagStructure.WithoutEndTag)]
@@ -50,7 +48,17 @@ public sealed class NavTagHelper(NavLinks links, IEnumerable<INavNotice> notices
         var services = ViewContext.HttpContext.RequestServices;
         var ct = ViewContext.HttpContext.RequestAborted;
         var signedIn = ViewContext.HttpContext.User.Identity?.IsAuthenticated == true;
-        var notice = signedIn ? await NavNoticeTagHelper.FirstAsync(notices, ct) : null;
+        var notice = signedIn && Area == NavArea.Settings ? await NavNoticeTagHelper.FirstAsync(notices, ct) : null;
+        if (Area == NavArea.Settings)
+        {
+            // The label of the nav already says it to a screen reader.
+            var title = new TagBuilder("p");
+            title.AddCssClass("subnav__label");
+            title.Attributes["aria-hidden"] = "true";
+            title.InnerHtml.Append(label);
+            output.Content.AppendHtml(title);
+        }
+
         foreach (var link in shown)
         {
             var raised = false;
@@ -61,7 +69,7 @@ public sealed class NavTagHelper(NavLinks links, IEnumerable<INavNotice> notices
             }
 
             var anchor = Anchor(link, path, block, raised: raised);
-            if (Area == NavArea.Settings && notice is { IsNewer: true } && link.Href == notice.Href)
+            if (notice is { IsNewer: true } && link.Href == notice.Href)
             {
                 anchor.InnerHtml.AppendHtml(Span("chip chip--ok subnav__count", notice.Version));
             }
@@ -73,13 +81,7 @@ public sealed class NavTagHelper(NavLinks links, IEnumerable<INavNotice> notices
         {
             var current = settings.Any(l => NavLinks.IsCurrent(path, l.Href));
             var entry = new NavLink("Settings", settings[0].Href, 0, NavArea.Main, "settings");
-            var end = Anchor(entry, path, block, end: true, current: current);
-            if (notice is not null)
-            {
-                output.Content.AppendHtml(NavNoticeTagHelper.Link(notice));
-            }
-
-            output.Content.AppendHtml(end);
+            output.Content.AppendHtml(Anchor(entry, path, block, current: current));
         }
     }
 
@@ -91,15 +93,10 @@ public sealed class NavTagHelper(NavLinks links, IEnumerable<INavNotice> notices
         return span;
     }
 
-    private static TagBuilder Anchor(NavLink link, string path, string block, bool end = false, bool? current = null, bool raised = false)
+    private static TagBuilder Anchor(NavLink link, string path, string block, bool? current = null, bool raised = false)
     {
         var anchor = new TagBuilder("a");
         anchor.AddCssClass($"{block}__link");
-        if (end)
-        {
-            anchor.AddCssClass($"{block}__link--end");
-        }
-
         anchor.Attributes["href"] = link.Href;
         if (current ?? NavLinks.IsCurrent(path, link.Href))
         {

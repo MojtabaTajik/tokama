@@ -13,8 +13,11 @@ internal sealed class DigestClock(string? timeZone, DateTimeOffset now)
         ? $"{_zone[(_zone.LastIndexOf('/') + 1)..].Replace('_', ' ')} time"
         : _zone;
 
-    /// <summary><c>Monday 21 December · 07:02</c></summary>
-    public string Eyebrow(DateTimeOffset t) => Format(Local(t), "dddd d MMMM · HH:mm");
+    /// <summary>The title of the page: <c>Monday 21 December</c></summary>
+    public string Date(DateTimeOffset t) => Format(Local(t), "dddd d MMMM");
+
+    /// <summary><c>07:02</c></summary>
+    public string Clock(DateTimeOffset t) => Format(Local(t), "HH:mm");
 
     /// <summary>
     /// <c>today at 18:00</c>, <c>tomorrow at 07:00</c>, <c>Wednesday at 07:00</c>. Null when the time has come: the page
@@ -98,8 +101,6 @@ internal sealed class DigestClock(string? timeZone, DateTimeOffset now)
 
     private int DaysAgo(DateTimeOffset t) =>
         DateOnly.FromDateTime(Local(now).DateTime).DayNumber - DateOnly.FromDateTime(Local(t).DateTime).DayNumber;
-
-    private string Clock(DateTimeOffset t) => Format(Local(t), "HH:mm");
 
     private string Weekday(DateTimeOffset t) => Format(Local(t), "dddd");
 

@@ -1,2 +1,1 @@
-.tags__choices { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-.tags__card-alone { max-width: var(--width-form); }
+.tags__choices { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }

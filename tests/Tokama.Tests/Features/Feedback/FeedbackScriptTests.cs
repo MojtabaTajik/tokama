@@ -36,9 +36,17 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
 
         public ILocator Row => Page.Locator($"#panel-earlier [data-pick-id='{Earlier}']");
 
+        /// <summary>The side panel of the pick: one more copy of it.</summary>
+        public ILocator Detail => Page.Locator($"dialog[data-pick-id='{Pick}']");
+
         public ILocator Missed => Page.Locator("#panel-not-picked [data-item-id]");
 
         public static ILocator Button(ILocator card, string act) => card.Locator($"[data-act={act}]");
+
+        /// <summary>Goes to a list from the side bar, or back to the picks.</summary>
+        public Task ShowAsync(string tab) => tab == "all"
+            ? Page.EvaluateAsync("location.hash = ''")
+            : Page.Locator($"[data-list={tab}]").ClickAsync();
 
         public Task PressAsync(string act) => Button(Card, act).ClickAsync();
 
@@ -282,7 +290,7 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
 
         foreach (var (tab, card) in new[] { ("all", screen.Card), ("earlier", screen.Row) })
         {
-            await screen.Page.Locator($"#tab-{tab}").ClickAsync();
+            await screen.ShowAsync(tab);
             await Screen.Button(card, "worth_it").ClickAsync();
             await screen.Page.Clock.RunForAsync(1000);
             await Expect(card.Locator("[data-feedback-error]"))
@@ -296,7 +304,7 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
         await Screen.Button(screen.Row, "not_interested").ClickAsync(); // opens the reasons, sends nothing
         await Expect(screen.Row.Locator("[data-feedback-error]")).ToBeHiddenAsync();
 
-        await screen.Page.Locator("#tab-not-picked").ClickAsync();
+        await screen.ShowAsync("not-picked");
         await Screen.Button(screen.Missed, "should_have_picked").ClickAsync();
         await screen.Page.Clock.RunForAsync(1000);
         await Expect(screen.Missed.Locator("[data-feedback-error]")).ToBeVisibleAsync();
@@ -396,13 +404,16 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
     {
         await using var screen = await OpenAsync();
 
-        await screen.Card.Locator(".digest-page-pick__foot a").ClickAsync(new() { Button = MouseButton.Middle });
-        await screen.Card.Locator("h2 a").ClickAsync(new() { Button = MouseButton.Middle });
+        await screen.Card.Locator("h2 a").ClickAsync(); // opens the side panel, not the article
+        await screen.Detail.Locator("dd a").ClickAsync(new() { Button = MouseButton.Middle });
+        await PressedAsync(screen.Card, "mark_read", false);
+        await screen.Detail.GetByRole(AriaRole.Link, new() { Name = "Open article" }).ClickAsync();
+        await PressedAsync(screen.Detail, "mark_read");
         await PressedAsync(screen.Card, "mark_read");
         await PressedAsync(screen.Copy, "mark_read");
-        await screen.Card.Locator("h2 a").ClickAsync(); // read already: nothing to tell
-        await screen.Page.Locator("#tab-earlier").ClickAsync();
-        await screen.Row.Locator("a.row__title").ClickAsync();
+        await screen.Card.Locator("h2 a").ClickAsync(new() { Button = MouseButton.Middle }); // read already: nothing to tell
+        await screen.ShowAsync("earlier");
+        await screen.Row.Locator("a.row__title").ClickAsync(new() { Button = MouseButton.Middle });
 
         await PressedAsync(screen.Row, "mark_read");
         await Expect(Screen.Button(screen.Row, "mark_read")).ToHaveTextAsync("Read", new() { UseInnerText = true });
@@ -422,10 +433,10 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
         await Screen.Button(screen.Card, "worth_it").FocusAsync();
         await screen.Page.Keyboard.PressAsync("Escape");
         await Expect(reasons).ToBeVisibleAsync(); // the reader is somewhere else
-        await screen.Page.Locator("#tab-earlier").ClickAsync();
+        await screen.ShowAsync("earlier");
         await Screen.Button(screen.Row, "not_interested").FocusAsync();
         await screen.Page.Keyboard.PressAsync("Escape"); // at the button of another pick
-        await screen.Page.Locator("#tab-all").ClickAsync();
+        await screen.ShowAsync("all");
         await Expect(reasons).ToBeVisibleAsync();
 
         foreach (var from in new[] { opener, screen.Card.Locator("[data-reason=shallow]"), Screen.Button(screen.Card, "cancel") })
@@ -454,7 +465,7 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
     {
         await using var screen = await OpenAsync(clock: true);
         await screen.PauseAsync();
-        await screen.Page.Locator($"#tab-{tab}").ClickAsync();
+        await screen.ShowAsync(tab);
         var card = tab == "all" ? screen.Card : screen.Missed;
 
         await Screen.Button(card, act).DblClickAsync();
@@ -495,7 +506,7 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
         await using var screen = await OpenAsync(clock: true);
         await screen.Page.RouteAsync("**/api/feedback", route => route.FulfillAsync(new() { Status = 401 }));
         await screen.PauseAsync();
-        await screen.Page.Locator($"#tab-{tab}").ClickAsync();
+        await screen.ShowAsync(tab);
         var card = tab == "all" ? screen.Card : tab == "earlier" ? screen.Row : screen.Missed;
         var notice = card.Locator("[data-feedback-error]");
 
@@ -528,7 +539,7 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
     public async Task Should_have_picked_goes_on_and_off()
     {
         await using var screen = await OpenAsync();
-        await screen.Page.Locator("#tab-not-picked").ClickAsync();
+        await screen.ShowAsync("not-picked");
 
         await Screen.Button(screen.Missed, "should_have_picked").ClickAsync();
         await PressedAsync(screen.Missed, "should_have_picked");
@@ -617,7 +628,7 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
     {
         await using var screen = await OpenAsync(clock: true);
         await screen.PauseAsync();
-        var count = screen.Page.Locator("#tab-earlier");
+        var count = screen.Page.Locator("[data-list=earlier]");
         var before = await count.InnerTextAsync();
         var sent = 0;
 
@@ -625,7 +636,7 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
         {
             foreach (var (tab, card) in new[] { ("all", screen.Card), ("earlier", screen.Row) })
             {
-                await screen.Page.Locator($"#tab-{tab}").ClickAsync();
+                await screen.ShowAsync(tab);
                 await Screen.Button(card, "mark_read").ClickAsync();
                 await ReadShownAsync(card, read);
                 await screen.Page.Clock.RunForAsync(1000);
@@ -642,10 +653,10 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
         }
 
         await screen.Page.ReloadAsync();
-        await screen.Page.Locator("#tab-all").ClickAsync();
+        await screen.ShowAsync("all");
         await ReadShownAsync(screen.Card, false);
         await Expect(screen.Card).ToHaveAttributeAsync("data-read", "false");
-        await screen.Page.Locator("#tab-earlier").ClickAsync();
+        await screen.ShowAsync("earlier");
         await ReadShownAsync(screen.Row, false);
     }
 

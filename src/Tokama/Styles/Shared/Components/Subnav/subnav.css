@@ -1,20 +1,19 @@
-/* The settings menu: a column beside the page on a wide screen, wrapping pills on a phone. */
-.subnav { display: flex; flex-direction: column; gap: var(--space-1); flex: none; width: var(--width-rail); }
+/* The links of one part of the app (the settings, the lists of Today): a group in the side bar, and on a phone a line
+   under the bar on top. */
+.subnav { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-5); }
+.subnav__label { padding: 0 var(--space-3) var(--space-2); font-size: var(--font-size-label); font-weight: var(--font-weight-medium); color: var(--color-text-muted); }
 .subnav__link {
-  display: flex; align-items: center; gap: var(--space-4); min-height: var(--size-control); padding: 0 var(--space-4);
-  border-radius: var(--radius-md); color: var(--color-text-secondary); text-decoration: none; white-space: nowrap;
+  display: flex; align-items: center; gap: var(--space-nav); min-height: var(--size-nav); padding: 0 var(--space-3);
+  border-radius: var(--radius-md); color: var(--color-text-muted); font-size: var(--font-size-small); font-weight: var(--font-weight-medium); text-decoration: none; white-space: nowrap;
 }
-.subnav__link .subnav__icon { color: var(--color-text-muted); }
 .subnav__link:hover { background: var(--color-hover); color: var(--color-text); }
-.subnav__link[aria-current="page"] { background: var(--color-selected); color: var(--color-text); font-weight: var(--font-weight-strong); }
-.subnav__link[aria-current="page"] .subnav__icon { color: var(--color-text); }
-.subnav__count { margin-left: auto; }
+.subnav__link[aria-current="page"], .subnav__link[aria-current="true"] { background: var(--color-selected); color: var(--color-text); }
+.subnav__count { margin-left: auto; font-variant-numeric: tabular-nums; }
 .subnav__flag { width: 8px; height: 8px; margin-left: auto; border-radius: var(--radius-round); background: var(--color-warn); }
 @media (max-width: 720px) {
-  .subnav { flex-direction: row; flex-wrap: wrap; width: auto; gap: var(--space-3); }
-  .subnav__link { min-height: 40px; padding: 0 var(--space-4); border: var(--border-width) solid var(--color-border-strong); border-radius: var(--radius-pill); }
+  .subnav { flex-direction: row; flex-wrap: wrap; gap: 0 var(--space-1); padding: var(--space-2) var(--space-nav) 0; }
+  .subnav__label { display: none; }
+  .subnav__link { padding: 0 var(--space-nav); }
   .subnav__link .subnav__icon { display: none; }
-  .subnav__link[aria-current="page"] { border-color: var(--color-accent); }
-  .subnav__flag { margin-left: var(--space-3); }
-  .subnav__count { margin-left: var(--space-3); }
+  .subnav__flag, .subnav__count { margin-left: 0; }
 }

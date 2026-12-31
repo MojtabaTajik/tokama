@@ -121,7 +121,7 @@
               </div>
               @if (book.Content is { } opened)
               {
-                <details class="books__contents" open="@newest">
+                <details open="@newest">
                   <summary class="books__contents-summary"><tk-icon name="chevron-down" /><span>Chapters</span></summary>
                   <ol class="books__contents-list">
                     @for (var c = 0; c < opened.Chapters.Count; c++)

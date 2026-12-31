@@ -4,27 +4,25 @@
     var notice = Model.RunNotice!;
     var copy = notice.Copy;
 }
-<div class="digest-page__run-notice">
-  <tk-notice kind="@notice.Kind" block="true" title="@copy.Title">
-    @copy.Text
-    @if (copy.Button is not null)
-    {
-      <tk-notice-actions>
-        @if (copy.Button.Href is null)
-        {
-          <partial name="/Features/DigestPage/_RunNow.cshtml" model='new RunNowModel("u-cluster", "button button--primary", copy.Button.Label, false, null, copy.Link, Model.WaitText, Model.RunNowWaiting)' />
-        }
-        else
-        {
-          <div class="u-cluster">
-            <a class="button button--primary" href="@copy.Button.Href">@copy.Button.Label</a>
-            @if (copy.Link is { } link)
-            {
-              <a href="@link.Href">@link.Label</a>
-            }
-          </div>
-        }
-      </tk-notice-actions>
-    }
-  </tk-notice>
-</div>
+<tk-notice kind="@notice.Kind" block="true" title="@copy.Title">
+  @copy.Text
+  @if (copy.Button is not null)
+  {
+    <tk-notice-actions>
+      @if (copy.Button.Href is null)
+      {
+        <partial name="/Features/DigestPage/_RunNow.cshtml" model='new RunNowModel("u-cluster", "button button--primary", copy.Button.Label, false, null, copy.Link, Model.WaitText, Model.RunNowWaiting)' />
+      }
+      else
+      {
+        <div class="u-cluster">
+          <a class="button button--primary" href="@copy.Button.Href">@copy.Button.Label</a>
+          @if (copy.Link is { } link)
+          {
+            <a href="@link.Href">@link.Label</a>
+          }
+        </div>
+      }
+    </tk-notice-actions>
+  }
+</tk-notice>

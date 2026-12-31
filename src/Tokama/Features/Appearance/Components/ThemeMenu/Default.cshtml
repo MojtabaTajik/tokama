@@ -1,5 +1,5 @@
 @model Tokama.Features.Appearance.Components.ThemeMenu.ThemeMenuModel
-<button class="button button--quiet appearance__toggle" type="button" popovertarget="appearance-menu" aria-label="Theme: @Model.Current.Label" title="Theme"><tk-icon name="@Model.Current.Icon" /></button>
+<button class="button button--icon appearance__toggle" type="button" popovertarget="appearance-menu" aria-label="Theme: @Model.Current.Label" title="Theme"><tk-icon name="@Model.Current.Icon" /></button>
 <div class="appearance__menu" id="appearance-menu" popover>
   <form class="appearance__form" method="post" action="/theme" asp-antiforgery="true">
     <input type="hidden" name="returnUrl" value="@Model.ReturnUrl">

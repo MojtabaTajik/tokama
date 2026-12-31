@@ -12,32 +12,46 @@ Pick a colour by what it is for, not by how it looks: an error is `--color-dange
 
 | Name | Light | Night | Used for |
 |---|---|---|---|
-| `--color-bg` | `#F4F6FA` | `#0B0F17` | The page itself |
-| `--color-surface` | `#FFFFFF` | `#121826` | Cards, panels and text fields |
-| `--color-surface-2` | `#EEF2F8` | `#182032` | A control on a panel, and the phone tab bar |
-| `--color-selected` | `#E3EBFF` | `#1B2740` | The chosen item: a nav link, a tab, a choice |
-| `--color-border` | `#DCE2EA` | `#222B3A` | Hairlines between rows and around cards |
-| `--color-border-strong` | `#8793A3` | `#3A475C` | Outlines of buttons and chips |
-| `--color-border-control` | `#788494` | `#62718A` | Outlines of fields, checkboxes and choices |
-| `--color-text` | `#0B0F17` | `#E6EDF3` | Titles and body text |
-| `--color-text-secondary` | `#2F3B4D` | `#C3CCD6` | Longer text under a title |
-| `--color-text-muted` | `#566273` | `#8A95A3` | Help text and the small line under a row |
-| `--color-link` | `#1A4FE0` | `#7FB2FF` | Links, and the icon of a plain notice |
-| `--color-link-hover` | `#0A2590` | `#B7D2FF` | A link under the pointer |
-| `--color-focus` | `#1A4FE0` | `#7FB2FF` | The ring around the element that has the focus |
-| `--color-brand` | `#1F5BFF` | `#1F5BFF` | The one filled button on a page |
-| `--color-brand-hover` | `#1A4FE0` | `#1A4FE0` | That button under the pointer |
-| `--color-on-brand` | `#FFFFFF` | `#FFFFFF` | Text on the brand colour |
-| `--color-accent` | `#1F5BFF` | `#5C8CFF` | The outline of a selected item |
-| `--color-flame` | `#FF6B1A` | `#FF6B1A` | Rank numbers, the highlighter, the unread dot |
-| `--color-flame-text` | `#B93C0A` | `#FF7A30` | Flame when it is text |
-| `--color-ok` | `#156B3E` | `#4CC38A` | It worked |
-| `--color-warn` | `#8A5300` | `#F5B544` | Look at this |
-| `--color-danger` | `#B42318` | `#F0877C` | It failed, or this removes something |
-| `--color-verified` | `#0A6B6B` | `#2DD4D4` | A checked quote: its line and the “Matched” chip |
-| `--color-verified-wash` | `rgba(20, 200, 200, 0.14)` | `rgba(20, 200, 200, 0.16)` | Behind a checked quote |
-| `--color-glow-brand` | `rgba(31, 91, 255, 0.10)` | `rgba(31, 91, 255, 0.22)` | Soft blue light at the top of a page |
-| `--color-glow-flame` | `rgba(255, 107, 26, 0.09)` | `rgba(255, 107, 26, 0.10)` | Soft orange light at its side |
+| `--color-bg` | `#FCFBF8` | `#1A1918` | The page itself, and the phone tab bar |
+| `--color-veil` | `rgba(252, 251, 248, 0.22)` | `rgba(26, 25, 24, 0.22)` | Over the grain of the paper, so that it stays soft |
+| `--color-side` | `rgba(52, 56, 40, 0.03)` | `rgba(255, 250, 240, 0.022)` | The side bar, over the paper |
+| `--color-card` | `rgba(255, 255, 255, 0.62)` | `rgba(255, 250, 240, 0.035)` | Cards, over the paper |
+| `--color-box` | `rgba(55, 53, 47, 0.04)` | `rgba(255, 250, 240, 0.045)` | A box inside a page or a card: a quote, a command |
+| `--color-surface` | `#FFFFFF` | `#242220` | Text fields and menus, where no paper shows through |
+| `--color-surface-2` | `#F1F0EC` | `#2A2826` | A control on a field, and the letter of a feed |
+| `--color-selected` | `rgba(55, 53, 47, 0.08)` | `rgba(255, 250, 240, 0.085)` | Where you are: a nav link, a menu item |
+| `--color-border` | `rgba(55, 53, 47, 0.11)` | `rgba(255, 250, 240, 0.1)` | Hairlines between rows and around cards |
+| `--color-border-strong` | `rgba(55, 53, 47, 0.18)` | `rgba(255, 250, 240, 0.18)` | Outlines of buttons, and the card that is open |
+| `--color-border-control` | `#8C8A83` | `#7F7C76` | Outlines of fields, checkboxes and choices |
+| `--color-text` | `#37352F` | `#DEDBD5` | Titles, body text and links |
+| `--color-text-secondary` | `#5F5D57` | `#B0ADA6` | Longer text under a title |
+| `--color-text-muted` | `#6B6963` | `#A3A099` | Help text and the small line under a row |
+| `--color-primary` | `#37352F` | `#DEDBD5` | The one filled button on a page |
+| `--color-primary-hover` | `#21201C` | `#F1EEE8` | That button under the pointer |
+| `--color-on-primary` | `#FCFBF8` | `#1A1918` | Text on it |
+| `--color-accent` | `#1666B8` | `#7DB6F5` | What you pressed or chose, and the icon of a plain notice |
+| `--color-accent-wash` | `rgba(35, 131, 226, 0.13)` | `rgba(35, 131, 226, 0.24)` | Behind it |
+| `--color-focus` | `#2383E2` | `#4C9BEA` | The ring around the element that has the focus |
+| `--color-mark` | `#F7E9C6` | `#574621` | The highlighter behind a word |
+| `--color-ok` | `#256B45` | `#6CBF8B` | It worked |
+| `--color-warn` | `#8A5300` | `#E0B062` | Look at this |
+| `--color-danger` | `#A32D24` | `#FF9A8F` | It failed, or this removes something |
+| `--color-urgent` | `#A32D24` | `#FF9A8F` | The tag “Act now” |
+| `--color-urgent-wash` | `rgba(224, 62, 48, 0.13)` | `rgba(224, 62, 48, 0.24)` | Behind it |
+| `--color-topic-1` | `#6B3A12` | `#F6D6BD` | The tag of the first topic. The colours repeat after the sixth |
+| `--color-topic-1-wash` | `#F8E3D2` | `#5A3820` | Behind it |
+| `--color-topic-2` | `#28492F` | `#CBE6D2` | The second topic |
+| `--color-topic-2-wash` | `#DDEBDD` | `#2C4735` | Behind it |
+| `--color-topic-3` | `#5C4212` | `#F3DFAF` | The third topic |
+| `--color-topic-3-wash` | `#F7E9C6` | `#574621` | Behind it |
+| `--color-topic-4` | `#4A3260` | `#E3D3F2` | The fourth topic |
+| `--color-topic-4-wash` | `#E8DFF0` | `#46345A` | Behind it |
+| `--color-topic-5` | `#1D4668` | `#C8E0F5` | The fifth topic |
+| `--color-topic-5-wash` | `#DBE8F3` | `#28445C` | Behind it |
+| `--color-topic-6` | `#6B2C48` | `#F5D2DF` | The sixth topic |
+| `--color-topic-6-wash` | `#F6DFE7` | `#5A2F43` | Behind it |
+| `--color-tag` | `#4B4943` | `#D8D5CE` | Every other tag, such as “Update” or “Other” |
+| `--color-tag-wash` | `#E8E6E1` | `#403E3A` | Behind it |
 
 ## Change a colour, or add a theme
 
@@ -46,4 +60,4 @@ Pick a colour by what it is for, not by how it looks: an error is `--color-dange
 - Text must stay readable: 4.5 to 1 against its ground, 3 to 1 for the outline of a control.
 - Then run the tests. `ColoursPageTests` fails and says how to write this page and its two pictures again. Never edit them by hand.
 
-A few colours are made from these and are not listed: the wash behind a message is its colour at 10 to 12 %, and a hover is the text colour at 7 % (`tokens.css`). The logo and the mascot keep their own colours in every theme. They are not covered by the license.
+A few colours are made from these and are not listed: the wash behind a message is its colour at 12 %, and a hover is the text colour at 6 % (`tokens.css`). The logo and the mascot keep their own colours in every theme. They are not covered by the license.

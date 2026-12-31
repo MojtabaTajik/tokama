@@ -1,31 +1,23 @@
 @using Tokama.Features.DigestPage
 @model IReadOnlyList<RailTab>
 @{
-    var firstSection = Model.FirstOrDefault(t => t.Section);
+    // Without topics, all a wide window would show here is one tab.
+    var topics = Model.Count(t => !t.Section) > 1;
 }
-<div class="digest-page__rail">
-  <div class="digest-page__tabs" role="tablist" aria-label="Sections">
+<div class="digest-page__rail @(topics ? null : "digest-page__rail--lists")">
+  <div class="tabs digest-page__tabs" role="tablist" aria-label="Sections">
     @foreach (var tab in Model)
     {
       var selected = tab.Key == TabKeys.All;
-      if (ReferenceEquals(tab, firstSection))
-      {
-        <div class="digest-page__tabs-rule" role="presentation"></div>
-      }
-      <a class="@(tab.Empty ? "digest-page__tab digest-page__tab--empty" : "digest-page__tab")" role="tab" id="tab-@tab.Key" href="#@tab.Key" aria-controls="panel-@tab.Key" aria-selected="@(selected ? "true" : "false")" tabindex="@(selected ? 0 : -1)" data-tab="@tab.Key">
+      <a class="tabs__link @(tab.Empty ? "digest-page__tab--empty" : tab.Section ? "digest-page__tab--section" : null)" role="tab" id="tab-@tab.Key" href="#@tab.Key" aria-controls="panel-@tab.Key" aria-selected="@(selected ? "true" : "false")" tabindex="@(selected ? 0 : -1)" data-tab="@tab.Key">
         <span><bdi>@tab.Label</bdi></span>
-        @if (tab.Count is { } count)
+        @if (tab.Unread is { } unread)
         {
-          <span class="@(tab.Unread ? "digest-page__count digest-page__count--unread" : "digest-page__count")">@count
-            @if (tab.Unread)
-            {
-              <span class="u-visually-hidden"> unread</span>
-            }
-          </span>
+          <span class="digest-page__count">@unread<span class="u-visually-hidden"> unread</span></span>
         }
       </a>
     }
   </div>
   @* A link, not a tab: it stays outside the tablist, and has no data-tab for the script to collect. *@
-  <a class="digest-page__edit" href="/interests"><tk-icon name="plus" />Edit topics</a>
+  <a class="digest-page__edit" href="/interests" title="Edit topics"><tk-icon name="plus" class="digest-page__edit-icon" /><span class="digest-page__edit-text">Edit topics</span></a>
 </div>

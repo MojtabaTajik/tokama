@@ -66,10 +66,9 @@ public sealed partial class AboutPageTests(TestDb db) : IClassFixture<TestDb>, I
         Assert.Equal(state is "failed after an answer" or "never answered", card.Contains("notice--warn", StringComparison.Ordinal));
         foreach (var html in new[] { about, today })
         {
-            // The button of the wide header and its copy for a phone.
-            Assert.Equal(chip ? 2 : 0, Regex.Count(html, """<a aria-label="Update to 1.5.0" class="chip nav__update( nav__update--bar)?" href="/settings/about">"""));
+            Assert.Equal(chip ? 1 : 0, Regex.Count(html, """<a class="chip chip--ok nav__update" href="/settings/about">(?:(?!</a>).)*Update to 1\.5\.0</a>""", RegexOptions.Singleline));
             // Never both: without a newer version, the running one is there instead.
-            Assert.Equal(chip ? 0 : 2, Regex.Count(html, """<a aria-label="Tokama 1.4.2, about" class="nav__version( nav__version--bar)?" href="/settings/about">1\.4\.2</a>"""));
+            Assert.Equal(chip ? 0 : 1, Regex.Count(html, """<a aria-label="Tokama 1.4.2, about" class="nav__version" href="/settings/about">1\.4\.2</a>"""));
         }
 
         Assert.Equal(chip, about.Contains("""<span class="chip chip--ok subnav__count">1.5.0</span>""", StringComparison.Ordinal));
@@ -403,7 +402,7 @@ public sealed partial class AboutPageTests(TestDb db) : IClassFixture<TestDb>, I
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var html = await response.Content.ReadAsStringAsync(Ct);
-            Assert.Contains("nav__link--end", html, StringComparison.Ordinal);
+            Assert.Contains("nav__link", html, StringComparison.Ordinal);
             Assert.DoesNotContain("nav__update", html, StringComparison.Ordinal);
             // The running version needs no table.
             Assert.Contains("nav__version", html, StringComparison.Ordinal);

@@ -108,10 +108,10 @@ public sealed class IconPageTests(TestDb db) : IClassFixture<TestDb>
 
         var address = $"/icons/{feed}/{_version}";
         string? Image(string row) => page.Document.QuerySelector($"{row} img.favicon")?.GetAttribute("src");
-        Assert.Equal(address, Image($"#panel-all [data-pick-id='{shown}'] .digest-page-pick__source"));
+        Assert.Equal(address, Image($"#panel-all [data-pick-id='{shown}'] .digest-page-pick__meta"));
         Assert.Equal(address, Image($"#panel-earlier [data-pick-id='{earlier}'] .digest-page__source"));
         Assert.Equal(address, Image($"#panel-read [data-pick-id='{read}'] .digest-page__source"));
-        Assert.Equal("T", page.TextOf($"#panel-all [data-pick-id='{pruned}'] .digest-page-pick__source .favicon--letter"));
+        Assert.Equal("T", page.TextOf($"#panel-all [data-pick-id='{pruned}'] .digest-page-pick__meta .favicon--letter"));
         Assert.True(page.Count("#panel-not-picked .row__title") > 0);
         Assert.Equal(0, page.Count("#panel-not-picked .favicon"));
     }

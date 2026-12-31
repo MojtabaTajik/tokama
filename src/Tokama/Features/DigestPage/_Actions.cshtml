@@ -1,0 +1,11 @@
+@using Tokama.Features.DigestPage
+@using Tokama.Shared.Data.Entities
+@model ActionsModel
+@{
+    var pick = Model.Card;
+    var words = Model.Words;
+    var disliked = pick.Rating == PickRating.NotInterested;
+}
+<button class="button @(words ? null : "button--icon")" type="button" data-act="worth_it" aria-pressed="@(pick.Rating == PickRating.WorthIt ? "true" : "false")" title="@(words ? null : "Worth it")"><tk-icon name="thumbs-up" class="button__icon" /><span class="@(words ? null : "u-visually-hidden")">Worth it</span></button>
+<button class="button @(words ? null : "button--icon")" type="button" data-act="not_interested" aria-pressed="@(disliked ? "true" : "false")" title="@(words ? null : "Not interested")"><tk-icon name="thumbs-down" class="button__icon" /><span class="@(words ? null : "u-visually-hidden")">Not interested<span data-reason-label="off-topic" hidden="@(!(disliked && pick.Reason == RatingReason.OffTopic))"> · Off-topic</span><span data-reason-label="shallow" hidden="@(!(disliked && pick.Reason == RatingReason.Shallow))"> · Shallow</span><span data-reason-label="duplicate" hidden="@(!(disliked && pick.Reason == RatingReason.Duplicate))"> · Duplicate</span><span data-reason-label="already-knew" hidden="@(!(disliked && pick.Reason == RatingReason.AlreadyKnew))"> · Already knew</span></span></button>
+<button class="button @(words ? null : "button--icon")" type="button" data-act="mark_read" aria-pressed="@(pick.Read ? "true" : "false")" title="@(words ? null : "Mark read")"><tk-icon name="check" class="button__icon" /><span class="@(words ? null : "u-visually-hidden")"><span data-read-label="no" hidden="@pick.Read">Mark read</span><span data-read-label="yes" hidden="@(!pick.Read)">Read</span></span></button>

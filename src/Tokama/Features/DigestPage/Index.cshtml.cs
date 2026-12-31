@@ -19,7 +19,7 @@ public sealed class IndexModel(
         var view = await TodayQuery.LoadAsync(db, clock.GetUtcNow(), ct);
         // Not registered while the weekly book is switched off.
         var book = books.SingleOrDefault();
-        long[] shown = [.. view.Picks.Select(p => p.PickId), .. view.Earlier.Select(r => r.PickId)];
+        long[] shown = [.. view.Picks.Select(p => p.PickId), .. view.Earlier.Select(r => r.Pick.PickId)];
         View = view with
         {
             WaitText = RunNowWait.Text(wait),

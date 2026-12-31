@@ -35,7 +35,7 @@ else
       Func<object?, Microsoft.AspNetCore.Html.IHtmlContent> tooLarge = @<text>That address sends more than @(FeedsLimits.MaxBodyBytes / (1024 * 1024)) MB, which is more than Tokama reads when you add a feed. If it is a feed, put it in an OPML file and <a href="/feeds/import">import it</a>.</text>;
     }
     <tk-field label="Add a site or feed" for="feed-url" help="A website address is enough. Tokama finds its feed." error="@Model.UrlError" error-content="@(Model.AddressTooLarge ? tooLarge(null) : null)">
-      <div class="field__row feeds__add-row">
+      <div class="field__row">
         <input id="feed-url" class="field__control" type="text" name="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="example.com" value="@Model.Address" aria-describedby="@(hasError ? "feed-url-error" : "feed-url-help")" aria-invalid="@(hasError ? "true" : null)" autofocus="@(hasError || Model.AskHost is not null)">
         <button class="@(Model.FirstRun ? "button" : "button button--primary")" type="submit"><tk-icon name="plus" />Add feed</button>
       </div>

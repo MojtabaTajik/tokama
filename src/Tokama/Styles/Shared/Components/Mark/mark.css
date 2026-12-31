@@ -1,5 +1,2 @@
-/* The flame highlighter: at most one per page, under one word of a display line. */
-.mark {
-  padding: 0 var(--space-mark) var(--space-mark) 0; background-image: linear-gradient(var(--color-flame), var(--color-flame));
-  background-repeat: no-repeat; background-position: 0 100%; background-size: 100% 0.13em;
-}
+/* The highlighter: at most one per page, behind one word of a title. */
+.mark { padding: 0 var(--space-mark); border-radius: var(--radius-sm); background: var(--color-mark); -webkit-box-decoration-break: clone; box-decoration-break: clone; }

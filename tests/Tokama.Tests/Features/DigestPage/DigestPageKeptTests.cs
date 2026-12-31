@@ -31,11 +31,10 @@ public sealed class DigestPageKeptTests(TestDb db) : IClassFixture<TestDb>
     {
         Assert.Equal(["First", "Second"], page.Texts("#panel-all .digest-page-pick__title"));
         Assert.Equal(["A summary.", "A summary."], page.Texts("#panel-all .digest-page-pick__summary"));
-        Assert.Equal(2, page.Count("#panel-all .digest-page-pick__why"));
-        Assert.Equal(2, page.Count("#panel-all blockquote"));
-        Assert.Equal("The headline", page.TextOf("h1"));
+        Assert.Equal(2, page.Texts("[data-side-panel] blockquote").Count);
+        Assert.Equal("The headline", page.TextOf(".page__lead"));
         Assert.Equal(["all", "home", "running", "not-picked"], page.Tabs); // nothing of it is "Earlier"
-        Assert.Equal("digest-page__run-notice", page.Document.QuerySelector(".digest-page")!.FirstElementChild!.ClassName);
+        Assert.StartsWith("notice ", page.Document.QuerySelector(".digest-page")!.FirstElementChild!.ClassName, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -47,7 +46,7 @@ public sealed class DigestPageKeptTests(TestDb db) : IClassFixture<TestDb>
         var page = await reader.GetAsync();
 
         AssertPicksStay(page);
-        var notice = ".digest-page__run-notice .notice";
+        var notice = ".digest-page > .notice";
         Assert.Equal("notice notice--info notice--block", page.Document.QuerySelector(notice)!.ClassName);
         Assert.Equal("Nothing new since your last digest", page.TextOf($"{notice} .notice__title"));
         Assert.Equal(
@@ -71,7 +70,7 @@ public sealed class DigestPageKeptTests(TestDb db) : IClassFixture<TestDb>
         var page = await reader.GetAsync("/today?wait=480");
 
         AssertPicksStay(page);
-        Assert.Equal(1, page.Count(".digest-page__run-notice .notice--warn"));
+        Assert.Equal(1, page.Count(".digest-page > .notice--warn"));
         Assert.StartsWith("The digest at 10:", page.TextOf(".notice__title"), StringComparison.Ordinal);
         Assert.EndsWith(" didn’t work", page.TextOf(".notice__title"), StringComparison.Ordinal);
         Assert.StartsWith(text, page.TextOf(".notice__text"), StringComparison.Ordinal);
@@ -96,7 +95,7 @@ public sealed class DigestPageKeptTests(TestDb db) : IClassFixture<TestDb>
         Assert.Equal(0, page.Count(_runNowForm));
         Assert.DoesNotContain(_note, page.Text, StringComparison.Ordinal);
         Assert.Equal("That’s everything for today.", page.TextOf(".digest-page__end .digest-page__next"));
-        Assert.Equal(1, page.Count(".button--primary"));
+        Assert.Equal(1, page.Count(".button--primary") - page.Count("[data-side-panel] .button--primary"));
     }
 
     [Fact]
@@ -109,8 +108,8 @@ public sealed class DigestPageKeptTests(TestDb db) : IClassFixture<TestDb>
 
         var page = await reader.GetAsync();
 
-        Assert.Equal("Nothing made the cut today", page.TextOf("h1"));
-        Assert.Equal(1, page.Count(".digest-page__run-notice"));
+        Assert.Equal("Nothing made the cut today", page.TextOf(".empty-state__title"));
+        Assert.Equal(1, page.Count(".digest-page > .notice"));
         Assert.Equal(2, page.Text.Split("Next digest").Length);
     }
 
@@ -125,7 +124,7 @@ public sealed class DigestPageKeptTests(TestDb db) : IClassFixture<TestDb>
         var page = await reader.GetAsync();
 
         Assert.Equal(["Newer"], page.Texts("#panel-all .digest-page-pick__title"));
-        Assert.Equal("Sunday 20 December · 07:03", page.TextOf(".page__eyebrow"));
+        Assert.Equal("Sunday 20 December 07:03", page.TextOf("h1"));
         Assert.StartsWith("That’s everything in this digest.", page.TextOf(".digest-page__next"), StringComparison.Ordinal);
     }
 
@@ -153,7 +152,7 @@ public sealed class DigestPageKeptTests(TestDb db) : IClassFixture<TestDb>
 
         var page = await reader.GetAsync();
 
-        Assert.Equal("Ranking your feeds now", page.TextOf("h1"));
+        Assert.Equal("Ranking your feeds now", page.TextOf(".empty-state__title"));
     }
 
     [Fact]
@@ -165,8 +164,8 @@ public sealed class DigestPageKeptTests(TestDb db) : IClassFixture<TestDb>
 
         var page = await reader.GetAsync();
 
-        Assert.Equal("Ranking your feeds now", page.TextOf("h1"));
-        Assert.Equal(0, page.Count(".digest-page__run-notice, article"));
+        Assert.Equal("Ranking your feeds now", page.TextOf(".empty-state__title"));
+        Assert.Equal(0, page.Count(".digest-page > .notice, article"));
     }
 
     [Theory]
@@ -181,7 +180,7 @@ public sealed class DigestPageKeptTests(TestDb db) : IClassFixture<TestDb>
         var none = await reader.GetAsync();
 
         Assert.Equal($"{end} Next digest: tomorrow at 07:00.", full.TextOf(".digest-page__next span"));
-        Assert.Equal(title, none.TextOf("h1"));
+        Assert.Equal(title, none.TextOf(".empty-state__title"));
     }
 
     [Fact]
@@ -207,7 +206,7 @@ public sealed class DigestPageKeptTests(TestDb db) : IClassFixture<TestDb>
 
         var page = await reader.GetAsync();
 
-        Assert.StartsWith("Your first digest arrives", page.TextOf("h1"), StringComparison.Ordinal);
+        Assert.StartsWith("Your first digest arrives", page.TextOf(".empty-state__title"), StringComparison.Ordinal);
         Assert.Equal(1, page.Count($"{_runNowForm} button[disabled]"));
         Assert.Equal([Tokama.Features.DigestPage.Wording.StillWaiting], page.Texts("form [role=status]"));
     }

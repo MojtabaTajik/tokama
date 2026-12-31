@@ -1,22 +1,18 @@
-/* The theme menu in the header: an icon button and the browser's own popover. No script. */
-.appearance__toggle { width: var(--size-control); padding: 0; }
+/* The theme menu in the bar on top: an icon button and the browser's own popover. No script. */
+.appearance__toggle { width: var(--size-row); min-height: var(--size-row); }
 /* No display here: the browser hides a closed popover with display: none. */
 .appearance__menu {
-  inset: auto; top: var(--size-header);
-  right: calc(max(var(--space-6), (100vw - var(--width-page)) / 2 + var(--space-6)) + var(--space-safe-right));
-  min-width: 13rem; margin: 0; padding: var(--space-3);
-  border: var(--border-width) solid var(--color-border-strong); border-radius: var(--radius-lg);
-  background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-card);
+  inset: auto; top: var(--size-header); right: calc(var(--space-4) + var(--space-safe-right));
+  min-width: 13rem; margin: 0; padding: var(--space-2);
+  border: var(--border-width) solid var(--color-border); border-radius: var(--radius-lg);
+  background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-float);
 }
 .appearance__form { display: flex; flex-direction: column; gap: var(--space-1); }
 .appearance__item {
-  display: flex; align-items: center; gap: var(--space-4); width: 100%; min-height: var(--size-control); padding: 0 var(--space-4);
+  display: flex; align-items: center; gap: var(--space-nav); width: 100%; min-height: var(--size-control); padding: 0 var(--space-3);
   border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text-secondary);
-  font: inherit; text-align: left; cursor: pointer;
+  font: inherit; font-size: var(--font-size-small); font-weight: var(--font-weight-medium); text-align: left; cursor: pointer;
 }
 .appearance__item:hover { background: var(--color-hover); color: var(--color-text); }
-.appearance__item[aria-pressed="true"] { background: var(--color-selected); color: var(--color-text); font-weight: var(--font-weight-strong); }
-.appearance__check { margin-left: auto; color: var(--color-accent); }
-@media (max-width: 720px) {
-  .appearance__menu { top: var(--size-header-phone); right: calc(var(--space-5) + var(--space-safe-right)); }
-}
+.appearance__item[aria-pressed="true"] { color: var(--color-text); }
+.appearance__check { margin-left: auto; }

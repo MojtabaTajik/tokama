@@ -1,5 +1,15 @@
-/* Links between the lists of one page: the Saved pages. */
-.tabs { display: flex; gap: var(--space-5); background-image: linear-gradient(var(--color-border), var(--color-border)); background-repeat: no-repeat; background-position: 0 100%; background-size: 100% var(--border-width); }
-.tabs__link { display: inline-flex; align-items: center; min-height: var(--size-control); border-bottom: 2px solid transparent; color: var(--color-text-secondary); font-weight: var(--font-weight-medium); text-decoration: none; }
+/* The parts of one page in a row: links (the Saved pages) or tabs (the topics of Today). The row scrolls when it is full. */
+.tabs {
+  position: relative; display: flex; min-width: 0; margin: 0 calc(var(--space-nav) * -1); overflow-x: auto; scrollbar-width: none;
+  background-image: linear-gradient(var(--color-border), var(--color-border)); background-repeat: no-repeat; background-position: 0 100%; background-size: 100% var(--border-width);
+}
+.tabs__link {
+  display: inline-flex; align-items: center; gap: var(--space-3); flex: none; min-height: var(--size-control); padding: 0 var(--space-nav);
+  color: var(--color-text-muted); font-size: var(--font-size-small); font-weight: var(--font-weight-medium); text-decoration: none; white-space: nowrap;
+}
 .tabs__link:hover { color: var(--color-text); }
-.tabs__link[aria-current="page"] { border-bottom-color: var(--color-accent); color: var(--color-text); font-weight: var(--font-weight-strong); }
+.tabs__link:focus-visible { outline-offset: calc(var(--focus-ring-width) * -1); }
+.tabs__link[aria-current="page"], .tabs__link[aria-selected="true"] { box-shadow: inset 0 -2px var(--color-text); color: var(--color-text); }
+@media (max-width: 720px) {
+  .tabs { margin: 0 calc(var(--space-5) * -1); padding: 0 var(--space-nav); }
+}
