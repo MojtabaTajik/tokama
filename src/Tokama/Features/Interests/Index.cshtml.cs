@@ -118,51 +118,8 @@ public sealed class IndexModel(TokamaDbContext db, TimeProvider clock, IEnumerab
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
         var list = await LoadAsync(ct);
-        string text;
-        if (FromForm)
+        if (Checked(list) is not { } text)
         {
-            var document = Post.Document();
-            var check = InterestsInput.CheckStorable(list.TextOf(document));
-            text = check.Text;
-            // The length comes first, so the parser never sees a text over the cap.
-            var (errors, problems) = check.Problems.Count > 0
-                ? ([], [.. check.Problems])
-                : InterestsFields.Check(document, text);
-            var written = errors.Count == 0 && problems.Count == 0 && ReadsBack(text, document);
-            if (!written)
-            {
-                ShowForm(list, document, Post.Base);
-                Errors = errors;
-                Problems = problems;
-                NotWritable = !Refused;
-                return Page();
-            }
-        }
-        else
-        {
-            var check = InterestsInput.Check(Post.Text);
-            text = check.Text;
-            if (check.Problems.Count > 0)
-            {
-                ShowText(list, Post.Text ?? "", Post.Base);
-                Problems = check.Problems;
-                return Page();
-            }
-        }
-
-        // The starter list describes nobody. The one made from the reader's tags is theirs.
-        if (list.Versions.Count == 0 && list.Tags.Count == 0 && InterestsLayout.Normalize(text) == InterestsTemplate.Text)
-        {
-            if (FromForm)
-            {
-                ShowForm(list, Post.Document(), Post.Base);
-            }
-            else
-            {
-                ShowText(list, text, Post.Base);
-            }
-
-            Problems = [_stillStarter];
             return Page();
         }
 
@@ -387,6 +344,62 @@ public sealed class IndexModel(TokamaDbContext db, TimeProvider clock, IEnumerab
         change(tabs);
         ShowForm(list, document with { Tabs = tabs }, Post.Base);
         return Page();
+    }
+
+    /// <summary>
+    /// The posted list as a save stores it, checked. Null when it does not pass: the page then shows the list and why.
+    /// </summary>
+    private string? Checked(SavedList list)
+    {
+        string text;
+        if (FromForm)
+        {
+            var document = Post.Document();
+            var check = InterestsInput.CheckStorable(list.TextOf(document));
+            text = check.Text;
+            // The length comes first, so the parser never sees a text over the cap.
+            var (errors, problems) = check.Problems.Count > 0
+                ? ([], [.. check.Problems])
+                : InterestsFields.Check(document, text);
+            var written = errors.Count == 0 && problems.Count == 0 && ReadsBack(text, document);
+            if (!written)
+            {
+                ShowForm(list, document, Post.Base);
+                Errors = errors;
+                Problems = problems;
+                NotWritable = !Refused;
+                return null;
+            }
+        }
+        else
+        {
+            var check = InterestsInput.Check(Post.Text);
+            text = check.Text;
+            if (check.Problems.Count > 0)
+            {
+                ShowText(list, Post.Text ?? "", Post.Base);
+                Problems = check.Problems;
+                return null;
+            }
+        }
+
+        // The starter list describes nobody. The one made from the reader's tags is theirs.
+        if (list.Versions.Count == 0 && list.Tags.Count == 0 && InterestsLayout.Normalize(text) == InterestsTemplate.Text)
+        {
+            if (FromForm)
+            {
+                ShowForm(list, Post.Document(), Post.Base);
+            }
+            else
+            {
+                ShowText(list, text, Post.Base);
+            }
+
+            Problems = [_stillStarter];
+            return null;
+        }
+
+        return text;
     }
 
     private static bool ReadsBack(string text, InterestsDocument document) =>
