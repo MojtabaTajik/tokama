@@ -22,6 +22,8 @@
 .interests-check__facts { display: flex; flex-direction: column; gap: var(--space-2); max-width: var(--measure); padding: var(--space-2) 0 var(--space-2) var(--space-5); list-style: disc; font-size: var(--font-size-small); color: var(--color-text-secondary); }
 .interests-check__inline { display: inline; }
 .interests-check__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); padding-top: var(--space-4); border-top: var(--border-width) solid var(--color-border); color: var(--color-text-secondary); }
+/* A long sentence wraps beside its button in every state; on a phone the button goes below it. */
+.interests-check__foot > span { flex: 1 1 20rem; min-width: 0; }
 .interests-check__price { font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
 .interests-check__busy { flex: none; width: var(--size-icon); height: var(--size-icon); border: var(--focus-ring-width) solid var(--color-accent); border-right-color: transparent; border-radius: var(--radius-round); animation: interests-check-busy 0.8s linear infinite; }
 /* The title wraps beside the spinner, which would else stand on a line of its own above it. */
