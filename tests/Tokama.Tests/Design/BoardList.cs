@@ -472,7 +472,10 @@ public sealed partial class BoardTests
                     await fields.Nth(0).FillAsync("not the password at all");
                     await fields.Nth(1).FillAsync("another long made-up password");
                     await page.Locator("button:has-text('Change password')").ClickAsync();
-                }, "[aria-invalid=true]")),
+                }, "[aria-invalid=true]"))
+            {
+                OwnHost = true,
+            },
 
             About(_ => { }, "about", "About: up to date"),
             About(s => s.LatestVersion = "1.4.3", "about-update", "About: newer versions are out", releases: 3),

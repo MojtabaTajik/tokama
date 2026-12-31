@@ -21,6 +21,14 @@ internal sealed record Scene(string Heading, Func<TestDb, Task> Seed, params Boa
 
     public Action<IServiceCollection>? Services { get; init; }
 
+    /// <summary>
+    /// For a scene whose presses leave something in the host's memory, such as a count of password tries, or send a
+    /// request after the page closes ("Worth it" waits a second in feedback.js): a writer that is still open makes the
+    /// next scene's copy fail with "database is locked". A signed-out scene and one with <see cref="Services"/> or
+    /// <see cref="Started"/> have a host of their own without it.
+    /// </summary>
+    public bool OwnHost { get; init; }
+
     /// <summary>For what lives in the host's memory rather than in a row.</summary>
     public Func<IServiceProvider, TestDb, Task>? Started { get; init; }
 }
