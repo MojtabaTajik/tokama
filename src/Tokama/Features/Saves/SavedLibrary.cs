@@ -110,13 +110,17 @@ public sealed class SavedLibrary(
     public async Task<string?> ArchiveQuestionAsync(long saveId, CancellationToken ct) =>
         books.SingleOrDefault() is { } shelf ? await shelf.ArchiveQuestionAsync(saveId, ct) : null;
 
-    /// <summary>False when there is no such save.</summary>
+    /// <summary>
+    /// False when there is no such save. An archived save keeps its first time: a press from a page that is out of date
+    /// must not take it out of a book that was chosen since.
+    /// </summary>
     public async Task<bool> ArchiveAsync(long saveId, bool archived, CancellationToken ct)
     {
-        DateTimeOffset? at = archived ? time.GetUtcNow() : null;
+        DateTimeOffset? now = time.GetUtcNow();
         return await db.Saves
             .Where(s => s.Id == saveId)
-            .ExecuteUpdateAsync(update => update.SetProperty(s => s.ArchivedAt, at), ct) > 0;
+            .ExecuteUpdateAsync(
+                update => update.SetProperty(s => s.ArchivedAt, s => archived ? s.ArchivedAt ?? now : null), ct) > 0;
     }
 
     /// <summary>Deletes an archived save and its text. False when there is no such save in the archive.</summary>

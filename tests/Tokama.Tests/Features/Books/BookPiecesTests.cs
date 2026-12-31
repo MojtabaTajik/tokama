@@ -277,28 +277,67 @@ public sealed class BookPiecesTests(TestDb db) : IClassFixture<TestDb>
     public async Task A_pick_with_the_address_of_an_archived_save_stays_out()
     {
         const string url = "https://site.example/archived";
+        const string linkOnly = "https://site.example/link-only";
         var reader = await BooksSeed.CreateAsync(db);
         var save = await reader.SaveAsync("the save", url: url, archived: true);
         var worthIt = await reader.PickAsync("worth it", url: url);
         var filler = await reader.FillerAsync("fills a thin week", url: url);
-        var noText = await reader.PickAsync("saved without a text", url: "https://site.example/no-text", rating: null);
-        await reader.SaveAsync("link only", url: "https://site.example/no-text", text: false, archived: true);
+        var noText = await reader.PickAsync("saved as a link", url: linkOnly);
+        var link = await reader.SaveAsync("link only", url: linkOnly, text: false, archived: true);
         await reader.SaveAsync("own one");
         await reader.SaveAsync("own two");
 
         await using var context = db.NewContext();
         var pieces = new BookPieces(context);
+        async Task<long[]> JoinAsync() => [.. (await pieces.PicksThatCanJoinAsync([worthIt, filler, noText], Ct)).Order()];
 
         Assert.Equal(["own one", "own two"], (await ListAsync(reader)).Select(p => p.Title).Order());
         Assert.Equal(0, (await pieces.NextAsync(3, Now.AddDays(3), Now, Ct)).Picks);
-        // A save without a text keeps no pick out, archived or not.
-        Assert.Equal([noText], await pieces.PicksThatCanJoinAsync([worthIt, filler, noText], Now, Ct));
+        Assert.Empty(await JoinAsync());
 
         await reader.Reader.SqlAsync($"UPDATE saves SET archived_at = NULL WHERE id = {save}");
 
-        Assert.Equal(
-            new[] { worthIt, filler, noText }.Order(),
-            (await pieces.PicksThatCanJoinAsync([worthIt, filler, noText], Now, Ct)).Order());
+        Assert.Equal(new[] { worthIt, filler }.Order(), await JoinAsync());
+
+        await reader.Reader.SqlAsync($"UPDATE saves SET archived_at = NULL WHERE id = {link}");
+
+        Assert.Equal(new[] { worthIt, filler, noText }.Order(), await JoinAsync());
+    }
+
+    [Fact]
+    public async Task An_archived_save_keeps_its_page_out_also_when_it_has_grown_old()
+    {
+        const string url = "https://site.example/aged";
+        var reader = await BooksSeed.CreateAsync(db);
+        var save = await reader.SaveAsync("the save", Now.AddDays(-26), url, archived: true);
+        await reader.PickAsync("the pick", Now.AddDays(-15), url);
+        await using var context = db.NewContext();
+        var pieces = new BookPieces(context);
+
+        Assert.Empty(await pieces.ListAsync(Now, Ct));
+        // The save is now older than a piece can be.
+        Assert.Empty(await pieces.ListAsync(Now.AddDays(3), Ct));
+
+        await reader.Reader.SqlAsync($"UPDATE saves SET archived_at = NULL WHERE id = {save}");
+
+        Assert.Equal(["the pick"], (await pieces.ListAsync(Now.AddDays(3), Ct)).Select(p => p.Title));
+    }
+
+    [Theory]
+    [InlineData(-2, 0)]
+    [InlineData(0, 1)]
+    public async Task A_book_already_being_made_keeps_the_pick_of_a_save_archived_later(int archivedHours, int pieces)
+    {
+        const string url = "https://site.example/link";
+        var reader = await BooksSeed.CreateAsync(db);
+        var save = await reader.SaveAsync("link only", Now.AddDays(-2), url, text: false);
+        await reader.PickAsync("the pick", Now.AddDays(-1), url);
+        await reader.Reader.SqlAsync($"UPDATE saves SET archived_at = {Now.AddHours(archivedHours)} WHERE id = {save}");
+        await using var context = db.NewContext();
+
+        var book = new Book { DueAt = Now.AddHours(-3), CreatedAt = Now.AddHours(-1) };
+
+        Assert.Equal(pieces, (await new BookPieces(context).OfBookAsync(book, 1, Ct)).Count);
     }
 
     private async Task<List<BookPiece>> ListAsync(BooksSeed reader)

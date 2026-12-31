@@ -114,8 +114,9 @@ build time; and our own JPEG encoder.
 ## An archived save stays out of the next book
 
 Archiving says the reader is done with a page, so a book is not written from it, and "Move back" brings it in again
-while it is still young enough. Its address stays taken: the same page as a pick does not come in instead. A save
-archived after a book's first try stays in that book, so a retry or a restart writes what was chosen.
+while it is still young enough. An archived save's address stays taken, however old it is and also as a link without a
+text: the same page as a pick does not come in instead. A save archived after a book's first try stays in that book, so
+a retry or a restart writes what was chosen.
 
 Rejected: taking the page out of a book that is already being made, and storing each book's chosen pieces.
 
