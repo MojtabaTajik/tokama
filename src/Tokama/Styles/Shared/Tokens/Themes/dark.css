@@ -27,7 +27,7 @@
   --color-text-muted: #A3A099;                       /* Help text and the small line under a row */
 
   /* Group: Controls */
-  --color-primary: #1F5BFF;                          /* The one filled button on a page */
+  --color-primary: #1F5BFF;                          /* The one filled button on a page, and the current tab's icon on a phone */
   --color-primary-hover: #1A4FE0;                    /* That button under the pointer */
   --color-primary-active: #1743C0;                   /* That button while it is pressed */
   --color-on-primary: #FFFFFF;                       /* Text on it */
