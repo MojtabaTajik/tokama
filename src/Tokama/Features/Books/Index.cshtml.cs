@@ -37,17 +37,7 @@ public sealed class IndexModel(BookStore store, KindleStore kindleStore, Refused
     [BindProperty]
     public string? Off { get; set; }
 
-    [BindProperty(Name = TypedInput.Digest)]
-    public string? KeptDigest { get; set; }
-
-    [BindProperty(Name = TypedInput.Book)]
-    public string? KeptBook { get; set; }
-
-    public override void OnPageHandlerExecuting(PageHandlerExecutingContext context)
-    {
-        TypedInput.Hold(TempData, TypedInput.Digest, KeptDigest);
-        TypedInput.Hold(TempData, TypedInput.Book, KeptBook);
-    }
+    public override void OnPageHandlerExecuted(PageHandlerExecutedContext context) => TypedInput.Hold(context, TempData);
 
     /// <summary>Leads to the card. <paramref name="kindle"/>, <c>open</c> or <c>change</c>, to its Kindle part.</summary>
     public async Task<IActionResult> OnGetAsync([FromQuery] string? kindle, CancellationToken ct)

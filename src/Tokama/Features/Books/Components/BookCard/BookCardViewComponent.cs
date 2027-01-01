@@ -75,8 +75,10 @@ public sealed class BookCardViewComponent(
         int Number(string name, int saved) =>
             int.TryParse(typed.GetValueOrDefault(name), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : saved;
 
+        var saved = (card.Day, card.Minimum, card.Time);
         (card.Day, card.Minimum) = (Number("day", card.Day), Number("minimum", card.Minimum));
         card.Time = typed.GetValueOrDefault("time").ToString();
+        card.NotSaved = (card.Day, card.Minimum, card.Time) != saved;
     }
 
     private static void ShowKindle(BookCardModel card, KindleCard kindle, Flags flags)
@@ -108,6 +110,9 @@ public sealed class BookCardModel
     public bool On { get; set; }
 
     public bool Saved { get; set; }
+
+    /// <summary>The form came back with values that are not the saved ones.</summary>
+    public bool NotSaved { get; set; }
 
     /// <summary>The press that turned the book off also stopped a book that was being written. Said once.</summary>
     public bool Stopped { get; set; }

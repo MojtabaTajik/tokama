@@ -211,8 +211,19 @@ public sealed class ScheduleCardTests(TestDb db, BrowserFixture browser) : IClas
         await BooksSeed.CreateAsync(db);
         await using var session = await browser.OpenAsync(db.ConnectionString);
         var page = session.Page;
+        // A first visit: nothing typed, so nothing to call unsaved.
+        await using (var context = db.NewContext())
+        {
+            await context.Schedules.ExecuteDeleteAsync(Ct);
+        }
+
         await page.GotoAsync(_page);
         await PressAsync(page, "Turn on the weekly book");
+        var line = page.Locator("#digest [role=status]");
+        var notice = page.Locator("#digest .notice");
+        await Expect(line).ToHaveCountAsync(0);
+        await Expect(notice).ToHaveCountAsync(0);
+        await PressAsync(page, "Save digest");
         var before = await ScheduleAsync();
         var times = page.Locator("input[name=times]");
         var days = page.Locator("input[name=days]");
@@ -247,7 +258,8 @@ public sealed class ScheduleCardTests(TestDb db, BrowserFixture browser) : IClas
         await Expect(page.Locator("#book .notice")).ToHaveTextAsync("Saved.");
         await TimesAsync(first, "18:30");
         await DaysAsync(2, 4);
-        await Expect(page.Locator("#digest [role=status]")).ToContainTextAsync("once you save"); // not as if it were saved
+        await Expect(line).ToContainTextAsync("once you save"); // not as if it were saved
+        await Expect(notice).ToHaveCountAsync(0); // the line says it
 
         // A second press, now one that the book refuses.
         await page.Locator("#book-time").FillAsync("");
@@ -262,6 +274,18 @@ public sealed class ScheduleCardTests(TestDb db, BrowserFixture browser) : IClas
         await TimesAsync("18:30");
         await DaysAsync(2, 4);
 
+        // A form that can't be saved keeps saying so.
+        for (var day = 0; day < 7; day++)
+        {
+            await days.Nth(day).SetCheckedAsync(false, new() { Force = true });
+        }
+
+        await PressAsync(page, "Save digest");
+        await Expect(notice).ToHaveTextAsync("Not saved yet. Fix the marked fields.");
+        await PressAsync(page, "Turn on the weekly book");
+        await Expect(notice).ToHaveTextAsync("Not saved yet.");
+        await DaysAsync();
+
         var after = await ScheduleAsync();
         Assert.Equal((before.UpdatedAt, string.Join(',', before.Days), before.Times.Single()), (after.UpdatedAt, string.Join(',', after.Days), after.Times.Single()));
 
@@ -269,6 +293,9 @@ public sealed class ScheduleCardTests(TestDb db, BrowserFixture browser) : IClas
         await page.GotoAsync(_page);
         await TimesAsync(before.Times.Single().ToString("HH:mm", CultureInfo.InvariantCulture));
         await DaysAsync([.. before.Days.Select(d => (int)d)]);
+        await PressAsync(page, "Save book"); // and what is saved, sent along, is not unsaved
+        await Expect(line).ToHaveCountAsync(0);
+        await Expect(notice).ToHaveCountAsync(0);
     }
 
     [Fact]
@@ -285,8 +312,12 @@ public sealed class ScheduleCardTests(TestDb db, BrowserFixture browser) : IClas
             await Expect(page.Locator("#book-day")).ToHaveValueAsync("3");
             await Expect(page.Locator("#book-time")).ToHaveValueAsync("21:45");
             await Expect(page.Locator("input[name=minimum][value='10']")).ToBeCheckedAsync();
-            await Expect(page.Locator("#book .notice")).ToHaveCountAsync(0);
+            await Expect(page.Locator("#book .notice")).ToHaveTextAsync("Not saved yet.");
         }
+
+        await PressAsync(page, "Add a time"); // nothing typed for the book yet
+        await Expect(page.Locator("#book .notice")).ToHaveCountAsync(0);
+        await PressAsync(page, page.Locator("button[name=remove]").Last);
 
         await page.Locator("#book-day").SelectOptionAsync("3");
         await page.Locator("#book-time").FillAsync("21:45");
@@ -313,6 +344,7 @@ public sealed class ScheduleCardTests(TestDb db, BrowserFixture browser) : IClas
         await PressAsync(page, "Save time zone");
         await Expect(page.Locator("#next .notice")).ToContainTextAsync("Saved.");
         await Expect(page.Locator("input[name=times]").First).ToHaveValueAsync("05:05");
+        await Expect(page.Locator("#digest [role=status]")).ToContainTextAsync("once you save");
         await BookAsync();
         Assert.NotEqual(new TimeOnly(5, 5), (await ScheduleAsync()).Times[0]);
 
@@ -341,6 +373,24 @@ public sealed class ScheduleCardTests(TestDb db, BrowserFixture browser) : IClas
         Assert.Equal(HttpStatusCode.OK, next.StatusCode);
         var (same, unchanged) = await RowsAsync();
         Assert.Equal((schedule.UpdatedAt, book.DayOfWeek, book.Minimum), (same.UpdatedAt, unchanged.DayOfWeek, unchanged.Minimum));
+    }
+
+    [Fact]
+    public async Task A_refused_request_leaves_no_typed_values_behind()
+    {
+        await BooksSeed.CreateAsync(db);
+        await using var factory = new TokamaWebFactory(db.ConnectionString);
+        using var client = factory.CreateSignedInClient();
+        await TurnOnAsync(client);
+        var html = await client.GetStringAsync(_page, Ct);
+
+        using var refused = await SignInTestClient.PostFormAsync(
+            client, _page, html, ("remove", "9"), ("times", "07:00"), ("kept-book", "day=2&time=10%3A00&minimum=15"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var next = await TodayPage.GetAsync(client, _page);
+        Assert.Equal("07:00", next.Document.QuerySelector("#book-time")!.GetAttribute("value"));
+        Assert.Equal(0, next.Count("#book .notice"));
     }
 
     private static Task PressAsync(IPage page, string button) =>

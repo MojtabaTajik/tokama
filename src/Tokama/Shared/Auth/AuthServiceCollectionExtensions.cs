@@ -40,7 +40,8 @@ public static class AuthServiceCollectionExtensions
             options.HeaderName = "RequestVerificationToken";
         });
 
-        // TempData holds flags only, never a user's text or an id.
+        // TempData holds flags and small numbers, never a user's text or an id. One exception: TypedInput holds what was
+        // typed and not saved on the schedule page, for one render.
         services.Configure<CookieTempDataProviderOptions>(options =>
         {
             options.Cookie.Name = SchemeCookies.TempData;

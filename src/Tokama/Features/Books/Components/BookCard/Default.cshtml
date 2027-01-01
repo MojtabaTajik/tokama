@@ -10,6 +10,10 @@
   {
     <tk-notice kind="ok" block="true">Saved.</tk-notice>
   }
+  @if (Model.NotSaved)
+  {
+    <tk-notice kind="danger" block="true">Not saved yet.</tk-notice>
+  }
   @if (Model.Stopped)
   {
     <tk-notice kind="info" block="true">The weekly book is off. The book that was being written was stopped; what it had used so far was charged to your API key.</tk-notice>

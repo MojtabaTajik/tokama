@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Primitives;
@@ -17,12 +20,26 @@ public static class TypedInput
     // Far above what either form sends, and small enough for the TempData cookie.
     private const int _maxLength = 500;
 
-    public static void Hold(ITempDataDictionary tempData, string name, string? typed)
+    /// <summary>
+    /// Holds what came with the press, if the answer shows a page again: a redirect or the page itself. A refused request
+    /// leaves nothing behind.
+    /// </summary>
+    public static void Hold(PageHandlerExecutedContext context, ITempDataDictionary tempData)
     {
+        ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(tempData);
-        if (typed is { Length: > 0 and <= _maxLength })
+        var request = context.HttpContext.Request;
+        if (context.Result is not (PageResult or LocalRedirectResult) || !request.HasFormContentType)
         {
-            tempData[name] = typed;
+            return;
+        }
+
+        foreach (var name in (ReadOnlySpan<string>)[Digest, Book])
+        {
+            if (request.Form[name] is [{ Length: > 0 and <= _maxLength } typed])
+            {
+                tempData[name] = typed;
+            }
         }
     }
 

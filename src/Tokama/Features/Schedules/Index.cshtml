@@ -64,6 +64,10 @@
   {
     <tk-notice kind="@Model.NoticeKind" block="true">@Model.NoticeText</tk-notice>
   }
+  @if (Model.TypedNotSaved)
+  {
+    <tk-notice kind="danger" block="true">Not saved yet.</tk-notice>
+  }
   <form id="schedules-digest" method="post" action="/settings/schedule" asp-antiforgery="true" novalidate class="u-stack" data-keep="digest">
     <button type="submit" class="u-visually-hidden" tabindex="-1" aria-hidden="true">Save digest</button>
     <h3>Quick picks</h3>

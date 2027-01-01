@@ -41,12 +41,6 @@ public sealed class IndexModel(
     [BindProperty]
     public int? Remove { get; set; }
 
-    [BindProperty(Name = TypedInput.Digest)]
-    public string? KeptDigest { get; set; }
-
-    [BindProperty(Name = TypedInput.Book)]
-    public string? KeptBook { get; set; }
-
     public static IReadOnlyList<SchedulePreset> Presets => SchedulePresets.All;
 
     /// <summary>What the form shows. Rendered from these, not from model state, so a quick pick replaces what was posted.</summary>
@@ -91,6 +85,9 @@ public sealed class IndexModel(
     /// <summary>True for the notice of the time zone's own save: it stands in the top card.</summary>
     public bool ZoneNotice { get; private set; }
 
+    /// <summary>The form came back with values that are not saved and cannot be, as they are.</summary>
+    public bool TypedNotSaved { get; private set; }
+
     /// <summary>What the digests cost.</summary>
     public string CostText { get; private set; } = "";
 
@@ -100,11 +97,7 @@ public sealed class IndexModel(
     /// </summary>
     public string? Focus { get; private set; }
 
-    public override void OnPageHandlerExecuting(PageHandlerExecutingContext context)
-    {
-        TypedInput.Hold(TempData, TypedInput.Digest, KeptDigest);
-        TypedInput.Hold(TempData, TypedInput.Book, KeptBook);
-    }
+    public override void OnPageHandlerExecuted(PageHandlerExecutedContext context) => TypedInput.Hold(context, TempData);
 
     public async Task OnGetAsync(string? saved, CancellationToken ct)
     {
@@ -263,8 +256,19 @@ public sealed class IndexModel(
             .Select(d => int.TryParse(d, NumberStyles.None, CultureInfo.InvariantCulture, out var day) ? day : 0)
             .Where(d => d is >= 1 and <= 7);
         var times = typed.GetValueOrDefault("times").Take(ScheduleRules.MaxTimesPerDay).Select(t => t ?? "");
-        SetForm(days.Distinct().Order(), times, typed.GetValueOrDefault("timeZone") is [{ Length: > 0 } zone] ? zone : ShownZone);
+        List<int> shownDays = [.. days.Distinct().Order()];
+        List<string> shownTimes = [.. times];
+        var shownZone = typed.GetValueOrDefault("timeZone") is [{ Length: > 0 } zone] ? zone : ShownZone;
+        // The form already shows the saved values, or the ones a first visit starts with: nothing was typed.
+        if (shownDays.SequenceEqual(_days) && shownTimes.SequenceEqual(_times) && shownZone == ShownZone)
+        {
+            return;
+        }
+
+        SetForm(shownDays, shownTimes, shownZone);
         ShowUnsaved(row);
+        // A form that can be saved has its own line, from ShowUnsaved.
+        TypedNotSaved = !ScheduleRules.Check(shownDays, shownTimes, shownZone).Ok;
     }
 
     private void ShowFailure(string? daysError, string? timesError, string? zoneError, IReadOnlySet<int> invalidTimes)
