@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -186,6 +187,10 @@ public sealed partial class BoardTests
                 Plain("saved", "Saved", "/saved"),
                 Pressed("saved-points", "The points of a summary, open", "/saved", "details summary", "details[open]"),
                 Plain("saved-archive", "The archive", "/saved/archive")),
+            new(saved, Reader(then: Episode),
+                Pressed("saved-episode", "A saved podcast episode, its points open", "/saved", "details summary", "details[open]"),
+                new Board("saved-transcript", "The episode’s transcript", "/saved",
+                    Press("details summary", "a:has-text('Read the transcript')"), ".saves__transcript")),
             new(saved, Reader(saves: false),
                 Plain("saved-empty", "Nothing saved yet", "/saved"),
                 Plain("saved-archive-empty", "Nothing in the archive", "/saved/archive")),
@@ -224,6 +229,50 @@ public sealed partial class BoardTests
             new(saved, Books("on"),
                 Plain("books-kindle-no-mail", "Send to Kindle: no mail account yet", "/settings/book?kindle=open", "details#kindle[open]")),
         ];
+    }
+
+    // The newest save, so that its card is the first.
+    private static async Task Episode(TokamaDbContext db)
+    {
+        (int At, string Said)[] pieces =
+        [
+            (0, "Welcome back. Today we talk about the runs that feel too slow to count, and why they count the most."),
+            (192, "My guest has coached a running club for eleven years. She started, like most of us, by running every day as hard as the day allowed."),
+            (754, "If you can’t say a whole sentence without a breath, it isn’t an easy run. That is the whole test, and you don’t need a watch for it."),
+            (1865, "We moved four of the five days to easy, and the ten-k times came down for nearly everyone. The ones who got slower were the ones who cheated on the easy days."),
+        ];
+        var save = new Save
+        {
+            Url = "https://slowmiles.example/easy-miles",
+            CanonicalUrl = "https://sound.example/easy-miles.mp3",
+            Title = "Why easy miles make you faster",
+            Kind = SaveKind.Episode,
+            ReadMinutes = 52,
+            SavedAt = _now.AddMinutes(-30),
+        };
+        db.Saves.Add(save);
+        await db.SaveChangesAsync(Ct);
+        var offset = 0;
+        var starts = pieces.Select(p => (Offset: offset, p.At, Next: offset += p.Said.Length + 1)).Select(p => new[] { p.Offset, p.At }).ToList();
+        db.SaveTexts.Add(new SaveText
+        {
+            SaveId = save.Id,
+            Text = string.Join(' ', pieces.Select(p => p.Said)),
+            Segments = JsonSerializer.Serialize(starts),
+        });
+        db.SaveDigestNotes.Add(new SaveDigestNote
+        {
+            SaveId = save.Id,
+            Status = SaveNoteStatus.Ok,
+            Summary = "Most runners train too fast on easy days. The guest asks for a pace at which you can talk in full sentences, four days out of five, and shows how that made club runners faster over a season.",
+            Points = """
+                [{"point":"Easy means a pace at which you can talk.","quote":"If you can’t say a whole sentence without a breath, it isn’t an easy run.","at":754},
+                 {"point":"Four easy days in five made a club faster over a season.","quote":"We moved four of the five days to easy, and the ten-k times came down for nearly everyone.","at":1865}]
+                """,
+            Verdict = SaveVerdict.Summary,
+            VerdictWhy = "The advice is clear from the two points; the rest is stories from races.",
+        });
+        await db.SaveChangesAsync(Ct);
     }
 
     // A tab is only removed a moment after the page was drawn (a double tap removes nothing), so the clock moves.

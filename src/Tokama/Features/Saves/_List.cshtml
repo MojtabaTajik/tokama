@@ -82,14 +82,7 @@ else
               }
               @if (row.ReadMinutes > 0)
               {
-                if (row.IsEpisode)
-                {
-                  <span class="saves__listen"><tk-icon name="headphones" class="icon--sm" />@row.Length</span>
-                }
-                else
-                {
-                  <span>@row.Length</span>
-                }
+                <span class="@(row.IsEpisode ? "saves__listen" : null)">@if (row.IsEpisode) {<tk-icon name="headphones" class="icon--sm" />}@row.Length</span>
               }
               @if (row.Waiting is not null)
               {
@@ -140,7 +133,7 @@ else
                         }
                         else
                         {
-                          <blockquote class="quote" aria-label="Quote from the @row.Source, checked word for word">“@point.Quote”</blockquote>
+                        <blockquote class="quote" aria-label="Quote from the @row.Source, checked word for word">“@point.Quote”</blockquote>
                         }
                       </li>
                     }
