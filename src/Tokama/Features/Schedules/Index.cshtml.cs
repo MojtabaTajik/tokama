@@ -1,8 +1,11 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
 using Tokama.Shared.Data.Entities;
 using Tokama.Shared.Scheduling;
+using Tokama.Shared.Web;
 
 namespace Tokama.Features.Schedules;
 
@@ -37,6 +40,12 @@ public sealed class IndexModel(
 
     [BindProperty]
     public int? Remove { get; set; }
+
+    [BindProperty(Name = TypedInput.Digest)]
+    public string? KeptDigest { get; set; }
+
+    [BindProperty(Name = TypedInput.Book)]
+    public string? KeptBook { get; set; }
 
     public static IReadOnlyList<SchedulePreset> Presets => SchedulePresets.All;
 
@@ -91,12 +100,19 @@ public sealed class IndexModel(
     /// </summary>
     public string? Focus { get; private set; }
 
+    public override void OnPageHandlerExecuting(PageHandlerExecutingContext context)
+    {
+        TypedInput.Hold(TempData, TypedInput.Digest, KeptDigest);
+        TypedInput.Hold(TempData, TypedInput.Book, KeptBook);
+    }
+
     public async Task OnGetAsync(string? saved, CancellationToken ct)
     {
         var row = await LoadAsync(ct);
         if (row is null)
         {
             SetForm(SchedulePresets.Morning.Days, SchedulePresets.Morning.Times.Select(ScheduleRules.Format), "UTC");
+            ShowTyped(row);
             return;
         }
 
@@ -108,6 +124,8 @@ public sealed class IndexModel(
             NoticeKind = "ok";
             NoticeText = $"Saved. Your next digest is {NextDigestText.Sentence(row.NextDueAt, now, row.TimeZone)}.";
         }
+
+        ShowTyped(row);
     }
 
     /// <summary>"Save time zone": the saved days and times in the posted zone.</summary>
@@ -126,6 +144,7 @@ public sealed class IndexModel(
             SetForm(row.Days, times, TimeZone ?? "");
             ZoneError = check.TimeZoneError;
             Focus = "zone";
+            ShowTyped(row);
             return Page();
         }
 
@@ -230,6 +249,22 @@ public sealed class IndexModel(
         PressedPreset = shape is null
             ? null
             : SchedulePresets.All.FirstOrDefault(p => p.Days.SequenceEqual(shape.Days) && p.Times.SequenceEqual(shape.Times))?.Key;
+    }
+
+    /// <summary>The digest's form as it stood when another form was pressed, if it came along.</summary>
+    private void ShowTyped(Schedule? row)
+    {
+        if (TypedInput.Take(TempData, TypedInput.Digest) is not { } typed)
+        {
+            return;
+        }
+
+        var days = typed.GetValueOrDefault("days")
+            .Select(d => int.TryParse(d, NumberStyles.None, CultureInfo.InvariantCulture, out var day) ? day : 0)
+            .Where(d => d is >= 1 and <= 7);
+        var times = typed.GetValueOrDefault("times").Take(ScheduleRules.MaxTimesPerDay).Select(t => t ?? "");
+        SetForm(days.Distinct().Order(), times, typed.GetValueOrDefault("timeZone") is [{ Length: > 0 } zone] ? zone : ShownZone);
+        ShowUnsaved(row);
     }
 
     private void ShowFailure(string? daysError, string? timesError, string? zoneError, IReadOnlySet<int> invalidTimes)

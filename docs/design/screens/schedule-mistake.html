@@ -515,7 +515,7 @@ addEventListener('load', () => {
 <section class="card" id="digest">
   <h2 class="card__title">Your digest</h2>
     <div class="notice notice--danger notice--block" role="alert"><svg aria-hidden="true" class="icon notice__icon" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg><div class="notice__body"><div class="notice__text">Not saved yet. Fix the marked fields.</div></div></div>
-  <form id="schedules-digest" method="post" action="/settings/schedule" novalidate="" class="u-stack">
+  <form id="schedules-digest" method="post" action="/settings/schedule" novalidate="" class="u-stack" data-keep="digest">
     <button type="submit" class="u-visually-hidden" tabindex="-1" aria-hidden="true">Save digest</button>
     <h3>Quick picks</h3>
     <div class="choices">
@@ -560,6 +560,7 @@ addEventListener('load', () => {
       <button class="button button--primary" type="submit" name="on" value="1">Turn on the weekly book</button>
     </form>
 </section>
+
 
 
 </div>

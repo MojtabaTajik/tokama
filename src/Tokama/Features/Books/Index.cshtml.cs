@@ -1,7 +1,9 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Tokama.Features.Books.Kindle;
+using Tokama.Shared.Web;
 
 namespace Tokama.Features.Books;
 
@@ -34,6 +36,18 @@ public sealed class IndexModel(BookStore store, KindleStore kindleStore, Refused
 
     [BindProperty]
     public string? Off { get; set; }
+
+    [BindProperty(Name = TypedInput.Digest)]
+    public string? KeptDigest { get; set; }
+
+    [BindProperty(Name = TypedInput.Book)]
+    public string? KeptBook { get; set; }
+
+    public override void OnPageHandlerExecuting(PageHandlerExecutingContext context)
+    {
+        TypedInput.Hold(TempData, TypedInput.Digest, KeptDigest);
+        TypedInput.Hold(TempData, TypedInput.Book, KeptBook);
+    }
 
     /// <summary>Leads to the card. <paramref name="kindle"/>, <c>open</c> or <c>change</c>, to its Kindle part.</summary>
     public async Task<IActionResult> OnGetAsync([FromQuery] string? kindle, CancellationToken ct)

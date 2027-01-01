@@ -29,7 +29,7 @@
   else
   {
     <p class="page__note">@Model.SoFar <a href="/saved/next-book">See what is in it</a></p>
-    <form method="post" action="/settings/book" asp-antiforgery="true" novalidate class="u-stack">
+    <form method="post" action="/settings/book" asp-antiforgery="true" novalidate class="u-stack" data-keep="book">
       <div class="u-cluster">
         <div class="field">
           <label class="field__label" for="book-day">Day</label>
