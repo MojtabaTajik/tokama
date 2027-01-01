@@ -217,8 +217,9 @@ public sealed class BookPieces(TokamaDbContext db)
             || (s.SavedAt >= since && db.SaveTexts.Any(t => t.SaveId == s.Id)));
     }
 
+    /// <summary>The pages of the episodes among these saves, in the form of <c>items.canonical_url</c>.</summary>
     // An episode is stored under its sound's address, so that a page can hold several; it stands for its page too.
-    private static async Task<string[]> PagesOfAsync(IQueryable<Save> saves, CancellationToken ct) =>
+    internal static async Task<string[]> PagesOfAsync(IQueryable<Save> saves, CancellationToken ct) =>
     [
         .. (await saves.Where(s => s.Kind == SaveKind.Episode).Select(s => s.Url).ToListAsync(ct))
             .Select(url => ItemUrl.Canonical(new Uri(url))!),

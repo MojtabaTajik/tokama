@@ -192,6 +192,20 @@ public sealed class BookStore(TokamaDbContext db, BookPieces pieces, TimeProvide
                 """,
                 ct);
         }
+
+        foreach (var page in await BookPieces.PagesOfAsync(db.Saves.Where(s => saveIds.Contains(s.Id)), ct))
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO book_exclusions (kind, source_id)
+                SELECT 'pick', p.id
+                FROM items i
+                JOIN picks p ON p.item_id = i.id
+                WHERE i.canonical_url = {page}
+                ON CONFLICT DO NOTHING
+                """,
+                ct);
+        }
     }
 
     /// <summary>
