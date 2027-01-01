@@ -1,3 +1,4 @@
+import { episodes } from './popup-episodes.js';
 import { LEVEL, call, forget, inRange, keepLevel, levelOf, linkTo, pattern, reachable, read, sayWhichBrowser } from './tokama.js';
 
 // One state at a time: each is a <template> in popup.html.
@@ -5,6 +6,7 @@ const view = document.getElementById('view');
 const sentNote = document.getElementById('sent');
 let savedId;
 let savedAt; // the popup's own clock when the 201 arrived
+let removedView = 'removed'; // what Undo says when it worked
 
 // How long the server lets a save be undone.
 const UNDO_MS = 10 * 60_000;
@@ -19,7 +21,7 @@ let shownAt = -Infinity; // when the view on screen replaced another one
 const SETTLE_MS = 500;
 
 function show(state, values = {}) {
-  if (view.firstElementChild) shownAt = performance.now();
+  if (view.firstElementChild) settle();
   view.replaceChildren(document.getElementById(state).content.cloneNode(true));
   // textContent only: a page's title is not trusted.
   for (const [slot, value] of Object.entries(values)) view.querySelector(`[data-slot="${slot}"]`).textContent = value;
@@ -33,12 +35,14 @@ function show(state, values = {}) {
   }
 }
 
+const settle = () => (shownAt = performance.now());
+
 const json = (response) => response.json().catch(() => null);
 
 // Stops waiting after the limit; a result that arrives later is thrown away.
 const within = (ms, promise) => Promise.race([promise, new Promise((resolve) => setTimeout(resolve, ms, slow))]);
 
-// Runs only after the click on Save: nothing is read from the tab before.
+// Runs only after the click on Save: the page's text is not read before.
 async function readTab() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -174,10 +178,10 @@ async function undo() {
   const { response } = answer;
   switch (response?.status) {
     case 204:
-      return show('removed');
+      return show(removedView);
     case 404:
       // Soon after the save it is gone: an earlier Undo arrived and only its answer was lost, or the reader deleted it.
-      return show(Date.now() - savedAt < UNDO_MS ? 'removed' : 'undo-late');
+      return show(Date.now() - savedAt < UNDO_MS ? removedView : 'undo-late');
     case 401:
       return refused(connection.code);
     default:
@@ -196,14 +200,32 @@ async function allow(button) {
 async function open() {
   const connection = await usable();
   if (!connection) return;
-  if (inRange(connection.level)) return show('ready');
+  if (inRange(connection.level)) return ready();
 
   showUpdate(connection.level);
   const answer = await judge(connection, await sayWhichBrowser(connection));
   if (!answer?.response) return;
   if (answer.response.status === 401) return refused(connection.code);
-  show('ready');
+  ready();
 }
+
+// Today's view at once; the sounds of the page are looked for behind it.
+function ready() {
+  show('ready');
+  podcast.find();
+}
+
+const podcast = episodes({
+  settle,
+  ready: () => view.querySelector('[data-action="save"]') !== null,
+  // Undo of an episode is the same request as of a page.
+  undo: async (job) => {
+    savedId = job.savedId;
+    savedAt = job.savedAt;
+    removedView = 'removed-episode';
+    await undo();
+  },
+});
 
 const actions = {
   save,
@@ -211,12 +233,13 @@ const actions = {
   retry: () => again(),
   undo,
   allow,
+  ...podcast.actions,
   connect: () => chrome.runtime.openOptionsPage(),
   about: () => chrome.tabs.create({ url: `${site}/settings/about` }),
   extension: () => chrome.tabs.create({ url: `${site}/settings/extension` }),
 };
 
-view.addEventListener('click', (event) => {
+document.querySelector('.popup').addEventListener('click', (event) => {
   // Also for "Open Saved", which is a link.
   if (performance.now() - shownAt < SETTLE_MS) return event.preventDefault();
   const button = event.target.closest('button[data-action]');
@@ -225,4 +248,5 @@ view.addEventListener('click', (event) => {
   actions[button.dataset.action](button);
 });
 
+await podcast.jobs();
 await open();

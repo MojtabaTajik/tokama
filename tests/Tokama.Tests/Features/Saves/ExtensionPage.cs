@@ -27,7 +27,13 @@ internal sealed class ExtensionPage : IAsyncDisposable
     private const string _chrome =
         """
         ([code, tab, level, permitted, brand, address, pattern]) => {
-          window.asked = { scripts: 0, files: [], opened: [], options: 0, requested: [], removed: [] };
+          window.asked = { scripts: 0, files: [], opened: [], options: 0, requested: [], removed: [], messages: [] };
+          const changed = [];
+          // The list of episodes, as background.js would keep it.
+          window.episodes = (jobs) => {
+            window.stored.episodes = jobs;
+            for (const listener of changed) listener({ episodes: { newValue: jobs } }, 'local');
+          };
           window.stored = code ? { address, code, level } : {};
           window.granted = code && permitted ? [pattern] : [];
           Object.defineProperty(Navigator.prototype, 'userAgentData', { configurable: true, get: () => ({
@@ -44,7 +50,7 @@ internal sealed class ExtensionPage : IAsyncDisposable
               get: async (keys) => { await later(); return Object.fromEntries([keys].flat().filter((key) => key in window.stored).map((key) => [key, window.stored[key]])); },
               set: async (values) => { await later(); Object.assign(window.stored, values); },
               remove: async (keys) => { await later(); for (const key of [keys].flat()) delete window.stored[key]; },
-            } },
+            }, onChanged: { addListener: (listener) => changed.push(listener) } },
             permissions: {
               contains: async ({ origins }) => { await later(); return origins.every((origin) => window.granted.includes(origin)); },
               request: ({ origins }) => {
@@ -63,7 +69,10 @@ internal sealed class ExtensionPage : IAsyncDisposable
                 return true;
               },
             },
-            runtime: { openOptionsPage: async () => { window.asked.options++; } },
+            runtime: {
+              openOptionsPage: async () => { window.asked.options++; },
+              sendMessage: async (message) => { await later(); window.asked.messages.push(message); },
+            },
             tabs: { query: async () => [{ id: 1, url: tab?.url }], create: async (what) => { window.asked.opened.push(what.url); } },
             scripting: { executeScript: async ({ files }) => {
               window.asked.scripts++;
@@ -163,6 +172,18 @@ internal sealed class ExtensionPage : IAsyncDisposable
 
     /// <summary>A list of <c>window.asked</c>.</summary>
     public Task<string[]> AskedAsync(string name) => Page.EvaluateAsync<string[]>("name => window.asked[name]", name);
+
+    /// <summary>Sets the list of episodes, and tells the page, once it listens.</summary>
+    public async Task EpisodesAsync(params object[] jobs)
+    {
+        // The popup listens once its script ran, and has its first view then.
+        await Assertions.Expect(Page.Locator("#view > *").First).ToBeAttachedAsync();
+        await Page.EvaluateAsync("jobs => window.episodes(JSON.parse(jobs))", JsonSerializer.Serialize(jobs));
+    }
+
+    /// <summary>What was sent to background.js, but for the word that the popup is open.</summary>
+    public async Task<string[]> MessagesAsync() =>
+        await Page.EvaluateAsync<string[]>("() => window.asked.messages.filter((m) => m.cmd !== 'open').map((m) => JSON.stringify(m))");
 
     public ValueTask DisposeAsync() => _context.DisposeAsync();
 

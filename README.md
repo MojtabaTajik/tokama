@@ -54,7 +54,8 @@ other settings are never sent.
 The app also asks GitHub once a day for a newer version. It sends nothing about you, though GitHub sees your network
 address, as any website does. You can switch this off under Settings, About.
 
-A browser extension saves the page you are on to your own Tokama. It isn't in the Chrome Web Store yet: take
+A browser extension saves the page you are on to your own Tokama, and a podcast episode as text: the speech is
+transcribed on your computer. It isn't in the Chrome Web Store yet: take
 `save-to-tokama.zip` from the [latest release](https://github.com/MojtabaTajik/tokama/releases/latest) and follow the
 steps that Tokama shows you. Its source is in `extension/`.
 

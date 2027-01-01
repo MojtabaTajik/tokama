@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Save to Tokama",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Save the page you’re on. Your next digest summarizes it.",
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
   "action": {
@@ -9,7 +9,9 @@
     "default_popup": "popup.html",
     "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
   },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
   "options_ui": { "page": "options.html", "open_in_tab": true },
-  "permissions": ["activeTab", "scripting", "storage"],
+  "permissions": ["activeTab", "offscreen", "scripting", "storage"],
   "optional_host_permissions": ["http://*/*", "https://*/*"]
 }
