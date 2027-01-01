@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using Tokama.Features.Saves.DigestNote;
 using Tokama.Shared.Books;
@@ -28,12 +27,12 @@ public sealed record SavedRow(
     public bool IsEpisode => Kind == SaveKind.Episode;
 
     /// <summary>The length as the lists say it; empty for a save without one.</summary>
-    public string Length => ReadMinutes <= 0 ? "" : string.Create(CultureInfo.InvariantCulture, $"{ReadMinutes} {Kind switch
+    public string Length => ReadMinutes <= 0 ? "" : Kind switch
     {
-        SaveKind.Video => "min video",
-        SaveKind.Episode => "min listen",
-        _ => "min read",
-    }}");
+        SaveKind.Video => $"{LengthText.Played(ReadMinutes)} video",
+        SaveKind.Episode => $"{LengthText.Played(ReadMinutes)} listen",
+        _ => FormattableString.Invariant($"{ReadMinutes} min read"),
+    };
 
     /// <summary>What its quotes are from.</summary>
     public string Source => Kind switch

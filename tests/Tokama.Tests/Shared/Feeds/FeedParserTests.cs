@@ -191,6 +191,19 @@ public sealed class FeedParserTests
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(3), watch.Elapsed.ToString());
     }
 
+    [Theory]
+    [InlineData("audio/mpeg")]
+    [InlineData("video/mp4")]
+    public void The_sound_is_the_enclosure_that_plays_and_a_transcripts_type_has_no_parameters(string type)
+    {
+        var feed = Parse(Rss(
+            $"""<item xmlns:p="https://podcastindex.org/namespace/1.0"><title>x</title><enclosure url="https://a.example/cover.jpg" type="image/jpeg" length="1"/><enclosure url="https://a.example/show" type="{type}" length="1"/><p:transcript url="https://a.example/t.vtt" type="Text/VTT; charset=utf-8"/></item>"""));
+
+        var entry = Assert.Single(feed!.Entries);
+        Assert.Equal("https://a.example/show", entry.Sound!.AbsoluteUri);
+        Assert.Equal("text/vtt", Assert.Single(entry.Transcripts!).Type);
+    }
+
     [Fact]
     public void Nested_entities_do_not_expand()
     {

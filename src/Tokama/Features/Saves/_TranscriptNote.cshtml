@@ -1,6 +1,10 @@
 @model SavedRow
 <p class="page__note">
-  Transcripts are often automatic and can contain mistakes.
+  @* The caution is about a note's quotes: before there is one, only the way to the text. *@
+  @if (Model.Note?.Status == Tokama.Shared.Data.Entities.SaveNoteStatus.Ok)
+  {
+    @:Transcripts are often automatic and can contain mistakes.
+  }
   @if (Model.HasText)
   {
     <a href="/saved/transcript/@Model.Id" aria-label="Read the transcript: @Model.Title">Read the transcript</a>

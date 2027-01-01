@@ -18,7 +18,7 @@ internal sealed record SaveContent(
     // An hour and a half of talk is about 120,000 characters.
     private const int _episodeTextLimit = 150_000;
     private const int _feedLimit = 3;
-    public const int TextMinimum = 200;
+    private const int _textMinimum = 200;
     private const int _segmentLimit = 5000;
     private const int _segmentTextLimit = 1000;
     private const int _secondsLimit = 86_400;
@@ -44,9 +44,6 @@ internal sealed record SaveContent(
             return null;
         }
 
-        // Whether the end is missing is read from the text as it arrived, in the extension's unit (UTF-16): it cuts at
-        // exactly the cap, and cleaning removes white space, so a cut page cleans to less. Cleaning never adds text, so
-        // this also covers every text that the server cuts.
         if (kind == SaveKind.Video)
         {
             var segments = request.Segments ?? [];
@@ -103,7 +100,7 @@ internal sealed record SaveContent(
         // exactly the cap, and cleaning removes white space, so a cut page cleans to less. Cleaning never adds text, so
         // this also covers every text that the server cuts.
         text = PlainText.Take(text, limit);
-        var kept = PlainText.Length(text) >= TextMinimum;
+        var kept = PlainText.Length(text) >= _textMinimum;
         return new SaveContent(
             page.Url, canonical, title, kind, (short)(kept ? minutes : 0), received >= limit,
             kept ? text : null,

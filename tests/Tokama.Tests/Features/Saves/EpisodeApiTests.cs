@@ -60,6 +60,7 @@ public sealed class EpisodeApiTests(TestDb db) : IClassFixture<TestDb>
 
     [Theory]
     [InlineData("1\n00:00:07,000 --> 00:00:08,000\nA SubRip line\n", false, "A SubRip line")]
+    [InlineData("1\n00:00:07,000 --> 00:00:08,000\nOne\n  \n2\n00:00:09,000 --> 00:00:10,000\ntwo\n", false, "One two")] // an "empty" line with spaces
     [InlineData("1\n00:00:07,000 --> 00:00:08,000\nA SubRip line\n", true, null)] // no header
     [InlineData("<html>Not found</html>", false, null)]
     [InlineData("", true, null)]
@@ -147,6 +148,42 @@ public sealed class EpisodeApiTests(TestDb db) : IClassFixture<TestDb>
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal([_feed, second, _vtt], site.Requests);
+    }
+
+    // A start of a title names an episode only from 12 characters on.
+    [Theory]
+    [InlineData("Twelve chars", true)]
+    [InlineData("Eleven char", false)]
+    public async Task A_short_name_does_not_stand_for_a_longer_title(string name, bool found)
+    {
+        var site = new Site();
+        site.Text(_feed, Feed(Entry("https://cdn.example/a.mp3", _page, name, _vtt)));
+        site.Text(_vtt, _transcript);
+        await using var h = Host(site);
+        using var client = await h.ExtensionAsync();
+
+        using var response = await PostAsync(client, new { url = _page, sound = _sound, title = name + " | The Easy Show", feeds = new List<string> { _feed } });
+
+        Assert.Equal(found ? HttpStatusCode.Created : HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("application/x-subrip")]
+    [InlineData("application/srt; charset=utf-8")]
+    [InlineData("TEXT/SRT")]
+    public async Task A_SubRip_transcript_is_taken_when_there_is_no_other(string type)
+    {
+        const string srt = "https://show.example/easy-miles.srt";
+        var site = new Site();
+        site.Text(_feed, Feed(Entry(_sound, _page, _name, null).Replace(
+            "</item>", $"""<podcast:transcript url="{srt}" type="{type}"/></item>""", StringComparison.Ordinal)));
+        site.Text(srt, "1\n00:00:01,000 --> 00:00:02,000\n" + _said + "\n");
+        await using var h = Host(site);
+        using var client = await h.ExtensionAsync();
+
+        using var response = await PostAsync(client, new { url = _page, sound = _sound, title = _name, feeds = new List<string> { _feed } });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
     [Theory]

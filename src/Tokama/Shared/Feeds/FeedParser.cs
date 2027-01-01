@@ -332,8 +332,19 @@ public static partial class FeedParser
             SummaryText: summaryText,
             Published: published,
             Updated: Known(item.LastUpdatedTime),
-            Sound: Link(item.Links.FirstOrDefault(l => l.RelationshipType == "enclosure"), baseUrl),
+            Sound: Sound(item.Links, baseUrl),
             Transcripts: Transcripts(item, baseUrl));
+    }
+
+    // The sound or the video of the entry; a feed can put a picture before it.
+    private static Uri? Sound(IEnumerable<SyndicationLink> links, Uri? baseUrl)
+    {
+        var enclosures = links.Where(l => l.RelationshipType == "enclosure").ToList();
+        return Link(
+            enclosures.FirstOrDefault(l => l.MediaType is { } type
+                && (type.StartsWith("audio/", StringComparison.OrdinalIgnoreCase) || type.StartsWith("video/", StringComparison.OrdinalIgnoreCase)))
+            ?? enclosures.FirstOrDefault(),
+            baseUrl);
     }
 
     private static List<ParsedTranscript>? Transcripts(SyndicationItem item, Uri? baseUrl)
@@ -358,7 +369,7 @@ public static partial class FeedParser
             reader.MoveToContent();
             if (FeedLinks.Web(reader.GetAttribute("url")?.Trim(), baseUrl) is { } url)
             {
-                (found ??= []).Add(new ParsedTranscript(url, reader.GetAttribute("type")?.Trim().ToLowerInvariant() ?? ""));
+                (found ??= []).Add(new ParsedTranscript(url, reader.GetAttribute("type")?.Split(';')[0].Trim().ToLowerInvariant() ?? ""));
             }
         }
 

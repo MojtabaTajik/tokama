@@ -24,5 +24,5 @@ public sealed record ParsedEntry(
     Uri? Sound = null,
     IReadOnlyList<ParsedTranscript>? Transcripts = null);
 
-/// <param name="Type">The media type as the feed writes it, trimmed and lower case.</param>
+/// <param name="Type">The media type without its parameters, lower case.</param>
 public sealed record ParsedTranscript(Uri Url, string Type);

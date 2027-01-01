@@ -56,7 +56,7 @@ public sealed class BookPieces(TokamaDbContext db)
     private async Task<List<BookPiece>> ListAsync(DateTimeOffset at, DateTimeOffset chosen, CancellationToken ct)
     {
         var saves = await Saves(at, chosen).ToListAsync(ct);
-        var picks = await Picks(at, chosen).ToListAsync(ct);
+        var picks = await Picks(at, chosen, await PagesOfAsync(KeepsOut(at, chosen), ct)).ToListAsync(ct);
         return
         [
             .. saves
@@ -131,9 +131,11 @@ public sealed class BookPieces(TokamaDbContext db)
                 && (r.Rating == PickRating.NotInterested || (r.Rating == PickRating.WorthIt && r.RatedAt <= at))
             select i.CanonicalUrl;
 
+        var episodePages = await PagesOfAsync(KeepsOut(at, chosen), ct);
+
         // By the end of the digest: one that was still running at the book time is in no try, so a retry cannot gain picks.
         var found = await (
-            from f in FreePicks(at, chosen)
+            from f in FreePicks(at, chosen, episodePages)
             join d in db.Digests on f.Pick.DigestId equals d.Id
             where d.Status == DigestStatus.Ok && d.FinishedAt > since && d.FinishedAt <= at
                 && f.Item.Text.Length >= BookPiece.WritableCharacters
@@ -177,11 +179,11 @@ public sealed class BookPieces(TokamaDbContext db)
             select new SaveRow(s.Id, s.Title, s.Url, s.Kind, s.ReadMinutes, t.Text.Length, s.SavedAt);
     }
 
-    private IQueryable<PickRow> Picks(DateTimeOffset at, DateTimeOffset chosen)
+    private IQueryable<PickRow> Picks(DateTimeOffset at, DateTimeOffset chosen, string[] episodePages)
     {
         var since = at - BookPiece.Waits;
         return
-            from f in FreePicks(at, chosen)
+            from f in FreePicks(at, chosen, episodePages)
             join r in db.PickStates on f.Pick.Id equals r.PickId
             where r.Rating == PickRating.WorthIt && r.RatedAt >= since
             orderby r.RatedAt, f.Pick.Id
@@ -189,27 +191,38 @@ public sealed class BookPieces(TokamaDbContext db)
     }
 
     /// <summary>The picks with a stored article that no book used, that were not taken out, and that are not a save too.</summary>
-    private IQueryable<FreePick> FreePicks(DateTimeOffset at, DateTimeOffset chosen)
+    private IQueryable<FreePick> FreePicks(DateTimeOffset at, DateTimeOffset chosen, string[] episodePages)
     {
-        var since = at - BookPiece.Waits;
         var gone = Gone(BookPieceKind.Pick);
-        var goneSaves = Gone(BookPieceKind.Save);
-
-        // The save wins. An address that is a piece as a save, or was one, is not a piece again as a pick. An archived
-        // save keeps its page out, however old it is and also as a link without a text.
-        var saved = db.Saves
-            .Where(s => goneSaves.Contains(s.Id) || s.ArchivedAt <= chosen
-                || (s.SavedAt >= since && db.SaveTexts.Any(t => t.SaveId == s.Id)))
-            .Select(s => s.CanonicalUrl);
-
+        var saved = KeepsOut(at, chosen).Select(s => s.CanonicalUrl);
         var goneAddresses = GoneAddresses();
         return
             from p in db.Picks
             join i in db.Items on p.ItemId equals i.Id
             where !gone.Contains(p.Id)
-                && (i.CanonicalUrl == null || (!saved.Contains(i.CanonicalUrl) && !goneAddresses.Contains(i.CanonicalUrl)))
+                && (i.CanonicalUrl == null
+                    || (!saved.Contains(i.CanonicalUrl) && !episodePages.Contains(i.CanonicalUrl) && !goneAddresses.Contains(i.CanonicalUrl)))
             select new FreePick { Pick = p, Item = i };
     }
+
+    /// <summary>
+    /// The saves whose page no pick may bring in. The save wins: an address that is a piece as a save, or was one, is not
+    /// a piece again as a pick. An archived save keeps its page out, however old it is and also as a link without a text.
+    /// </summary>
+    private IQueryable<Save> KeepsOut(DateTimeOffset at, DateTimeOffset chosen)
+    {
+        var since = at - BookPiece.Waits;
+        var goneSaves = Gone(BookPieceKind.Save);
+        return db.Saves.Where(s => goneSaves.Contains(s.Id) || s.ArchivedAt <= chosen
+            || (s.SavedAt >= since && db.SaveTexts.Any(t => t.SaveId == s.Id)));
+    }
+
+    // An episode is stored under its sound's address, so that a page can hold several; it stands for its page too.
+    private static async Task<string[]> PagesOfAsync(IQueryable<Save> saves, CancellationToken ct) =>
+    [
+        .. (await saves.Where(s => s.Kind == SaveKind.Episode).Select(s => s.Url).ToListAsync(ct))
+            .Select(url => ItemUrl.Canonical(new Uri(url))!),
+    ];
 
     /// <summary>
     /// Of these picks, those that "Worth it" would put in the next book: the article is stored, neither
@@ -219,16 +232,17 @@ public sealed class BookPieces(TokamaDbContext db)
     {
         var gone = Gone(BookPieceKind.Pick);
         var goneSaves = Gone(BookPieceKind.Save);
-        var closedSaveAddresses = db.Saves
-            .Where(s => goneSaves.Contains(s.Id) || s.ArchivedAt != null)
-            .Select(s => s.CanonicalUrl);
+        var closedSaves = db.Saves.Where(s => goneSaves.Contains(s.Id) || s.ArchivedAt != null);
+        var closedSaveAddresses = closedSaves.Select(s => s.CanonicalUrl);
+        var episodePages = await PagesOfAsync(closedSaves, ct);
         var goneAddresses = GoneAddresses();
         var ids = await (
             from p in db.Picks
             join i in db.Items on p.ItemId equals i.Id
             where pickIds.Contains(p.Id) && !gone.Contains(p.Id)
                 && (i.CanonicalUrl == null
-                    || (!closedSaveAddresses.Contains(i.CanonicalUrl) && !goneAddresses.Contains(i.CanonicalUrl)))
+                    || (!closedSaveAddresses.Contains(i.CanonicalUrl) && !episodePages.Contains(i.CanonicalUrl)
+                        && !goneAddresses.Contains(i.CanonicalUrl)))
             select p.Id).ToListAsync(ct);
         return ids.ToHashSet();
     }

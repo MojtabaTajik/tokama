@@ -95,9 +95,10 @@ public sealed class BookAnswerTests
     public void Episodes_get_what_the_other_pieces_leave()
     {
         var page = Piece(1, new string('p', 30_000) + " the end 1");
+        // The short one stands last: it must still take its part first.
         var episodes = Enumerable.Range(2, 4).Select(i =>
         {
-            var piece = Piece(i, new string('a', i == 2 ? 1_000 : 150_000) + $" the end {i}");
+            var piece = Piece(i, new string('a', i == 5 ? 1_000 : 150_000) + $" the end {i}");
             return piece with { Piece = piece.Piece with { Medium = SaveKind.Episode } };
         });
         OutlineChapter chapter = new("Heat", [page, .. episodes]);
@@ -105,9 +106,9 @@ public sealed class BookAnswerTests
         var message = BookPrompt.Chapter(new BookOutline("T", null, [chapter]), chapter, null);
 
         Assert.DoesNotContain("the end 1\"", message, StringComparison.Ordinal);
-        Assert.Contains("the end 2\"", message, StringComparison.Ordinal);
+        Assert.Contains("the end 5\"", message, StringComparison.Ordinal);
         // 500,000 less the page and the short episode is over 150,000 for each of the other three.
-        Assert.All([3, 4, 5], i => Assert.Contains($"the end {i}\"", message, StringComparison.Ordinal));
+        Assert.All([2, 3, 4], i => Assert.Contains($"the end {i}\"", message, StringComparison.Ordinal));
     }
 
     [Theory]

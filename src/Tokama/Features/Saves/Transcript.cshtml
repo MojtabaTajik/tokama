@@ -9,7 +9,7 @@
 <div class="page">
   <div class="page__head">
     <p class="u-muted"><a href="@(Model.Transcript.Archived ? "/saved/archive" : "/saved")">@(Model.Transcript.Archived ? "Archive" : "Saved")</a> · Transcript</p>
-    <h1 dir="auto">@save.Title</h1>
+    <h1 class="saves__title" dir="auto">@save.Title</h1>
     <p class="saves__meta">
       @if (link is not null)
       {

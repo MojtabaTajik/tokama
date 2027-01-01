@@ -32,7 +32,7 @@ internal static partial class Subtitles
         int? cue = null;
         foreach (var line in lines)
         {
-            if (line.Length == 0)
+            if (string.IsNullOrWhiteSpace(line))
             {
                 cue = null;
             }
@@ -45,10 +45,17 @@ internal static partial class Subtitles
             {
                 // Tags first, then entities, so that a written-out "<" stays a character.
                 var said = WebUtility.HtmlDecode(Tag().Replace(line, "")).Trim();
-                while (said.Length > 0 && pieces.Count < _maxPieces)
+                // By position: cutting the rest off a long line again and again would copy it each time.
+                for (var from = 0; from < said.Length && pieces.Count < _maxPieces;)
                 {
-                    var part = said[..Break(said)];
-                    said = said[part.Length..].TrimStart();
+                    var length = Break(said.AsSpan(from));
+                    var part = said.AsSpan(from, length).TrimEnd();
+                    from += length;
+                    while (from < said.Length && char.IsWhiteSpace(said[from]))
+                    {
+                        from++;
+                    }
+
                     if (text.Length > 0 && text.Length + part.Length + 1 > _pieceLength)
                     {
                         pieces.Add(new SaveSegment(start, text.ToString()));
@@ -64,7 +71,7 @@ internal static partial class Subtitles
                         text.Append(' ');
                     }
 
-                    text.Append(part.TrimEnd());
+                    text.Append(part);
                 }
 
                 if (pieces.Count == _maxPieces)
@@ -83,14 +90,14 @@ internal static partial class Subtitles
     }
 
     // Where a line that is longer than a piece may be is cut: after its last whole word, and never inside a character.
-    private static int Break(string said)
+    private static int Break(ReadOnlySpan<char> said)
     {
         if (said.Length <= _cueLimit)
         {
             return said.Length;
         }
 
-        var space = said.LastIndexOf(' ', _cueLimit - 1);
+        var space = said[.._cueLimit].LastIndexOf(' ');
         return space > 0 ? space : char.IsHighSurrogate(said[_cueLimit - 1]) ? _cueLimit - 1 : _cueLimit;
     }
 

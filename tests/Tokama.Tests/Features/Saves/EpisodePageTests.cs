@@ -38,9 +38,10 @@ public sealed partial class EpisodePageTests(TestDb db) : IClassFixture<TestDb>
         var id = await SeedAsync(h, title: "Easy <script>alert(1)</script> miles", archived: true);
         using var session = await SavesPageKit.ReaderAsync(h);
 
-        // No note, as without an API key: the card still leads there.
-        Assert.Contains(
-            $"href=\"/saved/transcript/{id}\"", await SavesPageKit.GetAsync(session, "/saved/archive"), StringComparison.Ordinal);
+        // No note, as without an API key: the card still leads there, without the caution about its quotes.
+        var card = await SavesPageKit.GetAsync(session, "/saved/archive");
+        Assert.Contains($"href=\"/saved/transcript/{id}\"", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("often automatic", card, StringComparison.Ordinal);
         var source = await SavesPageKit.GetAsync(session, $"/saved/transcript/{id}");
         var html = Text(source);
 

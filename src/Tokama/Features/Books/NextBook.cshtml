@@ -53,7 +53,7 @@
                 <span>@row.Chosen</span>
                 @if (row.Minutes > 0)
                 {
-                  <span>@row.Minutes @(row.Medium == Tokama.Shared.Data.Entities.SaveKind.Page ? "min read" : "min")</span>
+                  <span>@(row.Medium == Tokama.Shared.Data.Entities.SaveKind.Page ? $"{row.Minutes} min read" : Tokama.Shared.Text.LengthText.Played(row.Minutes))</span>
                 }
               </p>
             </div>

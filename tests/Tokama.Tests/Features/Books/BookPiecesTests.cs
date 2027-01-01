@@ -273,6 +273,30 @@ public sealed class BookPiecesTests(TestDb db) : IClassFixture<TestDb>
         Assert.Equal(["archived after it"], pieces.Select(p => p.Title));
     }
 
+    // An episode is stored under its sound's address, and stands for its page as a save of it does.
+    [Fact]
+    public async Task A_pick_of_a_page_with_a_saved_episode_is_no_second_piece_and_two_episodes_are_two()
+    {
+        const string url = "https://site.example/show";
+        var reader = await BooksSeed.CreateAsync(db);
+        var first = await reader.SaveAsync("first episode", url: "https://sound.example/1.mp3", kind: SaveKind.Episode);
+        var second = await reader.SaveAsync("second episode", url: "https://sound.example/2.mp3", kind: SaveKind.Episode);
+        await reader.Reader.SqlAsync($"UPDATE saves SET url = {url} WHERE id IN ({first}, {second})");
+        var pick = await reader.PickAsync("the show notes", url: url);
+        var filler = await reader.FillerAsync("fills a thin week", url: url);
+
+        await using var context = db.NewContext();
+        var pieces = new BookPieces(context);
+
+        Assert.Equal(["first episode", "second episode"], (await ListAsync(reader)).Select(p => p.Title).Order());
+        Assert.Equal(0, (await pieces.NextAsync(3, Now.AddDays(3), Now, Ct)).Picks);
+
+        await reader.Reader.SqlAsync($"UPDATE saves SET archived_at = {Now.AddHours(-1)}");
+
+        Assert.Empty(await pieces.ListAsync(Now, Ct));
+        Assert.Empty(await pieces.PicksThatCanJoinAsync([pick, filler], Ct));
+    }
+
     [Fact]
     public async Task A_pick_with_the_address_of_an_archived_save_stays_out()
     {
