@@ -1,4 +1,5 @@
-// The feedback buttons of /today. It changes aria-pressed, hidden and data-read only, and never puts an id into a selector.
+// The feedback buttons of /today and their hints. It changes aria-pressed, hidden, data-read and data-hint* only, and never
+// puts an id into a selector.
 (() => {
   const SETTLE = 1000; // rapid presses on one pick send the last one only
   const UNDO = 10000;
@@ -24,6 +25,8 @@
   const button = (el, act) => el.querySelector(`[data-act="${act}"]`);
   const pressed = (el, act) => button(el, act)?.getAttribute('aria-pressed') === 'true';
   const press = (el, act, on) => button(el, act)?.setAttribute('aria-pressed', on ? 'true' : 'false');
+  // What a press does (hint.css). A button with its words in sight has no hint.
+  const hint = (el, act, text) => { const b = button(el, act); if (b?.classList.contains('hint')) b.dataset.hint = text; };
   const show = (el, selector, on) => { for (const part of el.querySelectorAll(selector)) part.hidden = !on; };
   const elements = (key) => {
     const [kind, a, b] = key.split(' ');
@@ -55,14 +58,17 @@
       press(el, 'worth_it', !asking && rate.action === 'worth_it');
       press(el, 'not_interested', asking || rate.action === 'not_interested');
       for (const label of el.querySelectorAll('[data-reason-label]')) label.hidden = asking || label.dataset.reasonLabel !== rate.reason;
-      const thumb = button(el, 'not_interested');
-      if (thumb?.title) thumb.title = `Not interested${thumb.querySelector('[data-reason-label]:not([hidden])')?.textContent ?? ''}`;
       show(el, '[data-feedback-reasons]', asking);
       const read = now(`read ${id}`).action === 'mark_read';
       press(el, 'mark_read', read);
       if ('read' in el.dataset) el.dataset.read = read ? 'true' : 'false';
       show(el, '[data-read-label="yes"]', read);
       show(el, '[data-read-label="no"]', !read);
+      const reason = button(el, 'not_interested')?.querySelector('[data-reason-label]:not([hidden])')?.textContent ?? '';
+      hint(el, 'worth_it', pressed(el, 'worth_it') ? 'Undo “Worth it”' : 'Worth it');
+      // While the reasons are open the button looks pressed, and a press closes them: nothing to undo.
+      hint(el, 'not_interested', asking ? '' : pressed(el, 'not_interested') ? `Undo “Not interested${reason}”` : 'Not interested');
+      hint(el, 'mark_read', read ? 'Mark as unread' : '');
     }
   };
 
@@ -214,8 +220,27 @@
     if (ev.detail > 1) return; // the second click of a double click is not a second decision
     const el = ev.target.closest('[data-pick-id], [data-item-id]');
     const target = ev.target.closest('[data-act], [data-reason]');
-    if (el && target) act(el, target);
+    if (!el || !target) return;
+    act(el, target);
+    // After a click or a tap the script can move the focus to a thumb: that must not open its hint. A key press can.
+    const focused = document.activeElement;
+    if (ev.detail > 0 && focused !== target && focused?.classList.contains('hint')) focused.setAttribute('data-hint-off', '');
   });
+  // A hint opens upwards, and downwards where the window's top edge would cut it. Escape closes it until the pointer or
+  // the focus comes to the button anew.
+  const place = (ev) => {
+    const b = ev.target.closest('.hint');
+    if (!b) return;
+    if (!b.contains(ev.relatedTarget)) b.removeAttribute('data-hint-off');
+    b.toggleAttribute('data-hint-below', b.getBoundingClientRect().top < 64);
+  };
+  document.addEventListener('pointerover', place);
+  document.addEventListener('focusin', place);
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape') return;
+    for (const b of document.querySelectorAll('.hint:hover, .hint:focus-visible')) b.setAttribute('data-hint-off', '');
+  });
+
   // Escape is "Cancel" while the reader is at the reasons or at the button that opened them.
   document.addEventListener('keydown', (ev) => {
     if (ev.key !== 'Escape' || !open) return;

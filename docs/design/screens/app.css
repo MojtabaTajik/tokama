@@ -592,6 +592,25 @@ legend { padding: 0; }
 
 }
 @layer components {
+/* Styles/Shared/Components/Hint/hint.css */
+/* What a press does, above a button that is an icon or a short word. The text is data-hint; an empty one shows nothing.
+   It is drawn by ::after with an empty alternative text, so that it adds nothing to the button's name.
+   data-hint-off: closed with Escape. data-hint-below: no room above. Both are set by the script of the buttons. */
+.hint { position: relative; scroll-margin-block-start: var(--space-8); }
+.hint:not([data-hint=""])::after {
+  content: attr(data-hint); content: attr(data-hint) / ""; position: absolute; right: 0; bottom: calc(100% + var(--space-2)); z-index: 5;
+  width: max-content; max-width: 300px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-text); color: var(--color-bg);
+  font-size: var(--font-size-small); font-weight: var(--font-weight-medium); line-height: var(--line-height-heading); white-space: normal; text-align: left; pointer-events: none; opacity: 0; transition: opacity var(--duration-fast) var(--duration-fast);
+}
+/* A narrow screen has its buttons near the left edge: a long hint wraps. */
+@media (max-width: 720px) { .hint:not([data-hint=""])::after { max-width: min(200px, 50vw); } }
+.hint[data-hint-below]::after { top: calc(100% + var(--space-2)); bottom: auto; }
+@media (hover: hover) { .hint:hover::after { opacity: 1; } }
+.hint:focus-visible::after { opacity: 1; transition-delay: 0s; }
+.hint[data-hint-off]::after { display: none; }
+
+}
+@layer components {
 /* Styles/Shared/Components/Icon/icon.css */
 .icon { width: var(--size-icon); height: var(--size-icon); flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .icon--sm { width: 14px; height: 14px; }
@@ -720,6 +739,8 @@ legend { padding: 0; }
 .row__main { display: flex; flex-direction: column; gap: var(--space-1); flex: 1 1 auto; min-width: 0; }
 .row__title { font-size: var(--font-size-lead); font-weight: var(--font-weight-medium); color: var(--color-text); text-decoration: none; overflow-wrap: anywhere; }
 .row__title:is(a):hover { text-decoration: underline; }
+/* A row about something that is read: its title steps back. */
+.row[data-read="true"] .row__title { font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
 .row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-size: var(--font-size-small); color: var(--color-text-muted); }
 .row__end { display: flex; align-items: center; gap: var(--space-3); flex: none; }
 .row--problem .row__meta { color: var(--color-danger); }
@@ -946,8 +967,10 @@ legend { padding: 0; }
   display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-5) var(--space-5) var(--space-nav);
   border: var(--border-width) solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-card); box-shadow: var(--shadow-card);
 }
-/* The card whose side panel is open. */
-.digest-page-pick[data-current] { border-color: var(--color-border-control); box-shadow: 0 0 0 var(--border-width) var(--color-border-control); }
+/* A read pick lies flat on the page behind a dashed line. */
+.digest-page-pick[data-read="true"] { background: transparent; box-shadow: none; border-style: dashed; border-color: var(--color-border-control); }
+/* The card whose side panel is open: a read one too. It comes after the read rule. */
+.digest-page-pick[data-current] { border-style: solid; border-color: var(--color-border-control); box-shadow: 0 0 0 var(--border-width) var(--color-border-control); }
 .digest-page-pick__tags { display: flex; flex-wrap: wrap; gap: var(--space-favicon); }
 /* No tag at all: the line takes no room. */
 .digest-page-pick__tags:not(:has(span)) { display: none; }
@@ -962,11 +985,19 @@ legend { padding: 0; }
   .digest-page__why { display: none; }
 }
 .digest-page-pick__summary, .digest-page-pick__why { color: var(--color-text-secondary); text-wrap: pretty; overflow-wrap: anywhere; }
-.digest-page-pick[data-read="true"] .digest-page-pick__title, .digest-page-pick[data-read="true"] .digest-page-pick__summary { color: var(--color-text-muted); }
-.digest-page-pick__foot { display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-nav); margin-top: auto; }
+.digest-page-pick[data-read="true"] .digest-page-pick__title { font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
+.digest-page-pick[data-read="true"] .digest-page-pick__summary { color: var(--color-text-muted); }
+.digest-page-pick__foot { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-height: var(--size-nav); margin-top: auto; }
 .digest-page-pick__meta { display: flex; align-items: center; gap: var(--space-favicon); min-width: 0; font-size: var(--font-size-small); color: var(--color-text-muted); overflow-wrap: anywhere; }
-/* The icons end where the text ends. */
+/* The buttons end where the text ends. */
 .digest-page-pick__actions { display: flex; flex: none; margin: 0 calc(var(--space-3) * -1) 0 auto; }
+/* Where less than this is left beside the buttons, they take a line of their own. The source and "Saved" have the same
+   share, so that a press does not move the buttons to another line. */
+.digest-page-pick__foot > .digest-page-pick__meta, .digest-page-pick__foot > .digest-page__saved { flex: 1 1 160px; }
+/* The check has its word. Its width holds "Mark read", so that the thumbs do not move when it says "Read". */
+.digest-page-pick__read { min-width: 112px; min-height: var(--size-nav); gap: var(--space-2); padding: 0 var(--space-3); border-color: transparent; color: var(--color-text-muted); }
+.digest-page-pick__read:hover { color: var(--color-text); }
+.digest-page-pick__read[aria-pressed="true"] { color: var(--color-accent); }
 /* "Saved" takes the place of the source or the day. Where a card is narrow it wraps, so that the icons stay on the card. */
 .digest-page__saved { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); min-width: 0; font-size: var(--font-size-small); color: var(--color-text-secondary); }
 .digest-page-pick__meta:has(+ [data-feedback-saved]:not([hidden])), .digest-page__day:has(+ [data-feedback-saved]:not([hidden])) { display: none; }
@@ -1004,6 +1035,9 @@ legend { padding: 0; }
 .digest-page-detail__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 
 @media (min-width: 721px) {
+  /* In an Earlier row "Saved" wraps, so that it takes little from the title beside it and its button stays near the
+     pointer. On a phone it has a line of its own. */
+  .digest-page__earlier .digest-page__saved { max-width: 112px; }
   /* The three lists have their links in the side bar, and one that is open is a page of its own. */
   .digest-page__tab--section, .digest-page__rail--lists { display: none; }
   .digest-page__list-title + .digest-page__panel-note { margin-top: calc(var(--space-4) * -1); }
@@ -1027,6 +1061,9 @@ legend { padding: 0; }
   .digest-page-pick__actions, .digest-page__reasons-title { margin-right: calc(var(--space-4) * -1); }
   .digest-page__day { margin-right: auto; }
   .digest-page-detail { padding: 0 var(--space-5) var(--space-8); border-left: 0; }
+  /* The three buttons share one line, and wrap where a chosen reason needs the room. */
+  .digest-page-detail__actions { gap: var(--space-2); }
+  .digest-page-detail__actions > button { flex: 1 1 auto; gap: var(--space-2); padding: 0 var(--space-3); }
 }
 
 }

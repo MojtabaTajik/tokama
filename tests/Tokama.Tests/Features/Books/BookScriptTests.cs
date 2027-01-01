@@ -38,6 +38,8 @@ public sealed class BookScriptTests(TestDb db, BrowserFixture browser) : IClassF
     [Theory]
     [InlineData(1366, true)]
     [InlineData(880, false)]
+    [InlineData(720, false)]
+    [InlineData(390, false)]
     [InlineData(320, false)]
     public async Task In_your_next_book_leaves_the_icons_on_a_narrow_card(int width, bool panel)
     {
@@ -62,7 +64,16 @@ public sealed class BookScriptTests(TestDb db, BrowserFixture browser) : IClassF
 
         var card = page.Locator($"#panel-all [data-pick-id='{pick}']");
         var last = card.Locator("[data-act='mark_read']");
+        // The foot can take two lines here: the card grows, and the reasons start below the buttons.
+        await card.Locator("[data-act='not_interested']").ClickAsync();
+        var buttons = (await card.Locator(".digest-page-pick__actions").BoundingBoxAsync())!;
+        var reasons = (await card.Locator("[data-feedback-reasons]").BoundingBoxAsync())!;
+        Assert.True(reasons.Y >= buttons.Y + buttons.Height, $"the reasons start at {reasons.Y}, over the buttons");
+        await card.Locator("[data-act='cancel']").ClickAsync();
+
         var before = (await last.BoundingBoxAsync())!;
+        var source = (await card.Locator(".digest-page-pick__meta").BoundingBoxAsync())!;
+        Assert.True(source.Width >= 160, $"the source is squeezed to {source.Width}"); // else the buttons take a new line
 
         await card.Locator("[data-act='worth_it']").ClickAsync();
 

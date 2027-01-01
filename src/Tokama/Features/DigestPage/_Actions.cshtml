@@ -5,7 +5,7 @@
     var pick = Model.Card;
     var words = Model.Words;
     var disliked = pick.Rating == PickRating.NotInterested;
-    // The icon alone does not show a chosen reason: its tooltip does.
+    // The icon alone does not show a chosen reason: its hint does.
     var reason = !disliked ? "" : pick.Reason switch
     {
         RatingReason.OffTopic => " · Off-topic",
@@ -14,7 +14,10 @@
         RatingReason.AlreadyKnew => " · Already knew",
         _ => "",
     };
+    // A hint says what a press does. With words on every button (the side panel) there is none.
+    var up = pick.Rating == PickRating.WorthIt ? "Undo “Worth it”" : "Worth it";
+    var down = disliked ? $"Undo “Not interested{reason}”" : "Not interested";
 }
-<button class="button @(words ? null : "button--icon")" type="button" data-act="worth_it" aria-pressed="@(pick.Rating == PickRating.WorthIt ? "true" : "false")" title="@(words ? null : "Worth it")"><tk-icon name="thumbs-up" class="button__icon" /><span class="@(words ? null : "u-visually-hidden")">Worth it</span></button>
-<button class="button @(words ? null : "button--icon")" type="button" data-act="not_interested" aria-pressed="@(disliked ? "true" : "false")" title="@(words ? null : "Not interested" + reason)"><tk-icon name="thumbs-down" class="button__icon" /><span class="@(words ? null : "u-visually-hidden")">Not interested<span data-reason-label="off-topic" hidden="@(!(disliked && pick.Reason == RatingReason.OffTopic))"> · Off-topic</span><span data-reason-label="shallow" hidden="@(!(disliked && pick.Reason == RatingReason.Shallow))"> · Shallow</span><span data-reason-label="duplicate" hidden="@(!(disliked && pick.Reason == RatingReason.Duplicate))"> · Duplicate</span><span data-reason-label="already-knew" hidden="@(!(disliked && pick.Reason == RatingReason.AlreadyKnew))"> · Already knew</span></span></button>
-<button class="button @(words ? null : "button--icon")" type="button" data-act="mark_read" aria-pressed="@(pick.Read ? "true" : "false")" title="@(words ? null : "Mark read")"><tk-icon name="check" class="button__icon" /><span class="@(words ? null : "u-visually-hidden")"><span data-read-label="no" hidden="@pick.Read">Mark read</span><span data-read-label="yes" hidden="@(!pick.Read)">Read</span></span></button>
+<button class="button @(words ? null : "button--icon hint")" type="button" data-act="worth_it" aria-pressed="@(pick.Rating == PickRating.WorthIt ? "true" : "false")" data-hint="@(words ? "" : up)"><tk-icon name="thumbs-up" class="button__icon" /><span class="@(words ? null : "u-visually-hidden")">Worth it</span></button>
+<button class="button @(words ? null : "button--icon hint")" type="button" data-act="not_interested" aria-pressed="@(disliked ? "true" : "false")" data-hint="@(words ? "" : down)"><tk-icon name="thumbs-down" class="button__icon" /><span class="@(words ? null : "u-visually-hidden")">Not interested<span data-reason-label="off-topic" hidden="@(!(disliked && pick.Reason == RatingReason.OffTopic))"> · Off-topic</span><span data-reason-label="shallow" hidden="@(!(disliked && pick.Reason == RatingReason.Shallow))"> · Shallow</span><span data-reason-label="duplicate" hidden="@(!(disliked && pick.Reason == RatingReason.Duplicate))"> · Duplicate</span><span data-reason-label="already-knew" hidden="@(!(disliked && pick.Reason == RatingReason.AlreadyKnew))"> · Already knew</span></span></button>
+<button class="button @(words ? null : "digest-page-pick__read hint")" type="button" data-act="mark_read" aria-pressed="@(pick.Read ? "true" : "false")" data-hint="@(!words && pick.Read ? "Mark as unread" : "")"><tk-icon name="check" class="button__icon" /><span><span data-read-label="no" hidden="@pick.Read">Mark read</span><span data-read-label="yes" hidden="@(!pick.Read)">Read</span></span></button>

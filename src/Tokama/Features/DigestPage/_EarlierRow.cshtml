@@ -3,7 +3,7 @@
 @{
     var pick = Model.Pick.Card;
 }
-<li class="row row--stack digest-page__earlier" data-pick-id="@pick.PickId" data-opens-panel>
+<li class="row row--stack digest-page__earlier" data-pick-id="@pick.PickId" data-read="@(pick.Read ? "true" : "false")" data-opens-panel>
   <div class="row__main">
     <partial name="/Features/DigestPage/_Title.cshtml" model="(pick.Title, pick.Href)" />
     <p class="row__meta"><span class="digest-page__source"><tk-favicon src="@pick.IconSrc" name="@pick.Source" /><bdi>@pick.Source</bdi></span></p>
