@@ -25,7 +25,7 @@ function badge(jobs) {
   const unseen = (...states) => jobs.some((job) => states.includes(job.state) && !job.seen);
   let sign = ['', '#1F5BFF'];
   if (running) {
-    // 99 at most: "100%" is too wide for the icon, and "saved" is another sign.
+    // 99 at most: a fourth character is tight on the icon, and "saved" has a sign of its own.
     const share = running.phase === 'text' && running.total ? Math.min(99, Math.floor(100 * running.done / running.total)) : null;
     sign = [share === null ? '…' : `${share}%`, '#1F5BFF'];
   } else if (unseen('failed', 'unsent', 'ask', 'asked')) {

@@ -45,7 +45,7 @@ export async function model(name, loaded) {
     try {
       wait();
       const response = await fetch(BASE + name, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: stop.signal });
-      if (!response.ok) throw new Error(`model: ${response.status}`);
+      if (!response.ok) throw new Error(String(response.status));
       for await (const part of response.body) {
         wait();
         arrived += part.length;
@@ -53,6 +53,9 @@ export async function model(name, loaded) {
         parts.push(part);
         loaded(arrived);
       }
+    } catch (error) {
+      // engine.js knows a failure of the model by this beginning, whatever the browser calls it.
+      throw new Error(`model: ${error.message}`);
     } finally {
       clearTimeout(timer);
     }
