@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json;
 using Microsoft.Playwright;
 using Tokama.Tests.Features.Saves;
 
@@ -43,8 +44,69 @@ public sealed partial class BoardTests
         static ExtensionBoard Options(string name, string title, string shows) =>
             new(name, title, shows) { File = "options.html", Answer = _ => ExtensionPage.Reply(204) };
 
+        // A page with sound, and an episode in the list that background.js keeps.
+        static object Sound(string name, string title, int seconds, bool playing = false) =>
+            new { sound = $"https://example.org/{name}.mp3", title, seconds, playing };
+        static object Podcast(params object[] sounds) =>
+            new { url = "https://example.org/easy-miles", sounds, more = false, feeds = Array.Empty<string>() };
+        var easyMiles = Sound("easy-miles", "Why easy miles make you faster", 3100);
+        static object Episode(string state, object values)
+        {
+            var job = JsonSerializer.SerializeToNode(new
+            {
+                id = "one",
+                state,
+                episode = new
+                {
+                    url = "https://example.org/easy-miles",
+                    sound = "https://example.org/easy-miles.mp3",
+                    title = "Why easy miles make you faster",
+                    seconds = 3100,
+                },
+            })!.AsObject();
+            foreach (var (name, value) in JsonSerializer.SerializeToNode(values)!.AsObject())
+            {
+                job[name] = value?.DeepClone();
+            }
+
+            return job;
+        }
+
+        ExtensionBoard Saving(string name, string title, string shows, string state, object values) =>
+            new(name, title, shows) { Tab = Podcast(easyMiles), Do = popup => popup.EpisodesAsync(Episode(state, values)) };
+
         return
         [
+            new("popup-episode", "Popup: a page with an episode", "text=Save this episode") { Tab = Podcast(easyMiles) },
+            new("popup-episodes", "Popup: a page with several episodes", "text=3 episodes on this page")
+            {
+                Tab = Podcast(
+                    Sound("bread", "Bread, salt and time", 2460, playing: true), easyMiles,
+                    Sound("hills", "Running the hills without hating them", 3900)),
+            },
+            Saving("popup-episode-ask", "Popup: before Chrome asks for a site", "text=Chrome will ask", "ask",
+                new { host = "sounds.example.org" }),
+            Saving("popup-episode-denied", "Popup: Chrome didn’t allow the site", "text=Ask again", "asked",
+                new { host = "sounds.example.org" }),
+            Saving("popup-episode-model", "Popup: fetching the listening model", "text=Getting ready:", "running",
+                new { phase = "model", done = 14_000_000, total = 38_016_698 }),
+            Saving("popup-episode-running", "Popup: transcribing", "text=Transcribing:", "running",
+                new { phase = "text", done = 750, total = 3100 }),
+            Saving("popup-episode-saved", "Popup: the episode is saved", "text=Saved", "saved", new { }),
+            Saving("popup-episode-ready", "Popup: saved with the podcast’s transcript", "text=had a transcript ready", "saved",
+                new { ready = true }),
+            Saving("popup-episode-unsent", "Popup: transcribed, but not saved yet", "text=The text is kept.", "unsent",
+                new { why = "unreachable" }),
+            Saving("popup-episode-load", "Popup: the sound couldn’t be loaded", "text=couldn’t be loaded", "failed",
+                new { reason = "load" }),
+            Saving("popup-episode-format", "Popup: a sound format that isn’t supported", "text=format isn’t supported", "failed",
+                new { reason = "format" }),
+            Saving("popup-episode-language", "Popup: a language that isn’t supported", "text=language yet", "failed",
+                new { reason = "language" }),
+            Saving("popup-episode-closed", "Popup: the browser was closed", "text=Start again", "failed",
+                new { reason = "closed" }),
+            Saving("popup-episode-outdated", "Popup: Tokama is too old for episodes", "text=needs a newer Tokama", "failed",
+                new { reason = "outdated" }),
             new("popup-connect", "Popup: not connected", "text=Connect this browser to your Tokama") { Code = null },
             new("popup-ready", "Popup: ready to save", "text=Save this page"),
             Pressed("popup-saved", "Popup: saved, with Undo", "text=Undo", _ => Saved()),

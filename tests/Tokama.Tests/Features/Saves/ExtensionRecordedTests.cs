@@ -106,6 +106,13 @@ public sealed class ExtensionRecordedTests(TestDb db, BrowserFixture browser) : 
         // What was sent is what is stored: a field that the server no longer reads shows here. The link was undone.
         var bodies = recorded["steps"]!.AsArray().ToDictionary(step => (string)step!["name"]!, step => step!["body"]);
         var saves = await h.SavesAsync();
+        if (bodies.TryGetValue("save an episode", out var episode))
+        {
+            var row = Assert.Single(saves, save => save.Url == (string)episode!["url"]!);
+            Assert.Equal((string)episode!["title"]!, row.Title);
+            saves = [.. saves.Where(save => save.Url != row.Url)];
+        }
+
         Assert.Equal(
             [
                 (SaveKind.Page, (string)bodies["save a page"]!["url"]!, (string)bodies["save a page"]!["title"]!),
@@ -118,9 +125,9 @@ public sealed class ExtensionRecordedTests(TestDb db, BrowserFixture browser) : 
         Assert.Equal(string.Join(' ', sent.Select(segment => ((string)segment!["text"]!).Trim())), video.Text);
         Assert.Equal(sent.Select(segment => (int)segment!["t"]!), JsonSerializer.Deserialize<int[][]>(video.Segments!)!.Select(pair => pair[1]));
         // "disconnect" removed the first browser's row.
-        var row = Assert.Single(await h.TokensAsync(t => t.ListAsync(Ct)));
-        Assert.False(row.Unused);
-        Assert.Equal((ExtensionBrowser.Chrome, ExtensionSystem.MacOs), (row.Browser, row.System));
+        var browserRow = Assert.Single(await h.TokensAsync(t => t.ListAsync(Ct)));
+        Assert.False(browserRow.Unused);
+        Assert.Equal((ExtensionBrowser.Chrome, ExtensionSystem.MacOs), (browserRow.Browser, browserRow.System));
     }
 
     // The extension of this folder, driven against the real host. A difference in a released version's file is an error;
@@ -139,6 +146,7 @@ public sealed class ExtensionRecordedTests(TestDb db, BrowserFixture browser) : 
         var values = new Dictionary<string, string> { ["{text}"] = await h.CreateUnusedTokenAsync() };
         using var host = h.Client(token: null);
         var sent = new List<IRequest>();
+        var episodes = new List<Sent>();
 
         Task<ExtensionPage> OpenAsync(string file, string? code, object? tab = null, bool permitted = true) =>
             ExtensionPage.OpenAsync(browser, file, code, tab, permitted: permitted, brand: "Google Chrome");
@@ -176,6 +184,16 @@ public sealed class ExtensionRecordedTests(TestDb db, BrowserFixture browser) : 
         await SaveAsync(Tab("save a page", "url", "title", "text"), "Saved");
         await SaveAsync(Tab("save a page", "url", "title", "text"), "Already saved");
         await SaveAsync(Tab("save a video", "url", "title", "segments"), "Saved");
+        // An episode runs in the extension as Chromium runs it: asked first, then sent with its text.
+        await using (var run = await ExtensionRun.StartAsync(code: code))
+        {
+            run.Host = host;
+            var episode = bodies["save an episode"]!;
+            await run.SaveAsync((string)episode["sound"]!, (string)episode["title"]!, (string)episode["url"]!);
+            await run.UntilStateAsync("saved");
+            episodes.AddRange(run.Requests);
+        }
+
         var link = Tab("save a link", "url", "title");
         link["segments"] = Array.Empty<object>();
         await SaveAsync(link, "Removed", "Save the link only", "Undo");
@@ -198,18 +216,33 @@ public sealed class ExtensionRecordedTests(TestDb db, BrowserFixture browser) : 
             sent.AddRange(options.Requests);
         }
 
-        Assert.Equal(steps.Count, sent.Count);
-        foreach (var (step, request) in steps.Zip(sent))
+        var seen = new List<Sent>();
+        foreach (var request in sent)
         {
             var headers = await request.AllHeadersAsync();
+            seen.Add(new Sent(
+                request.Method, new Uri(request.Url).AbsolutePath, headers["authorization"],
+                headers.GetValueOrDefault("content-type"), request.PostData ?? ""));
+        }
+
+        // The episode's requests came from the other browser: they stand where the file has them.
+        var at = steps.Select(step => (string)step!["name"]!).ToList().IndexOf("ask about an episode");
+        if (at >= 0)
+        {
+            seen.InsertRange(at, episodes);
+        }
+
+        Assert.Equal(steps.Count, seen.Count);
+        foreach (var (step, request) in steps.Zip(seen))
+        {
             Assert.Equal((string)step!["method"]!, request.Method);
             var path = Regex.Escape((string)step["path"]!).Replace(@"\{id}", "[0-9]+", StringComparison.Ordinal);
-            Assert.Matches("^" + path + "$", new Uri(request.Url).AbsolutePath);
+            Assert.Matches("^" + path + "$", request.Path);
             var bearer = values.Aggregate((string)step["headers"]!["Authorization"]!, (filled, pair) => filled.Replace(pair.Key, pair.Value, StringComparison.Ordinal));
-            Assert.Equal(bearer, headers["authorization"]);
-            Assert.Equal((string?)step["headers"]!["Content-Type"], headers.GetValueOrDefault("content-type"));
-            var body = request.PostData is { } data ? JsonNode.Parse(data) : null;
-            Assert.True(JsonNode.DeepEquals(step["body"], body), $"{(string)step["name"]!}: {request.PostData}");
+            Assert.Equal(bearer, request.Authorization);
+            Assert.Equal((string?)step["headers"]!["Content-Type"], request.ContentType);
+            var body = request.Body.Length > 0 ? JsonNode.Parse(request.Body) : null;
+            Assert.True(JsonNode.DeepEquals(step["body"], body), $"{(string)step["name"]!}: {request.Body}");
         }
     }
 

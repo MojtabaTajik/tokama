@@ -5,10 +5,19 @@
 | What | Where | License |
 |---|---|---|
 | [Mozilla Readability](https://github.com/mozilla/readability) 0.6.0 | `extension/vendor/` | Apache-2.0, notice beside it |
+| [TinyASR](https://github.com/TelegramMessenger/TinyASR), built to WebAssembly, with parts of Rust's standard library | `extension/recognizer/` | Apache-2.0, notice beside it (Rust's library: MIT or Apache-2.0) |
 | Transcript reader ported from [Implighter](https://github.com/MojtabaTajik/Implighter) | `extension/youtube.js` | MIT, notice in the file |
 | [Lucide](https://lucide.dev) icons | `src/Tokama/Shared/Web/Components/Icon/` | ISC, notice beside them |
 | Inter and JetBrains Mono fonts | `src/Tokama/wwwroot/shared/`, `extension/fonts/`, `src/Tokama/Features/Books/Epub/Fonts/` | SIL Open Font License 1.1, notices beside them |
 | Book cover photos | `src/Tokama/Features/Books/Covers/` | CC0 1.0, source of each in `LICENSES.md` |
+
+## Downloaded by the extension, not in the repository
+
+The listening model of TinyASR is fetched from its authors' repository on Hugging Face when the first episode is saved:
+speech recognition, language and speech detection. Its authors license the files under Apache-2.0. They were trained
+primarily on [YODAS v3](https://huggingface.co/datasets/espnet/yodas3) (ESPnet,
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)); the speech detection is
+[Silero VAD](https://github.com/snakers4/silero-vad) (MIT).
 
 ## Packages the app is built with
 

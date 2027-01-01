@@ -30,7 +30,9 @@ public sealed class ExtensionPopupTests(BrowserFixture browser) : IClassFixture<
         await Expect(popup.Page.GetByText(
             "Saving sends this page’s address, title and text to Tokama. Your next digest summarizes it with AI, on your own API key."))
             .ToBeVisibleAsync();
-        Assert.Equal(0, await popup.Page.EvaluateAsync<int>("() => window.asked.scripts"));
+        // Opening looks for sounds on the page, and for nothing else.
+        await popup.Page.WaitForFunctionAsync("() => window.asked.scripts === 2");
+        Assert.Equal(["sounds.js"], await popup.AskedAsync("files"));
         Assert.Empty(popup.Requests);
 
         await ClickAsync(popup, "Save this page");

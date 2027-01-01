@@ -9,3 +9,21 @@ body { min-height: 0; }
 .popup__note { font-size: var(--font-size-small); color: var(--color-text-muted); text-wrap: pretty; }
 .popup .notice--block { padding: var(--space-4); }
 .popup .notice__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+/* Episodes: the box about the one being saved, and the sounds of the page. */
+#job:empty { display: none; }
+.popup--asking #view, .popup--asking #sent { display: none; }
+.popup__episode > .popup__text, .popup__episode > .popup__actions { margin-top: var(--space-2); }
+.popup__name { color: var(--color-text); overflow-wrap: anywhere; }
+.popup__episode { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.popup__episode .popup__title { font-size: var(--font-size-lead); overflow-wrap: anywhere; }
+.popup__meta { display: flex; align-items: center; gap: var(--space-3); font-size: var(--font-size-small); color: var(--color-text-muted); }
+.popup__list { display: flex; flex-direction: column; max-height: 300px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.popup__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) 0; border-top: var(--border-width) solid var(--color-border-strong); }
+.popup__row:first-child { border-top: 0; }
+.popup__state { font-size: var(--font-size-small); color: var(--color-text-muted); white-space: nowrap; }
+.popup__link { align-self: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: var(--font-size-small); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.popup__bar { width: 100%; height: 4px; border: 0; border-radius: 2px; appearance: none; overflow: hidden; background: var(--color-border-strong); }
+.popup__bar::-webkit-progress-bar { background: var(--color-border-strong); }
+.popup__bar::-webkit-progress-value { background: var(--color-accent); }
+@keyframes popup-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) { .popup__spin { animation: popup-spin 1s linear infinite; } }
