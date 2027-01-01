@@ -8,7 +8,7 @@ namespace Tokama.Tests.Features.Saves;
 /// <summary>A saved episode on the Saved page, and the page with its transcript.</summary>
 public sealed partial class EpisodePageTests(TestDb db) : IClassFixture<TestDb>
 {
-    private const string _first = "Welcome back to <b>the show</b>.";
+    private const string _first = "Welcome back to <b>the show</b> 😀🏃.";
     private const string _second = "If you can't say a whole sentence, it isn't an easy run.";
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -71,7 +71,7 @@ public sealed partial class EpisodePageTests(TestDb db) : IClassFixture<TestDb>
         Assert.DoesNotContain("Read the transcript", await SavesPageKit.GetAsync(session, "/saved"), StringComparison.Ordinal);
     }
 
-    // The second piece starts where the first ends; the emoji before it counts as one in the stored offset.
+    // The stored offset counts each of the two emoji before the second piece as one.
     private async Task<long> SeedAsync(SaveHarness h, string title = "Easy miles", bool archived = false)
     {
         var id = await SavesPageKit.SeedAsync(
@@ -80,7 +80,7 @@ public sealed partial class EpisodePageTests(TestDb db) : IClassFixture<TestDb>
         await using var context = db.NewContext();
         var saved = await context.SaveTexts.FindAsync([id], Ct);
         saved!.Text = text;
-        saved.Segments = $"[[0,0],[{_first.Length + 1},3723]]";
+        saved.Segments = $"[[0,0],[{_first.Length - 1},3723]]";
         var save = await context.Saves.FindAsync([id], Ct);
         save!.ReadMinutes = 52;
         await context.SaveChangesAsync(Ct);

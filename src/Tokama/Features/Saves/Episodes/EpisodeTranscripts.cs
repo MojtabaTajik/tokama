@@ -54,13 +54,15 @@ internal sealed class EpisodeTranscripts(SafeHttpClient http, TimeProvider time)
     }
 
     /// <summary>
-    /// The feed's entry of this sound. Without one, the entry of this page, but only when the feeds have exactly one and it
-    /// has the episode's name: a page with a second sound must not get the first one's words.
+    /// The feed's entry of this sound that names a transcript: a page can link several feeds, and not each names one. When
+    /// no feed has the sound, the entry of this page, but only when the feeds have exactly one and it has the episode's
+    /// name: a page with a second sound must not get the first one's words.
     /// </summary>
     private async Task<ParsedEntry?> EntryAsync(EpisodeRequest request, string sound, long started, CancellationToken ct)
     {
         var page = SaveContent.Address(request.Url)!.Canonical;
         var ofPage = new Dictionary<string, ParsedEntry>(StringComparer.Ordinal);
+        var heard = false;
         foreach (var address in (request.Feeds ?? []).Distinct(StringComparer.Ordinal))
         {
             if (SaveContent.Address(address) is not { } feed
@@ -80,17 +82,22 @@ internal sealed class EpisodeTranscripts(SafeHttpClient http, TimeProvider time)
                 var enclosure = Same(entry.Sound.AbsoluteUri);
                 if (enclosure == sound)
                 {
-                    return entry;
-                }
+                    if (Choose(entry) is not null)
+                    {
+                        return entry;
+                    }
 
-                if (ItemUrl.Canonical(entry.Link) == page)
+                    heard = true;
+                }
+                else if (ItemUrl.Canonical(entry.Link) == page
+                    && (!ofPage.TryGetValue(enclosure, out var known) || Choose(known) is null))
                 {
-                    ofPage.TryAdd(enclosure, entry);
+                    ofPage[enclosure] = entry;
                 }
             }
         }
 
-        return ofPage.Count == 1 && SameName(ofPage.Values.Single().Title, HtmlText.CleanText(request.Title, int.MaxValue))
+        return !heard && ofPage.Count == 1 && SameName(ofPage.Values.Single().Title, HtmlText.CleanText(request.Title, int.MaxValue))
             ? ofPage.Values.Single()
             : null;
     }

@@ -45,36 +45,32 @@ internal static partial class Subtitles
             {
                 // Tags first, then entities, so that a written-out "<" stays a character.
                 var said = WebUtility.HtmlDecode(Tag().Replace(line, "")).Trim();
-                if (said.Length > _cueLimit)
+                while (said.Length > 0 && pieces.Count < _maxPieces)
                 {
-                    said = said[..(char.IsHighSurrogate(said[_cueLimit - 1]) ? _cueLimit - 1 : _cueLimit)];
-                }
-
-                if (said.Length == 0)
-                {
-                    continue;
-                }
-
-                if (text.Length > 0 && text.Length + said.Length + 1 > _pieceLength)
-                {
-                    pieces.Add(new SaveSegment(start, text.ToString()));
-                    text.Clear();
-                    if (pieces.Count == _maxPieces)
+                    var part = said[..Break(said)];
+                    said = said[part.Length..].TrimStart();
+                    if (text.Length > 0 && text.Length + part.Length + 1 > _pieceLength)
                     {
-                        return pieces;
+                        pieces.Add(new SaveSegment(start, text.ToString()));
+                        text.Clear();
                     }
+
+                    if (text.Length == 0)
+                    {
+                        start = at;
+                    }
+                    else
+                    {
+                        text.Append(' ');
+                    }
+
+                    text.Append(part.TrimEnd());
                 }
 
-                if (text.Length == 0)
+                if (pieces.Count == _maxPieces)
                 {
-                    start = at;
+                    return pieces;
                 }
-                else
-                {
-                    text.Append(' ');
-                }
-
-                text.Append(said);
             }
         }
 
@@ -84,6 +80,18 @@ internal static partial class Subtitles
         }
 
         return pieces;
+    }
+
+    // Where a line that is longer than a piece may be is cut: after its last whole word, and never inside a character.
+    private static int Break(string said)
+    {
+        if (said.Length <= _cueLimit)
+        {
+            return said.Length;
+        }
+
+        var space = said.LastIndexOf(' ', _cueLimit - 1);
+        return space > 0 ? space : char.IsHighSurrogate(said[_cueLimit - 1]) ? _cueLimit - 1 : _cueLimit;
     }
 
     // At most nine digits each, so that no number overflows.

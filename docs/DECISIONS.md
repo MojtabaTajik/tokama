@@ -177,8 +177,10 @@ address. By the page's address it counts only when one entry has it and the entr
 under a title are worse than none.
 
 Transcripts are often automatic and do not say who speaks, so the prompts ask for paraphrase and the pages say that
-there can be mistakes. The note and the book read the whole transcript, up to 150,000 characters: a reader expects the
-end of an episode to count as much as its start.
+there can be mistakes. A transcript is kept up to 150,000 characters, and the note and the book read all of it: a reader
+expects the end of an episode to count as much as its start. Only a chapter of the book that would be too large to send,
+from several long episodes or in a script outside ASCII, is cut.
 
-Rejected: turning sound into text in the app, which needs the sound and another provider; and a match by title alone,
-which picks the wrong episode of a show that repeats its names.
+Rejected: turning sound into text on the server, which would have to download the sound and work on it for minutes; that
+belongs in the extension, on the reader's computer. And a match by title alone, which picks the wrong episode of a show
+that repeats its names.

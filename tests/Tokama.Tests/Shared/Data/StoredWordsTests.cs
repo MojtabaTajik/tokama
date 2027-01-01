@@ -26,9 +26,10 @@ public sealed class StoredWordsTests
     private static readonly string[] _books =
     [
         """{"chapters":[{"title":"t","words":1,"blocks":[{"text":"a","sources":[2]},{"quote":"q","source":3,"seconds":4}],"full":[{"source":5,"why":"w"}],"checked":true}],"leftOut":6}""",
+        """{"chapters":[{"title":"t","words":1,"blocks":[{"quote":"q","source":3,"seconds":4,"transcript":true}],"full":[]}]}""",
     ];
 
-    private static readonly string[] _points = ["""[{"point":"p","quote":"q"}]"""];
+    private static readonly string[] _points = ["""[{"point":"p","quote":"q"}]""", """[{"point":"p","quote":"q","at":7}]"""];
 
     // A new required field must fail here: the app itself would read an old point with nothing in it.
     private static readonly JsonSerializerOptions _strict = new() { RespectRequiredConstructorParameters = true };
@@ -71,7 +72,7 @@ public sealed class StoredWordsTests
             picks.weight is one of exceptional high low med
             save_digest_notes.status is one of failed ok pending
             save_digest_notes.verdict is one of read summary
-            saves.kind is one of page video
+            saves.kind is one of episode page video
             """;
         using var db = new TokamaDbContext(
             new DbContextOptionsBuilder<TokamaDbContext>().UseTokamaSqlite("Data Source=unused").Options);

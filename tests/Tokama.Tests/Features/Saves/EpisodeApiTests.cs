@@ -45,6 +45,19 @@ public sealed class EpisodeApiTests(TestDb db) : IClassFixture<TestDb>
             pieces.Select(p => (p!.T!.Value, p.Text!)));
     }
 
+    // One cue for a whole turn of a speaker: nothing of it is lost.
+    [Fact]
+    public void A_long_cue_becomes_several_pieces_of_its_time()
+    {
+        var said = string.Join(' ', Enumerable.Range(0, 500).Select(i => $"w{i}"));
+
+        var pieces = Subtitles.Read($"WEBVTT\n\n00:09.000 --> 00:10.000\n{said}\n" + new string('x', 2_500), webVtt: true);
+
+        Assert.Equal(said + " " + new string('x', 2_500), string.Join(' ', pieces.Take(pieces.Count - 2).Select(p => p!.Text))
+            + string.Concat(pieces.TakeLast(2).Select(p => p!.Text)));
+        Assert.All(pieces, p => Assert.Equal((9, true), (p!.T, p.Text!.Length <= 1000)));
+    }
+
     [Theory]
     [InlineData("1\n00:00:07,000 --> 00:00:08,000\nA SubRip line\n", false, "A SubRip line")]
     [InlineData("1\n00:00:07,000 --> 00:00:08,000\nA SubRip line\n", true, null)] // no header
@@ -114,6 +127,26 @@ public sealed class EpisodeApiTests(TestDb db) : IClassFixture<TestDb>
         {
             await AssertNoTranscriptAsync(h, response);
         }
+    }
+
+    [Theory]
+    [InlineData(true)] // under the same sound
+    [InlineData(false)] // by the page alone
+    public async Task A_later_feed_that_names_a_transcript_counts(bool bySound)
+    {
+        const string second = "https://show.example/podcast.xml";
+        var sound = bySound ? _sound : "https://cdn.example/a.mp3";
+        var site = new Site();
+        site.Text(_feed, Feed(Entry(sound, _page, _name, null)));
+        site.Text(second, Feed(Entry(sound, _page, _name, _vtt)));
+        site.Text(_vtt, _transcript);
+        await using var h = Host(site);
+        using var client = await h.ExtensionAsync();
+
+        using var response = await PostAsync(client, new { url = _page, sound = _sound, title = _name, feeds = new List<string> { _feed, second } });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal([_feed, second, _vtt], site.Requests);
     }
 
     [Theory]

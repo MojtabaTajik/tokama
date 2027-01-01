@@ -40,9 +40,7 @@ public static partial class FeedParser
     private const long _maxBaseCharacters = 5_000_000;
     private const int _maxAttributes = 1_000;
 
-    // Two spellings of the podcast namespace are in use.
     private const string _podcastNamespace = "https://podcastindex.org/namespace/1.0";
-    private const string _podcastNamespaceOld = "https://github.com/Podcastindex-org/podcast-namespace/blob/main/docs/1.0.md";
     private const int _maxTranscripts = 10; // one per language and format; more is not a podcast
     private const string _xmlnsNamespace = "http://www.w3.org/2000/xmlns/";
     private const string _xmlNamespace = "http://www.w3.org/XML/1998/namespace";
@@ -343,7 +341,7 @@ public static partial class FeedParser
         List<ParsedTranscript>? found = null;
         foreach (var extension in item.ElementExtensions)
         {
-            if (extension.OuterName != "transcript" || extension.OuterNamespace is not (_podcastNamespace or _podcastNamespaceOld))
+            if (extension.OuterName != "transcript" || extension.OuterNamespace != _podcastNamespace)
             {
                 continue;
             }
