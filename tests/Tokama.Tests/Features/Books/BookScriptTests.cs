@@ -63,6 +63,8 @@ public sealed class BookScriptTests(TestDb db, BrowserFixture browser) : IClassF
         var card = page.Locator($"#panel-all [data-pick-id='{pick}']");
         var last = card.Locator("[data-act='mark_read']");
         var before = (await last.BoundingBoxAsync())!;
+        var source = (await card.Locator(".digest-page-pick__meta").BoundingBoxAsync())!;
+        Assert.True(source.Width >= 112, $"the source is squeezed to {source.Width}"); // else the buttons take a new line
 
         await card.Locator("[data-act='worth_it']").ClickAsync();
 

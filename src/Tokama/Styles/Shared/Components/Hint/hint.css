@@ -1,0 +1,15 @@
+/* What a press does, above a button that is an icon or a short word. The text is data-hint; an empty one shows nothing.
+   It is drawn by ::after with an empty alternative text, so that it adds nothing to the button's name.
+   data-hint-off: closed with Escape. data-hint-below: no room above. Both are set by the script of the buttons. */
+.hint { position: relative; scroll-margin-block-start: var(--space-8); }
+.hint:not([data-hint=""])::after {
+  content: attr(data-hint); content: attr(data-hint) / ""; position: absolute; right: 0; bottom: calc(100% + var(--space-2)); z-index: 5;
+  width: max-content; max-width: 300px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-text); color: var(--color-bg);
+  font-size: var(--font-size-small); font-weight: var(--font-weight-medium); line-height: var(--line-height-heading); white-space: normal; text-align: left; pointer-events: none; opacity: 0; transition: opacity var(--duration-fast) var(--duration-fast);
+}
+/* A narrow screen has its buttons near the left edge: a long hint wraps. */
+@media (max-width: 720px) { .hint:not([data-hint=""])::after { max-width: min(200px, 50vw); } }
+.hint[data-hint-below]::after { top: calc(100% + var(--space-2)); bottom: auto; }
+@media (hover: hover) { .hint:hover::after { opacity: 1; } }
+.hint:focus-visible::after { opacity: 1; transition-delay: 0s; }
+.hint[data-hint-off]::after { display: none; }

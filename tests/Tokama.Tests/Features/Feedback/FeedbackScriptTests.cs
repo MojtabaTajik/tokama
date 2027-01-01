@@ -400,21 +400,193 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
     }
 
     [Fact]
-    public async Task The_tooltip_of_the_thumb_names_the_chosen_reason()
+    public async Task A_hint_says_what_a_press_does_on_every_copy_and_is_not_part_of_the_name()
+    {
+        await using var screen = await OpenAsync(clock: true);
+        await screen.PauseAsync();
+        var up = Screen.Button(screen.Card, "worth_it");
+        var down = Screen.Button(screen.Card, "not_interested");
+        var read = Screen.Button(screen.Card, "mark_read");
+        async Task HintsAsync(ILocator card, string worth, string not, string check)
+        {
+            await Expect(Screen.Button(card, "worth_it")).ToHaveAttributeAsync("data-hint", worth);
+            await Expect(Screen.Button(card, "not_interested")).ToHaveAttributeAsync("data-hint", not);
+            await Expect(Screen.Button(card, "mark_read")).ToHaveAttributeAsync("data-hint", check);
+        }
+
+        await HintsAsync(screen.Card, "Worth it", "Not interested", ""); // the words "Mark read" are on the button
+        await Expect(read).ToHaveTextAsync("Mark read", new() { UseInnerText = true });
+        await Expect(screen.Card.Locator("[title]")).ToHaveCountAsync(0);
+
+        await screen.PressAsync("worth_it");
+        await HintsAsync(screen.Card, "Undo “Worth it”", "Not interested", "");
+        await up.HoverAsync();
+        await Expect(up).ToHaveAccessibleNameAsync("Worth it"); // the hint is drawn, and is no second name
+        await screen.PressAsync("worth_it");
+        await HintsAsync(screen.Card, "Worth it", "Not interested", "");
+
+        await screen.PressAsync("not_interested");
+        await Expect(down).ToHaveAttributeAsync("data-hint", ""); // it looks pressed, and a press only closes
+        await screen.ReasonAsync("shallow");
+        await HintsAsync(screen.Card, "Worth it", "Undo “Not interested · Shallow”", "");
+        await HintsAsync(screen.Copy, "Worth it", "Undo “Not interested · Shallow”", "");
+        await Expect(down).ToHaveAccessibleNameAsync("Not interested · Shallow");
+
+        await screen.PressAsync("mark_read");
+        await Expect(read).ToHaveTextAsync("Read", new() { UseInnerText = true });
+        await Expect(read).ToHaveAccessibleNameAsync("Read");
+        foreach (var button in new[] { down, read }) // both pressed: the accent of the light theme
+        {
+            await Expect(button).ToHaveCSSAsync("color", "rgb(26, 79, 224)");
+        }
+        await HintsAsync(screen.Copy, "Worth it", "Undo “Not interested · Shallow”", "Mark as unread");
+
+        await screen.Page.Clock.RunForAsync(1000);
+        await screen.AnsweredAsync(2);
+        await screen.Page.ReloadAsync();
+        await HintsAsync(screen.Card, "Worth it", "Undo “Not interested · Shallow”", "Mark as unread"); // as the server renders
+    }
+
+    [Fact]
+    public async Task A_failed_save_puts_the_hint_back()
     {
         await using var screen = await OpenAsync();
-        var thumb = Screen.Button(screen.Card, "not_interested");
-        await Expect(thumb).ToHaveAttributeAsync("title", "Not interested");
+        await screen.Page.RouteAsync("**/api/feedback", r => r.FulfillAsync(new() { Status = 400 }));
+
+        await screen.PressAsync("worth_it");
+
+        await Expect(screen.Card.Locator("[data-feedback-error]")).ToBeVisibleAsync();
+        await Expect(Screen.Button(screen.Card, "worth_it")).ToHaveAttributeAsync("data-hint", "Worth it");
+        await Expect(Screen.Button(screen.Copy, "worth_it")).ToHaveAttributeAsync("data-hint", "Worth it");
+    }
+
+    [Fact]
+    public async Task The_keyboard_shows_a_hint_and_Escape_hides_it_and_still_cancels_the_reasons()
+    {
+        await using var screen = await OpenAsync();
+        var up = Screen.Button(screen.Card, "worth_it");
+        var down = Screen.Button(screen.Card, "not_interested");
+        await screen.Card.Locator("[data-panel-link]").FocusAsync();
+
+        await screen.Page.Keyboard.PressAsync("Tab");
+        await Expect(up).ToBeFocusedAsync();
+        await HintIsAsync(up, "1");
+        await screen.Page.Keyboard.PressAsync("Escape");
+        await HintIsAsync(up, "none");
+        await screen.Page.Keyboard.PressAsync("Tab");
+        await screen.Page.Keyboard.PressAsync("Shift+Tab");
+        await HintIsAsync(up, "1"); // back again, it says it again
+
+        await screen.Page.Keyboard.PressAsync("Tab");
+        await screen.Page.Keyboard.PressAsync("Enter");
+        await Expect(screen.Card.Locator("[data-feedback-reasons]")).ToBeVisibleAsync();
+        await Expect(down).ToBeFocusedAsync();
+        await screen.Page.Keyboard.PressAsync("Escape");
+        await Expect(screen.Card.Locator("[data-feedback-reasons]")).ToBeHiddenAsync();
+    }
+
+    [Fact]
+    public async Task A_click_that_moves_the_focus_to_a_thumb_opens_no_hint_until_the_pointer_comes()
+    {
+        await using var screen = await OpenAsync();
+        var up = Screen.Button(screen.Card, "worth_it");
+        var down = Screen.Button(screen.Card, "not_interested");
 
         await screen.PressAsync("not_interested");
         await screen.ReasonAsync("shallow");
+        await screen.Page.Mouse.MoveAsync(0, 0);
+        await Expect(down).ToBeFocusedAsync();
+        await HintIsAsync(down, "none");
+        await down.HoverAsync();
+        await HintIsAsync(down, "1");
 
-        await Expect(thumb).ToHaveAttributeAsync("title", "Not interested · Shallow");
-        await Expect(screen.Card.Locator("[data-feedback-saved]")).ToBeVisibleAsync(); // the server has it
-        await screen.Page.ReloadAsync();
-        await Expect(thumb).ToHaveAttributeAsync("title", "Not interested · Shallow");
-        await screen.PressAsync("worth_it");
-        await Expect(thumb).ToHaveAttributeAsync("title", "Not interested");
+        await screen.PressAsync("undo");
+        await screen.Page.Mouse.MoveAsync(0, 0);
+        await Expect(up).ToBeFocusedAsync();
+        await HintIsAsync(up, "none");
+    }
+
+    /// <summary>The hint is a pseudo-element: waits until it is not drawn ("none") or has this opacity.</summary>
+    private static async Task HintIsAsync(ILocator button, string expected) => await button.Page.WaitForFunctionAsync(
+        "([b, v]) => { const s = getComputedStyle(b, '::after'); return (s.display === 'none' || s.content === 'none' ? 'none' : s.opacity) === v; }",
+        new object[] { await button.ElementHandleAsync(), expected });
+
+    [Theory]
+    [InlineData(1280)]
+    [InlineData(390)]
+    [InlineData(320)]
+    public async Task The_longest_hint_stays_inside_the_window(int width)
+    {
+        await using var screen = await OpenAsync();
+        await screen.Page.SetViewportSizeAsync(width, 844);
+        await screen.PressAsync("not_interested");
+        await screen.ReasonAsync("already-knew");
+
+        foreach (var (tab, card) in new[] { ("all", screen.Card), ("earlier", screen.Row) })
+        {
+            if (tab == "earlier")
+            {
+                await screen.Page.EvaluateAsync("location.hash = 'earlier'");
+                await Screen.Button(card, "not_interested").ClickAsync();
+                await card.Locator("[data-reason=already-knew]").ClickAsync();
+            }
+
+            var button = Screen.Button(card, "not_interested");
+            await screen.Page.Mouse.MoveAsync(0, 0);
+            await button.HoverAsync(); // the click on the reason left the hint closed until the pointer comes
+            var left = await button.EvaluateAsync<double>(
+                "b => b.getBoundingClientRect().right - parseFloat(getComputedStyle(b, '::after').width)"); // border-box
+            Assert.True(left >= 0, $"{tab} at {width}: the hint starts at {left}");
+
+            // At the window's top edge it opens downwards.
+            await button.EvaluateAsync("b => { document.body.style.paddingBottom = '100vh'; scrollBy(0, b.getBoundingClientRect().top - 8); }");
+            await screen.Page.Mouse.MoveAsync(0, 0);
+            await button.HoverAsync();
+            await Expect(button).ToHaveAttributeAsync("data-hint-below", "");
+            await button.EvaluateAsync("b => scrollBy(0, b.getBoundingClientRect().top - 300)");
+            await screen.Page.Mouse.MoveAsync(0, 0);
+            await button.HoverAsync();
+            await Expect(button).Not.ToHaveAttributeAsync("data-hint-below", "");
+        }
+    }
+
+    [Fact]
+    public async Task A_read_pick_is_dashed_and_plain_and_keeps_its_ring_while_its_panel_is_open()
+    {
+        await using var screen = await OpenAsync();
+        var title = screen.Card.Locator("h2");
+        await screen.PressAsync("mark_read");
+
+        await Expect(screen.Card).ToHaveCSSAsync("border-top-style", "dashed");
+        await Expect(screen.Card).ToHaveCSSAsync("box-shadow", "none");
+        await Expect(title).ToHaveCSSAsync("font-weight", "400");
+
+        await screen.Card.Locator("[data-panel-link]").ClickAsync();
+        await Expect(screen.Card).ToHaveCSSAsync("border-top-style", "solid");
+        await Expect(screen.Card).Not.ToHaveCSSAsync("box-shadow", "none");
+
+        await screen.Detail.Locator("[data-panel-close]").ClickAsync();
+        await screen.ShowAsync("earlier");
+        var rowTitle = screen.Row.Locator(".row__title");
+        await Screen.Button(screen.Row, "mark_read").ClickAsync();
+        await Expect(rowTitle).ToHaveCSSAsync("font-weight", "400");
+        await Screen.Button(screen.Row, "mark_read").ClickAsync();
+        await Expect(rowTitle).ToHaveCSSAsync("font-weight", "500");
+    }
+
+    [Fact]
+    public async Task On_a_phone_the_three_buttons_of_the_panel_share_one_line()
+    {
+        await using var screen = await OpenAsync();
+        await screen.Page.SetViewportSizeAsync(390, 844);
+        await screen.Card.Locator("[data-panel-link]").ClickAsync();
+        var tops = new List<float>();
+        foreach (var act in new[] { "worth_it", "not_interested", "mark_read" })
+        {
+            tops.Add((await Screen.Button(screen.Detail, act).BoundingBoxAsync())!.Y);
+        }
+
+        Assert.Single(tops.Distinct());
     }
 
     [Fact]
@@ -666,7 +838,7 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
             await PressedAsync(screen.Copy, "mark_read", read); // its tab is hidden: no visible words to read
             await Expect(screen.Card).ToHaveAttributeAsync("data-read", read ? "true" : "false");
             await Expect(screen.Copy).ToHaveAttributeAsync("data-read", read ? "true" : "false");
-            Assert.Null(await screen.Row.GetAttributeAsync("data-read"));
+            await Expect(screen.Row).ToHaveAttributeAsync("data-read", read ? "true" : "false");
             Assert.Equal(before, await count.InnerTextAsync());
             Assert.Equal(read, await ReadAsync(screen.Pick));
             Assert.Equal(read, await ReadAsync(screen.Earlier));
