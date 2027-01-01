@@ -227,21 +227,15 @@
     if (ev.detail > 0 && focused !== target && focused?.classList.contains('hint')) focused.setAttribute('data-hint-off', '');
   });
   // A hint opens upwards, and downwards where the window's top edge would cut it. Escape closes it until the pointer or
-  // the focus leaves the button.
+  // the focus comes to the button anew.
   const place = (ev) => {
     const b = ev.target.closest('.hint');
     if (!b) return;
-    if (ev.type === 'pointerover' && !b.contains(ev.relatedTarget)) b.removeAttribute('data-hint-off'); // it comes anew
+    if (!b.contains(ev.relatedTarget)) b.removeAttribute('data-hint-off');
     b.toggleAttribute('data-hint-below', b.getBoundingClientRect().top < 64);
-  };
-  const back = (ev) => {
-    const b = ev.target.closest('.hint');
-    if (b && !b.contains(ev.relatedTarget)) b.removeAttribute('data-hint-off');
   };
   document.addEventListener('pointerover', place);
   document.addEventListener('focusin', place);
-  document.addEventListener('pointerout', back);
-  document.addEventListener('focusout', back);
   document.addEventListener('keydown', (ev) => {
     if (ev.key !== 'Escape') return;
     for (const b of document.querySelectorAll('.hint:hover, .hint:focus-visible')) b.setAttribute('data-hint-off', '');

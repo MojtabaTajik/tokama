@@ -49,13 +49,13 @@
 .digest-page-pick__summary, .digest-page-pick__why { color: var(--color-text-secondary); text-wrap: pretty; overflow-wrap: anywhere; }
 .digest-page-pick[data-read="true"] .digest-page-pick__title { font-weight: var(--font-weight-regular); color: var(--color-text-secondary); }
 .digest-page-pick[data-read="true"] .digest-page-pick__summary { color: var(--color-text-muted); }
-.digest-page-pick__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-height: var(--size-nav); margin-top: auto; }
+.digest-page-pick__foot { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-height: var(--size-nav); margin-top: auto; }
 .digest-page-pick__meta { display: flex; align-items: center; gap: var(--space-favicon); min-width: 0; font-size: var(--font-size-small); color: var(--color-text-muted); overflow-wrap: anywhere; }
 /* The buttons end where the text ends. */
 .digest-page-pick__actions { display: flex; flex: none; margin: 0 calc(var(--space-3) * -1) 0 auto; }
 /* Where less than this is left beside the buttons, they take a line of their own. The source and "Saved" have the same
    share, so that a press does not move the buttons to another line. */
-.digest-page-pick__foot > .digest-page-pick__meta, .digest-page-pick__foot > .digest-page__saved { flex: 1 1 112px; }
+.digest-page-pick__foot > .digest-page-pick__meta, .digest-page-pick__foot > .digest-page__saved { flex: 1 1 160px; }
 /* The check has its word. Its width holds "Mark read", so that the thumbs do not move when it says "Read". */
 .digest-page-pick__read { min-width: 112px; min-height: var(--size-nav); gap: var(--space-2); padding: 0 var(--space-3); border-color: transparent; color: var(--color-text-muted); }
 .digest-page-pick__read:hover { color: var(--color-text); }
@@ -97,6 +97,9 @@
 .digest-page-detail__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 
 @media (min-width: 721px) {
+  /* In an Earlier row "Saved" wraps, so that it takes little from the title beside it and its button stays near the
+     pointer. On a phone it has a line of its own. */
+  .digest-page__earlier .digest-page__saved { max-width: 112px; }
   /* The three lists have their links in the side bar, and one that is open is a page of its own. */
   .digest-page__tab--section, .digest-page__rail--lists { display: none; }
   .digest-page__list-title + .digest-page__panel-note { margin-top: calc(var(--space-4) * -1); }

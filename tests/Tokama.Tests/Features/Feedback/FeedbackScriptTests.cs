@@ -486,6 +486,23 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
     }
 
     [Fact]
+    public async Task A_hint_closed_with_Escape_stays_closed_when_the_pointer_leaves_the_focused_button()
+    {
+        await using var screen = await OpenAsync();
+        var up = Screen.Button(screen.Card, "worth_it");
+        await screen.Card.Locator("[data-panel-link]").FocusAsync();
+        await screen.Page.Keyboard.PressAsync("Tab");
+        await up.HoverAsync();
+
+        await screen.Page.Keyboard.PressAsync("Escape");
+        await screen.Page.Mouse.MoveAsync(0, 0);
+
+        await HintIsAsync(up, "none");
+        await up.HoverAsync(); // the pointer comes anew
+        await HintIsAsync(up, "1");
+    }
+
+    [Fact]
     public async Task A_click_that_moves_the_focus_to_a_thumb_opens_no_hint_until_the_pointer_comes()
     {
         await using var screen = await OpenAsync();
@@ -547,6 +564,13 @@ public sealed class FeedbackScriptTests(TestDb db, BrowserFixture browser) : ICl
             await screen.Page.Mouse.MoveAsync(0, 0);
             await button.HoverAsync();
             await Expect(button).Not.ToHaveAttributeAsync("data-hint-below", "");
+
+            // The keyboard gets there too.
+            await screen.Page.Mouse.MoveAsync(0, 0);
+            await button.BlurAsync();
+            await button.EvaluateAsync("b => scrollBy(0, b.getBoundingClientRect().top - 8)");
+            await button.FocusAsync();
+            await Expect(button).ToHaveAttributeAsync("data-hint-below", "");
         }
     }
 
