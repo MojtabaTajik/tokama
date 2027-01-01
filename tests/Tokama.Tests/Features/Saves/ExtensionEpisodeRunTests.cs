@@ -195,6 +195,164 @@ public sealed class ExtensionEpisodeRunTests
     }
 
     [Fact]
+    public async Task A_sound_over_300_MB_says_so_and_offers_no_retry()
+    {
+        await using var run = await ExtensionRun.StartAsync();
+
+        await run.SaveAsync(ExtensionRun.SoundSite + "/huge.mp3");
+
+        Assert.Equal("large", Text(await run.UntilStateAsync("failed"), "reason"));
+        var words = await run.PopupTextAsync();
+        Assert.Contains("This sound file is larger than 300 MB. That’s too large to save.", words, StringComparison.Ordinal);
+        Assert.DoesNotContain("Try again", words, StringComparison.Ordinal);
+    }
+
+    // An older Tokama answers 404, above. No level under this extension's exists yet.
+    [Fact]
+    public async Task A_newer_Tokama_asks_for_a_newer_extension()
+    {
+        await using var run = await ExtensionRun.StartAsync();
+        run.Level = "3";
+
+        await run.SaveAsync(_sound);
+
+        await run.UntilStateAsync("failed");
+        Assert.Contains("Update the extension", await run.PopupTextAsync(), StringComparison.Ordinal);
+    }
+
+    // A slow answer about one episode holds nothing else up.
+    [Fact]
+    public async Task Cancel_and_progress_do_not_wait_for_another_episodes_question()
+    {
+        await using var run = await ExtensionRun.StartAsync(delay: 700);
+        var answer = run.Answer;
+        using var held = new ManualResetEventSlim();
+        run.Answer = sent =>
+        {
+            if (sent.Body.Contains("The slow one", StringComparison.Ordinal))
+            {
+                held.Wait(TimeSpan.FromSeconds(60));
+            }
+
+            return answer(sent);
+        };
+        await run.SaveAsync(_longSound);
+        await run.UntilStateAsync("running");
+        await run.SaveAsync(_sound, "The slow one");
+        await run.UntilStateAsync("looking", index: 1);
+
+        await run.UntilAsync(job => job.TryGetProperty("done", out var done) && done.GetDouble() > 30);
+        await run.SendAsync(new { to = "background", cmd = "cancel", id = Text((await run.JobsAsync())[0], "id") });
+
+        var job = Assert.Single(await run.JobsAsync());
+        Assert.Equal("looking", Text(job, "state"));
+        Assert.Equal(0, await run.DocumentsAsync());
+        held.Set();
+        await run.UntilStateAsync("saved");
+    }
+
+    [Fact]
+    public async Task A_second_Save_of_the_same_sound_starts_nothing()
+    {
+        await using var run = await ExtensionRun.StartAsync(delay: 300);
+
+        await run.SaveAsync(_longSound);
+        await run.SaveAsync(_longSound);
+
+        await run.UntilStateAsync("saved");
+        Assert.Single(await run.JobsAsync());
+        Assert.Equal(2, run.Requests.Count);
+    }
+
+    [Fact]
+    public async Task No_piece_of_text_is_longer_than_Tokama_takes()
+    {
+        await using var run = await ExtensionRun.StartAsync("run-on");
+
+        await run.SaveAsync(_sound);
+
+        await run.UntilStateAsync("saved");
+        using var saved = JsonDocument.Parse(run.Requests.Last().Body);
+        var pieces = saved.RootElement.GetProperty("segments").EnumerateArray().Select(s => s.GetProperty("text").GetString()!.Length);
+        Assert.Equal([1000, 1000, 500], pieces);
+    }
+
+    [Fact]
+    public async Task The_hidden_document_is_closed_after_a_run_and_after_Cancel()
+    {
+        await using var run = await ExtensionRun.StartAsync(delay: 300);
+        await run.SaveAsync(_sound);
+        await run.UntilStateAsync("saved");
+        await ExtensionRun.UntilTrueAsync(async () => await run.DocumentsAsync() == 0);
+
+        await run.SaveAsync(_longSound);
+        var job = await run.UntilAsync(job => Text(job, "state") == "running", index: 1);
+        await ExtensionRun.UntilTrueAsync(async () => await run.DocumentsAsync() == 1);
+        await run.SendAsync(new { to = "background", cmd = "cancel", id = Text(job, "id") });
+
+        Assert.Equal(0, await run.DocumentsAsync());
+    }
+
+    [Fact]
+    public async Task An_episode_whose_hidden_document_is_gone_starts_again()
+    {
+        await using var run = await ExtensionRun.StartAsync(delay: 300);
+        await run.SaveAsync(_longSound);
+        await ExtensionRun.UntilTrueAsync(async () => await run.DocumentsAsync() == 1);
+        await run.EvaluateAsync<object?>("() => chrome.offscreen.closeDocument()");
+
+        await run.SendAsync(new { to = "background", cmd = "open" });
+
+        await run.UntilStateAsync("saved");
+        Assert.Equal(2, (await run.JobsAsync())[0].GetProperty("attempts").GetInt32());
+    }
+
+    [Fact]
+    public async Task A_text_on_its_way_is_sent_again_after_the_service_worker_ended()
+    {
+        await using var run = await ExtensionRun.StartAsync();
+        var answer = run.Answer;
+        using var held = new ManualResetEventSlim();
+        var sends = 0;
+        run.Answer = sent =>
+        {
+            if (HasText(sent) && Interlocked.Increment(ref sends) == 1)
+            {
+                held.Wait(TimeSpan.FromSeconds(60));
+            }
+
+            return answer(sent);
+        };
+        await run.SaveAsync(_sound);
+        await ExtensionRun.UntilTrueAsync(() => Task.FromResult(Volatile.Read(ref sends) == 1));
+
+        await run.StopWorkerAsync();
+        await run.SendAsync(new { to = "background", cmd = "open" });
+
+        await run.UntilStateAsync("saved");
+        Assert.Equal(2, Volatile.Read(ref sends));
+        held.Set();
+    }
+
+    [Fact]
+    public async Task The_check_mark_goes_for_the_episode_that_the_popup_showed_and_stays_for_the_others()
+    {
+        await using var run = await ExtensionRun.StartAsync();
+        await run.SaveAsync(_sound);
+        await run.UntilStateAsync("saved");
+        await run.SaveAsync(ExtensionRun.SoundSite + "/300.mp3", "The second one");
+        await run.UntilStateAsync("saved", index: 1);
+
+        await run.PopupTextAsync();
+
+        await ExtensionRun.UntilTrueAsync(async () => (await run.JobsAsync())[1].GetProperty("seen").GetBoolean());
+        Assert.False((await run.JobsAsync())[0].GetProperty("seen").GetBoolean());
+        Assert.Equal("✓", await run.BadgeAsync());
+        await run.PopupTextAsync();
+        await ExtensionRun.UntilTrueAsync(async () => await run.BadgeAsync() == "");
+    }
+
+    [Fact]
     public async Task A_site_that_needs_Chromes_permission_waits_for_the_reader()
     {
         await using var run = await ExtensionRun.StartAsync();

@@ -27,15 +27,17 @@
 <div class="site__prose">
 <div class="site__part">
 <h1 class="site__prose-title">Privacy</h1>
-<p class="site__note">Last changed: 31 December 2026</p>
+<p class="site__note">Last changed: 1 January 2027</p>
 <p class="site__text">Tokama is an app you run on your own machine. The people who make it run no server for it, so they get nothing from you: no account, no usage data, no saved pages.</p></div>
 <section class="site__part">
 <h2 class="site__subheading">Save to Tokama, the Chrome extension</h2>
 <ul class="site__points">
 <li>When you press Save, the extension sends the page’s address, title and text to your own Tokama, at the address you connected it to. For a YouTube video it sends the transcript instead of the page’s text. It sends them nowhere else.</li>
+<li>When you save a podcast episode, it sends your Tokama the page’s address, the sound’s address, the episode’s name and length, the page’s feed addresses and the transcript. Where there is no transcript yet, it loads the sound from the sound’s own site and turns it into text on your computer. The sound is never sent to your Tokama or to anybody else.</li>
+<li>The first time it does that, it downloads a speech model from Hugging Face. The sound’s site and Hugging Face see your network address, as with any download.</li>
 <li>When you connect it, and at times later when you open its options or after an update, it tells your Tokama the names of your browser and your operating system, so that you can tell your browsers apart in the settings.</li>
 <li>It keeps the address of your Tokama and a connection code in the browser. Disconnect removes both.</li>
-<li>It reads a page only when you press Save. It doesn’t follow which pages you visit, and it has no analytics and no advertising in it.</li>
+<li>When you open its window, it looks for sounds on the page in front of you, and sends nothing. It reads the page’s text only when you press Save. It doesn’t follow which pages you visit, and it has no analytics and no advertising in it.</li>
 <li>Nothing is sold, and nothing is passed to anybody else.</li>
 </ul>
 </section>

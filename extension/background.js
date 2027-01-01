@@ -5,12 +5,17 @@
 // An episode's states: looking (does Tokama have it, or a ready transcript?), ask and asked (Chrome's permission for the
 // sound's site: before and after the question), waiting, running, sending, saved, already, unsent (the text is kept),
 // failed.
-import { call, forget, inRange, keepLevel, levelOf, pattern, read } from './tokama.js';
+import { LEVEL, call, forget, inRange, keepLevel, levelOf, pattern, read } from './tokama.js';
 
 const OFFSCREEN = 'offscreen.html';
-let turn = Promise.resolve();
-// One change of the list at a time.
-const serial = (work) => (turn = turn.then(work, work));
+// Work that must not overlap waits in a line of its own: one for the list, one for the hidden document. Nothing else
+// waits: a slow answer about one episode holds no other up.
+function line() {
+  let turn = Promise.resolve();
+  return (work) => (turn = turn.then(work, work));
+}
+const oneChange = line();
+const oneDocument = line();
 
 const list = async () => (await chrome.storage.local.get(['episodes'])).episodes ?? [];
 
@@ -33,18 +38,34 @@ function badge(jobs) {
   chrome.action.setBadgeTextColor({ color: '#FFFFFF' });
 }
 
-async function change(edit) {
-  const jobs = edit(await list()) ?? [];
+const change = (edit) => oneChange(async () => {
+  const jobs = edit(await list());
   await chrome.storage.local.set({ episodes: jobs });
   badge(jobs);
   return jobs;
-}
+});
 
-// Changes one episode, if it is still there: it may have been cancelled meanwhile.
-const set = (id, values) => change((jobs) => jobs.map((job) => (job.id === id ? { ...job, ...values } : job)));
+// Changes one episode, if it is still there (it may have been cancelled meanwhile) and in the state that `from` names.
+const set = (id, values, ...from) =>
+  change((jobs) => jobs.map((job) => (job.id === id && (!from.length || from.includes(job.state)) ? { ...job, ...values } : job)));
 const find = async (id) => (await list()).find((job) => job.id === id);
 const done = (id, state, values = {}) => set(id, { state, seen: false, ...values });
 const fail = (id, reason, values = {}) => done(id, 'failed', { reason, segments: undefined, ...values });
+
+// Runs work on one episode, unless that work is already under way for it.
+const busy = new Set();
+async function once(work, id) {
+  const key = `${work.name} ${id}`;
+  if (busy.has(key)) return;
+  busy.add(key);
+  try {
+    await work(id);
+  } catch (error) {
+    console.error(error);
+  } finally {
+    busy.delete(key);
+  }
+}
 
 const working = () => chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] }).then((found) => found.length > 0);
 
@@ -52,16 +73,22 @@ async function stopWork() {
   if (await working()) await chrome.offscreen.closeDocument();
 }
 
-// Starts the next waiting episode when none is being worked on. One document for each: closing it is Cancel.
-async function pump() {
-  const jobs = await list();
-  if (jobs.some((job) => job.state === 'running')) return;
-  const next = jobs.find((job) => job.state === 'waiting');
-  if (!next) return;
+// The hidden document, one for each running episode: closing it is Cancel. Closes the one whose episode is over and
+// starts the next waiting one.
+const pump = () => oneDocument(async () => {
+  const running = (await list()).find((job) => job.state === 'running');
+  if (running) {
+    if (await working()) return;
+    // Chrome closed the document: once more from the start.
+    if (running.attempts < 3) await set(running.id, { state: 'waiting' }, 'running');
+    else await fail(running.id, 'stopped');
+  }
   await stopWork();
+  const next = (await list()).find((job) => job.state === 'waiting');
+  if (!next) return;
   await set(next.id, { state: 'running', phase: 'sound', done: 0, total: 0, attempts: (next.attempts ?? 0) + 1 });
   await chrome.offscreen.createDocument({ url: OFFSCREEN, reasons: ['WORKERS'], justification: 'Transcribe the sound of a podcast episode' });
-}
+});
 
 // An answer of Tokama about an episode: its level, status and body. Level null: something else answered, or nothing.
 async function ask(connection, body) {
@@ -69,21 +96,20 @@ async function ask(connection, body) {
   const level = levelOf(response);
   if (level === null) return { level };
   await keepLevel(connection.code, level);
-  return {
-    level, status: response.status, retry: response.headers.get('Retry-After'),
-    body: await response.json().catch(() => null),
-  };
+  return { level, status: response.status, body: await response.json().catch(() => null) };
 }
 
 // Why an answer that is not "saved" stops the episode.
 async function refusal(connection, answer) {
   if (answer.level === null || answer.status >= 500) return { why: 'unreachable' };
-  if (!inRange(answer.level) || answer.status === 404) return { why: 'outdated' };
+  // As the popup's showUpdate: a higher level means that the extension is the old one.
+  if (!inRange(answer.level)) return { why: answer.level < LEVEL ? 'outdated' : 'extension' };
+  if (answer.status === 404) return { why: 'outdated' };
   if (answer.status === 401) {
     await forget(connection.code);
     return { why: 'refused' };
   }
-  if (answer.status === 429) return { why: 'limit', limit: answer.body?.limit, retry: Number(answer.retry) || 0 };
+  if (answer.status === 429) return { why: 'limit', limit: answer.body?.limit };
   return { why: answer.status === 400 ? 'rejected' : 'unreachable' };
 }
 
@@ -111,7 +137,7 @@ async function look(id) {
   if (!job) return;
   if (!connection.code) return fail(id, 'refused');
   const answer = await ask(connection, payload(job.episode));
-  if (answer.status === 201) await set(id, { ready: true });
+  if (answer.status === 201 && inRange(answer.level)) await set(id, { ready: true });
   if (await accepted(id, answer)) return;
   if (answer.status !== 200 || answer.body?.state !== 'no_transcript' || !inRange(answer.level)) {
     const { why, ...values } = await refusal(connection, answer);
@@ -139,11 +165,11 @@ async function reach(id) {
     stop.abort(); // only the status was wanted
   }
   if (status >= 200 && status < 300) {
-    await set(id, { state: 'waiting' });
+    await set(id, { state: 'waiting' }, 'looking');
     return pump();
   }
   if (status === null && !(await chrome.permissions.contains({ origins: [pattern(job.episode.sound)] }))) {
-    return set(id, { state: 'ask', seen: false, host: new URL(job.episode.sound).hostname });
+    return set(id, { state: 'ask', seen: false, host: new URL(job.episode.sound).hostname }, 'looking');
   }
   return fail(id, 'load');
 }
@@ -162,57 +188,61 @@ async function send(id) {
 }
 
 async function add(episode) {
-  const id = crypto.randomUUID();
-  await change((jobs) => [
-    // Its earlier entry goes: one for each sound. Others that are over and seen go too.
-    ...jobs.filter((job) => job.episode.sound !== episode.sound && !(job.seen && ['saved', 'already', 'failed'].includes(job.state))),
-    { id, episode, state: 'looking' },
-  ]);
-  await look(id);
+  let id;
+  await change((jobs) => {
+    // A second press while it is under way starts nothing.
+    const underWay = ['looking', 'waiting', 'running', 'sending'];
+    if (jobs.some((job) => job.episode.sound === episode.sound && underWay.includes(job.state))) return jobs;
+    id = crypto.randomUUID();
+    return [
+      // Its earlier entry goes: one for each sound. Others that are over and seen go too.
+      ...jobs.filter((job) => job.episode.sound !== episode.sound && !(job.seen && ['saved', 'already', 'failed'].includes(job.state))),
+      { id, episode, state: 'looking' },
+    ];
+  });
+  // Not awaited: the popup has its answer once the episode is in the list.
+  if (id) once(look, id);
 }
 
-// What happened while this worker was not there. storage.session lasts as long as the browser runs with the extension
-// loaded: without its mark, the browser was closed (or the extension was reloaded) and the work is gone.
-async function recover() {
+// What happened while this worker was not there, once for each start. storage.session lasts as long as the browser runs
+// with the extension loaded: without its mark, the browser was closed (or the extension was reloaded) and the work is
+// gone.
+const started = (async () => {
   const { alive } = await chrome.storage.session.get(['alive']);
   await chrome.storage.session.set({ alive: true });
-  const jobs = await list();
-  if (!alive) {
-    await change(() => jobs
-      .filter((job) => job.state !== 'ask' && job.state !== 'asked')
-      .map((job) => (['looking', 'waiting', 'running'].includes(job.state)
-        ? { ...job, state: 'failed', reason: 'closed', seen: false }
-        : job)));
-  } else {
-    const running = jobs.find((job) => job.state === 'running');
-    // Chrome closed the document: once more from the start.
-    if (running && !(await working())) {
-      if (running.attempts < 3) await set(running.id, { state: 'waiting' });
-      else await fail(running.id, 'stopped');
-    }
-    for (const job of jobs.filter((job) => job.state === 'looking')) await look(job.id);
+  if (alive) return;
+  await change((jobs) => jobs
+    .filter((job) => job.state !== 'ask' && job.state !== 'asked')
+    .map((job) => (['looking', 'waiting', 'running'].includes(job.state)
+      ? { ...job, state: 'failed', reason: 'closed', seen: false }
+      : job)));
+})();
+
+// Takes up what stopped with an earlier worker or a closed document.
+async function recover() {
+  await started;
+  for (const job of await list()) {
+    if (job.state === 'looking') once(look, job.id);
+    if (job.state === 'sending') once(send, job.id);
   }
-  for (const job of await list()) if (job.state === 'sending') await send(job.id);
-  badge(await list());
+  await change((jobs) => jobs);
   await pump();
 }
 
 const commands = {
   save: ({ episode }) => add(episode),
   // The popup is about to let Chrome ask.
-  asked: ({ id }) => set(id, { state: 'asked' }),
+  asked: ({ id }) => set(id, { state: 'asked' }, 'ask'),
   cancel: async ({ id }) => {
-    const job = await find(id);
-    await change((jobs) => jobs.filter((other) => other.id !== id));
-    if (job?.state === 'running') await stopWork();
+    await change((jobs) => jobs.filter((job) => job.id !== id));
     await pump();
   },
   retry: async ({ id }) => {
     const job = await find(id);
-    if (job?.state === 'unsent') return send(id);
-    if (job) {
-      await set(id, { state: 'looking', attempts: 0, reason: undefined, done: 0, total: 0 });
-      await look(id);
+    if (job?.state === 'unsent') once(send, id);
+    if (job?.state === 'failed') {
+      await set(id, { state: 'looking', attempts: 0, reason: undefined, done: 0, total: 0 }, 'failed');
+      once(look, id);
     }
   },
   // The popup showed what is over.
@@ -225,31 +255,19 @@ const work = {
     const job = (await list()).find((job) => job.state === 'running');
     return job ? { id: job.id, sound: job.episode.sound } : {};
   },
-  progress: async ({ id, phase, done: part, total }) => {
-    if ((await find(id))?.state === 'running') await set(id, { phase, done: part ?? 0, total: total ?? 0 });
-    return {};
-  },
+  progress: ({ id, phase, done: part, total }) => set(id, { phase, done: part ?? 0, total: total ?? 0 }, 'running').then(() => ({})),
   // Kept before it is sent: from here on nothing that closes loses it.
   text: async ({ id, segments, seconds }) => {
-    const job = await find(id);
-    if (job?.state === 'running') {
-      await set(id, { state: 'sending', segments, episode: { ...job.episode, seconds } });
-      serial(async () => {
-        await stopWork();
-        await send(id);
-        await pump();
-      });
-    }
+    await change((jobs) => jobs.map((job) => (job.id === id && job.state === 'running'
+      ? { ...job, state: 'sending', segments, episode: { ...job.episode, seconds } }
+      : job)));
+    once(send, id);
+    pump();
     return {};
   },
   failed: async ({ id, reason }) => {
-    if ((await find(id))?.state === 'running') {
-      await fail(id, reason);
-      serial(async () => {
-        await stopWork();
-        await pump();
-      });
-    }
+    if ((await find(id))?.state === 'running') await fail(id, reason);
+    pump();
     return {};
   },
 };
@@ -259,7 +277,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (sender.id !== chrome.runtime.id || message?.to !== 'background') return false;
   const run = message.type ? work[message.type] : commands[message.cmd];
   if (!run) return false;
-  serial(() => run(message)).then((answer) => reply(answer ?? {}), (error) => {
+  started.then(() => run(message)).then((answer) => reply(answer ?? {}), (error) => {
     console.error(error);
     reply({});
   });
@@ -267,16 +285,17 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 });
 
 // Chrome's question for a site can close the popup: the answer "Allow" arrives here.
-chrome.permissions.onAdded.addListener(() => serial(async () => {
+chrome.permissions.onAdded.addListener(async () => {
+  await started;
   for (const job of await list()) {
     if ((job.state === 'ask' || job.state === 'asked') &&
         (await chrome.permissions.contains({ origins: [pattern(job.episode.sound)] }))) {
-      await set(job.id, { state: 'waiting' });
+      await set(job.id, { state: 'waiting' }, 'ask', 'asked');
     }
   }
   await pump();
-}));
+});
 
 // So that the browser's start runs this file, and the sign on the icon says what happened.
 chrome.runtime.onStartup.addListener(() => {});
-serial(recover);
+recover();

@@ -80,7 +80,8 @@ function words(job, waiting) {
     return ['', 'busy', 'Getting ready', 'Keep the browser open.', [cancel]];
   }
   if (state === 'asked') {
-    return ['warn', 'warn', 'Not saved', `Chrome didn’t let Tokama read sound from ${job.host}.`, [button('Ask again', 'allowSound', id)]];
+    return ['warn', 'warn', 'Not saved', `Chrome didn’t let Tokama read sound from ${job.host}.`,
+      [button('Ask again', 'allowSound', id), button('Cancel', 'cancelEpisode', id, ' button--quiet')]];
   }
   const open = () => {
     const element = make('a', 'button button--primary', 'Open Saved');
@@ -99,6 +100,7 @@ function words(job, waiting) {
     const why = {
       unreachable: 'Tokama couldn’t be reached.',
       outdated: 'Tokama needs an update.',
+      extension: 'The extension needs an update.',
       refused: 'This browser isn’t connected any more.',
       limit: `${saves(job.limit)}.`,
       rejected: 'Tokama didn’t accept it.',
@@ -109,6 +111,10 @@ function words(job, waiting) {
   switch (job.reason) {
     case 'load':
       return ['danger', 'danger', 'Not saved', 'The sound couldn’t be loaded. The site may be down, or it is protected.', [again('Try again')]];
+    case 'large':
+      return ['warn', 'warn', 'Not saved', 'This sound file is larger than 300 MB. That’s too large to save.', []];
+    case 'extension':
+      return ['warn', 'warn', 'Update the extension', 'Your Tokama is newer than this extension. Update the extension, then save again.', []];
     case 'long':
       return ['warn', 'warn', 'Not saved', 'This episode is longer than 6 hours. That’s too long to save.', []];
     case 'format':

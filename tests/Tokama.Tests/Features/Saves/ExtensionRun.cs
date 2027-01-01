@@ -30,7 +30,7 @@ internal sealed class ExtensionRun : IAsyncDisposable
     public const string ClosedSite = "http://closed.example";
 
     // The protocol of recognizer/engine.js. MODE: "talks" gives words for each piece of sound, "quiet" gives none,
-    // and "language" gives up as on a language that Tokama doesn't transcribe.
+    // "run-on" gives one piece of 2,500 characters without a space, and "language" gives up as on a language that Tokama doesn't transcribe.
     private const string _engine =
         """
         let pieces = 0;
@@ -38,6 +38,7 @@ internal sealed class ExtensionRun : IAsyncDisposable
           if (data.pcm) await new Promise((done) => setTimeout(done, DELAY));
           if (data.pcm && MODE === 'language') return postMessage({ failed: 'language' });
           const words = data.pcm && MODE === 'talks' ? [{ start: pieces++ * 31.4, text: 'made up words '.repeat(20).trim() }] : [];
+          if (data.pcm && MODE === 'run-on' && !pieces++) words.push({ start: 0, text: 'x'.repeat(2500) });
           postMessage({ segments: words });
         };
         """;
@@ -62,6 +63,9 @@ internal sealed class ExtensionRun : IAsyncDisposable
         sent.Body.Contains("\"segments\"", StringComparison.Ordinal)
             ? (201, """{"id":7,"state":"saved"}""")
             : (200, """{"state":"no_transcript"}""");
+
+    /// <summary>The level that Tokama's answers name.</summary>
+    public string Level { get; set; } = "1";
 
     /// <summary>When set, Tokama's requests go to this host and <see cref="Answer"/> is not used.</summary>
     public HttpClient? Host { get; set; }
@@ -114,6 +118,21 @@ internal sealed class ExtensionRun : IAsyncDisposable
     {
         var jobs = await EvaluateAsync<JsonElement>("async () => (await chrome.storage.local.get(['episodes'])).episodes ?? []");
         return [.. jobs.EnumerateArray()];
+    }
+
+    /// <summary>The hidden documents that are open.</summary>
+    public Task<int> DocumentsAsync() =>
+        EvaluateAsync<int>("async () => (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length");
+
+    /// <summary>Waits until <paramref name="wanted"/> holds.</summary>
+    public static async Task UntilTrueAsync(Func<Task<bool>> wanted)
+    {
+        for (var i = 0; i < 600 && !await wanted(); i++)
+        {
+            await Task.Delay(50, Ct);
+        }
+
+        Assert.True(await wanted());
     }
 
     public Task<string> BadgeAsync() => EvaluateAsync<string>("() => chrome.action.getBadgeText({})");
@@ -261,6 +280,16 @@ internal sealed class ExtensionRun : IAsyncDisposable
                 headers.AccessControlAllowOrigin = "*";
             }
 
+            // A sound that says it is over 300 MB: nothing more of it needs to arrive.
+            if (path == "/huge.mp3")
+            {
+                http.Response.ContentLength = (300L * 1024 * 1024) + 1;
+                await http.Response.Body.WriteAsync(Mp3(1, low: true), Ct);
+                await http.Response.Body.FlushAsync(Ct);
+                await Task.Delay(Timeout.Infinite, http.RequestAborted).ContinueWith(_ => { }, TaskScheduler.Default);
+                return;
+            }
+
             // The name says what is there: "/3000.mp3" is 3000 frames, "/3000.m4a" is not sound, any other is not there.
             if (!int.TryParse(Path.GetFileNameWithoutExtension(path), out var frames))
             {
@@ -292,7 +321,7 @@ internal sealed class ExtensionRun : IAsyncDisposable
         if (Host is null)
         {
             (status, body) = Answer(sent);
-            headers["Tokama-Api"] = "1";
+            headers["Tokama-Api"] = Level;
         }
         else
         {

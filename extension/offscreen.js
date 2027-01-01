@@ -40,12 +40,14 @@ async function load(address) {
     wait();
     const response = await fetch(address, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: stop.signal });
     if (!response.ok) throw new Failure('load');
+    // Where the site says the size first, nothing of a file that is too large is loaded.
+    if (Number(response.headers.get('Content-Length')) > LIMIT) throw new Failure('large');
     const parts = [];
     let size = 0;
     for await (const part of response.body) {
       wait();
       size += part.length;
-      if (size > LIMIT) throw new Failure('load');
+      if (size > LIMIT) throw new Failure('large');
       parts.push(part);
     }
     return new Blob(parts);
@@ -53,6 +55,7 @@ async function load(address) {
     throw error instanceof Failure ? error : new Failure('load');
   } finally {
     clearTimeout(timer);
+    stop.abort(); // what is left of a file that was given up
   }
 }
 

@@ -111,6 +111,9 @@ public sealed class ExtensionEpisodePopupTests(BrowserFixture browser) : IClassF
         { "failed", """{"reason":"rejected"}""", "Not saved", "Tokama didn’t accept this episode." },
         { "failed", """{"reason":"limit"}""", "Not saved", "Too many requests. You can save again later." },
         { "failed", """{"reason":"limit","limit":30}""", "That’s 30 saves today", "You can save again later." },
+        { "failed", """{"reason":"large"}""", "Not saved", "This sound file is larger than 300 MB. That’s too large to save." },
+        { "failed", """{"reason":"extension"}""", "Update the extension", "Your Tokama is newer than this extension. Update the extension, then save again." },
+        { "unsent", """{"why":"extension"}""", "Transcribed, but not saved yet", "The extension needs an update. The text is kept." },
         { "failed", """{"reason":"long"}""", "Not saved", "This episode is longer than 6 hours. That’s too long to save." },
     };
 
@@ -191,6 +194,19 @@ public sealed class ExtensionEpisodePopupTests(BrowserFixture browser) : IClassF
         await Expect(Box(popup)).ToContainTextAsync("Chrome will ask if Tokama may read sound");
         await popup.Page.EvaluateAsync("() => window.answer(false)");
         await Expect(Box(popup)).ToContainTextAsync("Chrome didn’t let Tokama read sound from sound.example.");
+    }
+
+    // Every box that stays can be closed.
+    [Fact]
+    public async Task A_refused_permission_can_be_let_go()
+    {
+        await using var popup = await OpenAsync(new { url = "https://example.org/a" });
+        await popup.EpisodesAsync(Job("asked", new { host = "sound.example", seen = true }));
+
+        await popup.PressAsync("Cancel");
+
+        await popup.Page.WaitForFunctionAsync("() => window.asked.messages.some((m) => m.cmd === 'cancel')");
+        Assert.Equal("""{"to":"background","cmd":"cancel","id":"one"}""", Assert.Single(await popup.MessagesAsync()));
     }
 
     // Tokama may keep refusing a text: the reader can let it go.

@@ -33,15 +33,28 @@ export async function model(name, loaded) {
   let packed = await (await cache.match(BASE + name))?.blob();
   if (!packed) {
     const [size, sha256] = FILES[name];
-    const response = await fetch(BASE + name, { credentials: 'omit', referrerPolicy: 'no-referrer' });
-    if (!response.ok) throw new Error(`model: ${response.status}`);
+    // Given up when nothing arrives for a minute, as for the sound.
+    const stop = new AbortController();
+    let timer;
+    const wait = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => stop.abort(new Error('model: no data')), 60_000);
+    };
     const parts = [];
     let arrived = 0;
-    for await (const part of response.body) {
-      arrived += part.length;
-      if (arrived > size) break;
-      parts.push(part);
-      loaded(arrived);
+    try {
+      wait();
+      const response = await fetch(BASE + name, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: stop.signal });
+      if (!response.ok) throw new Error(`model: ${response.status}`);
+      for await (const part of response.body) {
+        wait();
+        arrived += part.length;
+        if (arrived > size) break;
+        parts.push(part);
+        loaded(arrived);
+      }
+    } finally {
+      clearTimeout(timer);
     }
     packed = new Blob(parts);
     if (arrived !== size || hex(await crypto.subtle.digest('SHA-256', await packed.arrayBuffer())) !== sha256) {
