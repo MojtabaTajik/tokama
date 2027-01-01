@@ -63,10 +63,16 @@ public sealed class IndexModel(
 
     public IReadOnlySet<int> InvalidTimes { get; private set; } = new HashSet<int>();
 
-    /// <summary>ok or danger; null when there is no notice.</summary>
+    /// <summary>The kind of a notice of a save; null when there is none.</summary>
     public string? NoticeKind { get; private set; }
 
     public string? NoticeText { get; private set; }
+
+    /// <summary>
+    /// The notice of a digest form that cannot be saved. Apart from the others: after the time zone's save, the top card
+    /// has its own.
+    /// </summary>
+    public string? FailureText { get; private set; }
 
     /// <summary>The saved schedule's next digest, in the top card. Null without a schedule.</summary>
     public string? NextTime { get; private set; }
@@ -84,9 +90,6 @@ public sealed class IndexModel(
 
     /// <summary>True for the notice of the time zone's own save: it stands in the top card.</summary>
     public bool ZoneNotice { get; private set; }
-
-    /// <summary>The form came back with values that are not saved and cannot be, as they are.</summary>
-    public bool TypedNotSaved { get; private set; }
 
     /// <summary>What the digests cost.</summary>
     public string CostText { get; private set; } = "";
@@ -266,8 +269,14 @@ public sealed class IndexModel(
 
         SetForm(shownDays, shownTimes, shownZone);
         ShowUnsaved(row);
-        // A form that can be saved has its own line, from ShowUnsaved.
-        TypedNotSaved = !ScheduleRules.Check(shownDays, shownTimes, shownZone).Ok;
+        // A form that can be saved has its line from ShowUnsaved. One that cannot looks as after its own failed save, but
+        // the press was in another form, so the focus does not come here.
+        var check = ScheduleRules.Check(shownDays, shownTimes, shownZone);
+        if (!check.Ok)
+        {
+            ShowFailure(check.DaysError, check.TimesError, check.TimeZoneError, check.InvalidTimeIndexes);
+            Focus = null;
+        }
     }
 
     private void ShowFailure(string? daysError, string? timesError, string? zoneError, IReadOnlySet<int> invalidTimes)
@@ -276,8 +285,7 @@ public sealed class IndexModel(
         TimesError = timesError;
         ZoneError = zoneError;
         InvalidTimes = invalidTimes;
-        NoticeKind = "danger";
-        NoticeText = "Not saved yet. Fix the marked fields.";
+        FailureText = "Not saved yet. Fix the marked fields.";
         // The first error in the order of the page: the time zone, the days, the times.
         Focus = zoneError is not null ? "zone"
             : daysError is not null ? "days"

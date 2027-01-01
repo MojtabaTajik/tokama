@@ -255,8 +255,15 @@ public sealed class ScheduleCardTests(TestDb db, BrowserFixture browser) : IClas
             }
         }
 
-        // A row that was added and typed in, and other days.
+        // A row that was added and left blank is shown as after a failed save, and takes no focus.
         await PressAsync(page, "Add a time");
+        await PressAsync(page, "Save book");
+        await Expect(notice).ToHaveTextAsync("Not saved yet. Fix the marked fields.");
+        await Expect(times.Nth(1)).ToHaveAttributeAsync("aria-invalid", "true");
+        await Expect(page.Locator("#schedules-times-error")).ToBeVisibleAsync();
+        await Expect(page.Locator("#digest [autofocus]")).ToHaveCountAsync(0);
+
+        // A row that was added and typed in, and other days.
         await times.Nth(1).FillAsync("18:30");
         for (var day = 0; day < 7; day++)
         {
@@ -294,7 +301,16 @@ public sealed class ScheduleCardTests(TestDb db, BrowserFixture browser) : IClas
         await PressAsync(page, "Save digest");
         await Expect(notice).ToHaveTextAsync("Not saved yet. Fix the marked fields.");
         await PressAsync(page, "Turn on the weekly book");
-        await Expect(notice).ToHaveTextAsync("Not saved yet.");
+        await Expect(notice).ToHaveTextAsync("Not saved yet. Fix the marked fields.");
+        await Expect(page.Locator("#schedules-days-error")).ToHaveTextAsync("Pick at least one day.");
+        await Expect(page.Locator("#digest [autofocus]")).ToHaveCountAsync(0);
+        await DaysAsync();
+
+        // The time zone's save answers in the top card, and the digest's notice stays beside it.
+        await page.Locator("#next summary").ClickAsync();
+        await PressAsync(page, "Save time zone");
+        await Expect(page.Locator("#next .notice")).ToContainTextAsync("Saved.");
+        await Expect(notice).ToHaveTextAsync("Not saved yet. Fix the marked fields.");
         await DaysAsync();
 
         var after = await ScheduleAsync();
@@ -323,7 +339,8 @@ public sealed class ScheduleCardTests(TestDb db, BrowserFixture browser) : IClas
             await Expect(page.Locator("#book-day")).ToHaveValueAsync("3");
             await Expect(page.Locator("#book-time")).ToHaveValueAsync("21:45");
             await Expect(page.Locator("input[name=minimum][value='10']")).ToBeCheckedAsync();
-            await Expect(page.Locator("#book .notice")).ToHaveTextAsync("Not saved yet.");
+            await Expect(page.Locator("#book .notice")).ToHaveTextAsync("Not saved yet. Press “Save book” to keep it.");
+            await Expect(page.Locator("#book .notice")).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("notice--info"));
         }
 
         await PressAsync(page, "Add a time"); // nothing typed for the book yet
