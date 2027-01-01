@@ -32,10 +32,18 @@ const link = (label, action) => {
   return element;
 };
 
-function length(seconds) {
-  const minutes = Math.round(seconds / 60);
-  if (!minutes) return '';
-  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+// As the app writes lengths (Shared/Text/LengthText.cs): 52 min, 1 h, 1 h 22 min.
+function played(minutes) {
+  if (minutes < 60) return `${minutes} min`;
+  return minutes % 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes / 60} h`;
+}
+
+const length = (seconds) => (Math.round(seconds / 60) ? played(Math.round(seconds / 60)) : '');
+
+// "12 of 52 min"; from an hour on each side has its unit: "12 min of 1 h 22 min".
+function share(done, total) {
+  const [at, all] = [Math.floor(done / 60), Math.ceil(total / 60)];
+  return all < 60 ? `${at} of ${all} min` : `${played(at)} of ${played(all)}`;
 }
 
 const meta = (seconds, playing) => {
@@ -62,7 +70,7 @@ function words(job, waiting) {
       return ['', 'busy', `Getting ready: ${mb(job.done)} of ${mb(job.total)} MB`, 'Only the first time. Keep the browser open.', [cancel], job.done / job.total];
     }
     if (job.phase === 'text') {
-      return ['', 'busy', `Transcribing: ${Math.floor(job.done / 60)} of ${Math.ceil(job.total / 60)} min`, more, [cancel], job.done / job.total];
+      return ['', 'busy', `Transcribing: ${share(job.done, job.total)}`, more, [cancel], job.done / job.total];
     }
     return ['', 'busy', 'Getting ready', 'Keep the browser open.', [cancel]];
   }

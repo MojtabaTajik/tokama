@@ -187,6 +187,21 @@ public sealed class ExtensionEpisodePopupTests(BrowserFixture browser) : IClassF
         await Expect(Box(popup)).ToContainTextAsync("Chrome didn’t let Tokama read sound from sound.example.");
     }
 
+    // As the app writes them: 52 min, 1 h, 1 h 22 min.
+    [Theory]
+    [InlineData(3100, "52 min")]
+    [InlineData(3600, "1 h")]
+    [InlineData(4920, "1 h 22 min")]
+    public async Task A_length_reads_as_in_the_app(int seconds, string words)
+    {
+        await using var popup = await OpenAsync(Page(new { sound = _sound, title = "Easy miles", seconds }));
+
+        await Expect(View(popup).Locator(".popup__meta")).ToHaveTextAsync(words);
+        await popup.EpisodesAsync(Job("running", new { phase = "text", done = 750, total = seconds }));
+        await Expect(Box(popup).Locator(".notice__title"))
+            .ToHaveTextAsync(seconds < 3600 ? "Transcribing: 12 of 52 min" : $"Transcribing: 12 min of {words}");
+    }
+
     // Chrome asks only while the click still counts.
     [Fact]
     public async Task Continue_asks_Chrome_for_the_one_site_within_the_click()
