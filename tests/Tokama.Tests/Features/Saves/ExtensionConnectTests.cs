@@ -272,6 +272,8 @@ public sealed class ExtensionConnectTests(BrowserFixture browser) : IClassFixtur
     public async Task A_late_refusal_leaves_a_connection_made_since()
     {
         await using var page = await OpenAsync(ExtensionPage.Code);
+        // The page's own first question is over, so that it can't be counted below.
+        await Poll(() => Task.FromResult(page.Requests.Count == 1));
         page.Answer = _ => ExtensionPage.Reply(401);
         var held = new TaskCompletionSource();
         page.Hold = held.Task;

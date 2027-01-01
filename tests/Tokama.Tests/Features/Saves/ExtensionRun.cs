@@ -327,8 +327,7 @@ internal sealed class ExtensionRun : IAsyncDisposable
         {
             using var message = new HttpRequestMessage(new HttpMethod(sent.Method), path);
             message.Headers.TryAddWithoutValidation("Authorization", sent.Authorization);
-            message.Content = new StringContent(sent.Body, Encoding.UTF8);
-            message.Content.Headers.ContentType = null;
+            message.Content = new ByteArrayContent(Encoding.UTF8.GetBytes(sent.Body));
             message.Content.Headers.TryAddWithoutValidation("Content-Type", sent.ContentType);
             using var response = await Host.SendAsync(message, Ct);
             (status, body) = ((int)response.StatusCode, await response.Content.ReadAsStringAsync(Ct));
