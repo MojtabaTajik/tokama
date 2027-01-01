@@ -22,7 +22,8 @@ public static class TypedInput
 
     /// <summary>
     /// Holds what came with the press, if the answer shows a page again: a redirect or the page itself. A refused request
-    /// leaves nothing behind.
+    /// leaves nothing behind. The digest's form is held over a redirect only: a page that answers a press itself shows
+    /// that form, and what was held for it would turn up one visit later.
     /// </summary>
     public static void Hold(PageHandlerExecutedContext context, ITempDataDictionary tempData)
     {
@@ -34,7 +35,13 @@ public static class TypedInput
             return;
         }
 
-        foreach (var name in (ReadOnlySpan<string>)[Digest, Book])
+        Keep(Book);
+        if (context.Result is LocalRedirectResult)
+        {
+            Keep(Digest);
+        }
+
+        void Keep(string name)
         {
             if (request.Form[name] is [{ Length: > 0 and <= _maxLength } typed])
             {

@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Playwright;
 using Tokama.Shared.Data.Entities;
 using Tokama.Tests.Features.DigestPage;
-using Tokama.Tests.Features.Schedules;
 using Tokama.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
 
@@ -119,21 +118,33 @@ public sealed class ScheduleCardTests(TestDb db, BrowserFixture browser) : IClas
         await BooksSeed.CreateAsync(db);
         await using var factory = new TokamaWebFactory(db.ConnectionString);
         using var client = factory.CreateSignedInClient();
+        await TurnOnAsync(client);
         var html = await client.GetStringAsync(_page, Ct);
         var before = await ScheduleAsync();
 
-        using var refused = await SignInTestClient.PostFormAsync(client, _page + "?handler=zone", html, ("timeZone", "Mars/Olympus"));
+        var savedTime = $"{before.Times[0]:HH:mm}";
+
+        using var refused = await SignInTestClient.PostFormAsync(
+            client, _page + "?handler=zone", html, ("timeZone", "Mars/Olympus"),
+            ("kept-digest", "days=3&times=11%3A11"), ("kept-book", "day=2&time=21%3A45&minimum=15"));
         var answer = await refused.Content.ReadAsStringAsync(Ct);
         var shown = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(answer);
 
         // The refused choice does not come back as the saved zone, which would read as saved.
-        Assert.Null(ScheduleHtml.SelectedZone(answer));
+        Assert.Empty(shown.QuerySelectorAll("#schedules-tz option[selected]"));
         Assert.NotNull(shown.QuerySelector("#schedules-tz-error"));
 
         Assert.True(shown.QuerySelector("#next details")!.HasAttribute("open"));
         Assert.Equal("schedules-tz", Assert.Single(shown.QuerySelectorAll("[autofocus]")).Id);
         Assert.Equal(before.UpdatedAt, (await ScheduleAsync()).UpdatedAt);
         Assert.Equal(before.TimeZone, (await ScheduleAsync()).TimeZone);
+
+        // The refused page has the saved digest and the typed book. The digest's typed values do not turn up later.
+        Assert.Equal(savedTime, shown.QuerySelector("input[name=times]")!.GetAttribute("value"));
+        Assert.Equal("21:45", shown.QuerySelector("#book-time")!.GetAttribute("value"));
+        var next = await TodayPage.GetAsync(client, _page);
+        Assert.Equal(savedTime, next.Document.QuerySelector("input[name=times]")!.GetAttribute("value"));
+        Assert.Equal("07:00", next.Document.QuerySelector("#book-time")!.GetAttribute("value"));
 
         using var saved = await SignInTestClient.PostFormAsync(client, _page + "?handler=zone", html, ("timeZone", "Asia/Tokyo"));
         var page = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(await saved.Content.ReadAsStringAsync(Ct));

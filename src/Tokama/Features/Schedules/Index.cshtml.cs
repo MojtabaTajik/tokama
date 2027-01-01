@@ -137,7 +137,6 @@ public sealed class IndexModel(
             SetForm(row.Days, times, TimeZone ?? "");
             ZoneError = check.TimeZoneError;
             Focus = "zone";
-            ShowTyped(row);
             return Page();
         }
 
