@@ -177,6 +177,20 @@ public sealed class FeedParserTests
         Assert.Equal(0, canary.Requests);
     }
 
+    // A reader of an element starts at the entry's first one, so reading all of them would take many seconds.
+    [Fact]
+    public void Only_ten_transcript_elements_of_an_entry_are_looked_at()
+    {
+        var empty = string.Concat(Enumerable.Repeat("<p:transcript/>", 32_000));
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var feed = Parse(Rss(
+            $"""<item xmlns:p="https://podcastindex.org/namespace/1.0"><title>x</title>{empty}<p:transcript url="https://a.example/t.vtt"/></item>"""));
+
+        Assert.Null(Assert.Single(feed!.Entries).Transcripts);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(3), watch.Elapsed.ToString());
+    }
+
     [Fact]
     public void Nested_entities_do_not_expand()
     {

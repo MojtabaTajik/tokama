@@ -339,6 +339,7 @@ public static partial class FeedParser
     private static List<ParsedTranscript>? Transcripts(SyndicationItem item, Uri? baseUrl)
     {
         List<ParsedTranscript>? found = null;
+        var seen = 0;
         foreach (var extension in item.ElementExtensions)
         {
             if (extension.OuterName != "transcript" || extension.OuterNamespace != _podcastNamespace)
@@ -346,15 +347,18 @@ public static partial class FeedParser
                 continue;
             }
 
+            // Counted with or without an address: each reader starts at the entry's first element again, so the time of
+            // thousands of them would grow with the square of their number.
+            if (++seen > _maxTranscripts)
+            {
+                break;
+            }
+
             using var reader = extension.GetReader();
             reader.MoveToContent();
             if (FeedLinks.Web(reader.GetAttribute("url")?.Trim(), baseUrl) is { } url)
             {
                 (found ??= []).Add(new ParsedTranscript(url, reader.GetAttribute("type")?.Trim().ToLowerInvariant() ?? ""));
-                if (found.Count == _maxTranscripts)
-                {
-                    break;
-                }
             }
         }
 
