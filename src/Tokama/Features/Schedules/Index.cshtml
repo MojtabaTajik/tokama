@@ -64,7 +64,11 @@
   {
     <tk-notice kind="@Model.NoticeKind" block="true">@Model.NoticeText</tk-notice>
   }
-  <form id="schedules-digest" method="post" action="/settings/schedule" asp-antiforgery="true" novalidate class="u-stack">
+  @if (Model.FailureText is not null)
+  {
+    <tk-notice kind="danger" block="true">@Model.FailureText</tk-notice>
+  }
+  <form id="schedules-digest" method="post" action="/settings/schedule" asp-antiforgery="true" novalidate class="u-stack" data-keep="digest">
     <button type="submit" class="u-visually-hidden" tabindex="-1" aria-hidden="true">Save digest</button>
     <h3>Quick picks</h3>
     <div class="choices">
@@ -125,3 +129,4 @@
   </form>
 </section>
 <tk-slot name="schedule.cards" />
+<script src="/_content/Tokama/shared/keep-typed.js" defer></script>

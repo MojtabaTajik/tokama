@@ -1,7 +1,9 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Primitives;
 using Tokama.Features.Books.Kindle;
 using Tokama.Shared.Email;
+using Tokama.Shared.Web;
 
 namespace Tokama.Features.Books.Components.BookCard;
 
@@ -28,6 +30,11 @@ public sealed class BookCardViewComponent(
             (card.Day, card.Minimum) = (row.DayOfWeek, row.Minimum);
             card.Time = row.LocalTime.ToString("HH:mm", CultureInfo.InvariantCulture);
             card.Saved = flags.Saved;
+            if (flags.Typed is { } typed)
+            {
+                ShowTyped(card, typed);
+            }
+
             if (flags.RefusedTime is var (day, chosen))
             {
                 (card.Day, card.Minimum, card.Time, card.TimeError) = (day, chosen, "", "Enter a time.");
@@ -59,7 +66,20 @@ public sealed class BookCardViewComponent(
         TempData[BookFlags.KindleLimit] is true,
         TempData[BookFlags.KindleRefused] is true ? refused.Take() : null,
         TempData[BookFlags.KindleChange] is true,
-        TempData[BookFlags.KindleOpen] is true);
+        TempData[BookFlags.KindleOpen] is true,
+        TypedInput.Take(TempData, TypedInput.Book));
+
+    /// <summary>The book's form as it stood when another form was pressed. A value that is no number changes nothing.</summary>
+    private static void ShowTyped(BookCardModel card, IReadOnlyDictionary<string, StringValues> typed)
+    {
+        int Number(string name, int saved) =>
+            int.TryParse(typed.GetValueOrDefault(name), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : saved;
+
+        var saved = (card.Day, card.Minimum, card.Time);
+        (card.Day, card.Minimum) = (Number("day", card.Day), Number("minimum", card.Minimum));
+        card.Time = typed.GetValueOrDefault("time").ToString();
+        card.NotSaved = (card.Day, card.Minimum, card.Time) != saved;
+    }
 
     private static void ShowKindle(BookCardModel card, KindleCard kindle, Flags flags)
     {
@@ -82,7 +102,7 @@ public sealed class BookCardViewComponent(
 
     private sealed record Flags(
         bool Saved, bool Stopped, (int Day, int Minimum)? RefusedTime, bool KindleSaved, bool KindleSent, bool KindleLimit,
-        string? KindleTyped, bool KindleChange, bool KindleOpen);
+        string? KindleTyped, bool KindleChange, bool KindleOpen, IReadOnlyDictionary<string, StringValues>? Typed);
 }
 
 public sealed class BookCardModel
@@ -90,6 +110,9 @@ public sealed class BookCardModel
     public bool On { get; set; }
 
     public bool Saved { get; set; }
+
+    /// <summary>The form came back with values that are not the saved ones.</summary>
+    public bool NotSaved { get; set; }
 
     /// <summary>The press that turned the book off also stopped a book that was being written. Said once.</summary>
     public bool Stopped { get; set; }

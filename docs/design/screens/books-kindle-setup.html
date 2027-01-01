@@ -515,7 +515,7 @@ addEventListener('load', () => {
 </section>
 <section class="card" id="digest">
   <h2 class="card__title">Your digest</h2>
-  <form id="schedules-digest" method="post" action="/settings/schedule" novalidate="" class="u-stack">
+  <form id="schedules-digest" method="post" action="/settings/schedule" novalidate="" class="u-stack" data-keep="digest">
     <button type="submit" class="u-visually-hidden" tabindex="-1" aria-hidden="true">Save digest</button>
     <h3>Quick picks</h3>
     <div class="choices">
@@ -555,7 +555,7 @@ addEventListener('load', () => {
 <section class="card" id="book">
   <div class="u-cluster"><h2 class="card__title">Your weekly book</h2><span class="chip chip--ok">On</span></div>
     <p class="page__note">6 pieces so far. <a href="/saved/next-book">See what is in it</a></p>
-    <form method="post" action="/settings/book" novalidate="" class="u-stack">
+    <form method="post" action="/settings/book" novalidate="" class="u-stack" data-keep="book">
       <div class="u-cluster">
         <div class="field">
           <label class="field__label" for="book-day">Day</label>
@@ -640,6 +640,7 @@ addEventListener('load', () => {
 
 
 </section>
+
 
 
 </div>

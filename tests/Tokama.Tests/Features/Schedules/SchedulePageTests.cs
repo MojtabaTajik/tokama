@@ -26,7 +26,8 @@ public sealed class SchedulePageTests(TestDb db) : IClassFixture<TestDb>
         Assert.Equal("UTC", SelectedZone(html));
         Assert.Equal("morning", PressedPreset(html));
         Assert.Null(BoxTime(html));
-        Assert.DoesNotContain("<script", html, StringComparison.Ordinal);
+        // One script, and it only carries typed input along: the page works without it.
+        Assert.Equal(["<script src=\"/_content/Tokama/shared/keep-typed.js\" defer>"], Regex.Matches(html, "<script[^>]*>").Select(m => m.Value));
         Assert.Null(BoxIn(html));
         Assert.Matches("<form id=\"schedules-digest\"[^>]* novalidate", html);
         Assert.DoesNotContain(" required", html, StringComparison.Ordinal);

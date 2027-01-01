@@ -1,8 +1,11 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
 using Tokama.Shared.Data.Entities;
 using Tokama.Shared.Scheduling;
+using Tokama.Shared.Web;
 
 namespace Tokama.Features.Schedules;
 
@@ -60,10 +63,16 @@ public sealed class IndexModel(
 
     public IReadOnlySet<int> InvalidTimes { get; private set; } = new HashSet<int>();
 
-    /// <summary>ok or danger; null when there is no notice.</summary>
+    /// <summary>The kind of a notice of a save; null when there is none.</summary>
     public string? NoticeKind { get; private set; }
 
     public string? NoticeText { get; private set; }
+
+    /// <summary>
+    /// The notice of a digest form that cannot be saved. Apart from the others: after the time zone's save, the top card
+    /// has its own.
+    /// </summary>
+    public string? FailureText { get; private set; }
 
     /// <summary>The saved schedule's next digest, in the top card. Null without a schedule.</summary>
     public string? NextTime { get; private set; }
@@ -91,12 +100,15 @@ public sealed class IndexModel(
     /// </summary>
     public string? Focus { get; private set; }
 
+    public override void OnPageHandlerExecuted(PageHandlerExecutedContext context) => TypedInput.Hold(context, TempData);
+
     public async Task OnGetAsync(string? saved, CancellationToken ct)
     {
         var row = await LoadAsync(ct);
         if (row is null)
         {
             SetForm(SchedulePresets.Morning.Days, SchedulePresets.Morning.Times.Select(ScheduleRules.Format), "UTC");
+            ShowTyped(row);
             return;
         }
 
@@ -108,6 +120,8 @@ public sealed class IndexModel(
             NoticeKind = "ok";
             NoticeText = $"Saved. Your next digest is {NextDigestText.Sentence(row.NextDueAt, now, row.TimeZone)}.";
         }
+
+        ShowTyped(row);
     }
 
     /// <summary>"Save time zone": the saved days and times in the posted zone.</summary>
@@ -232,14 +246,46 @@ public sealed class IndexModel(
             : SchedulePresets.All.FirstOrDefault(p => p.Days.SequenceEqual(shape.Days) && p.Times.SequenceEqual(shape.Times))?.Key;
     }
 
+    /// <summary>The digest's form as it stood when another form was pressed, if it came along.</summary>
+    private void ShowTyped(Schedule? row)
+    {
+        if (TypedInput.Take(TempData, TypedInput.Digest) is not { } typed)
+        {
+            return;
+        }
+
+        var days = typed.GetValueOrDefault("days")
+            .Select(d => int.TryParse(d, NumberStyles.None, CultureInfo.InvariantCulture, out var day) ? day : 0)
+            .Where(d => d is >= 1 and <= 7);
+        var times = typed.GetValueOrDefault("times").Take(ScheduleRules.MaxTimesPerDay).Select(t => t ?? "");
+        List<int> shownDays = [.. days.Distinct().Order()];
+        List<string> shownTimes = [.. times];
+        var shownZone = typed.GetValueOrDefault("timeZone") is [{ Length: > 0 } zone] ? zone : ShownZone;
+        // The form already shows the saved values, or the ones a first visit starts with: nothing was typed.
+        if (shownDays.SequenceEqual(_days) && shownTimes.SequenceEqual(_times) && shownZone == ShownZone)
+        {
+            return;
+        }
+
+        SetForm(shownDays, shownTimes, shownZone);
+        ShowUnsaved(row);
+        // A form that can be saved has its line from ShowUnsaved. One that cannot looks as after its own failed save, but
+        // the press was in another form, so the focus does not come here.
+        var check = ScheduleRules.Check(shownDays, shownTimes, shownZone);
+        if (!check.Ok)
+        {
+            ShowFailure(check.DaysError, check.TimesError, check.TimeZoneError, check.InvalidTimeIndexes);
+            Focus = null;
+        }
+    }
+
     private void ShowFailure(string? daysError, string? timesError, string? zoneError, IReadOnlySet<int> invalidTimes)
     {
         DaysError = daysError;
         TimesError = timesError;
         ZoneError = zoneError;
         InvalidTimes = invalidTimes;
-        NoticeKind = "danger";
-        NoticeText = "Not saved yet. Fix the marked fields.";
+        FailureText = "Not saved yet. Fix the marked fields.";
         // The first error in the order of the page: the time zone, the days, the times.
         Focus = zoneError is not null ? "zone"
             : daysError is not null ? "days"
