@@ -42,6 +42,15 @@ public static class QuoteTime
         return starts[start].Seconds;
     }
 
+    /// <summary>The text cut back into its segments, each with the second where it starts.</summary>
+    public static IReadOnlyList<(int Seconds, string Text)> Pieces(string text, IReadOnlyList<(int Offset, int Seconds)> starts)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(starts);
+        var at = Utf16Offsets(text, starts);
+        return [.. starts.Select((s, i) => (s.Seconds, Text: text[at[i]..at[i + 1]].Trim())).Where(p => p.Text.Length > 0)];
+    }
+
     /// <summary>As a player writes it: 12:34, or 1:02:03.</summary>
     public static string Clock(int seconds) =>
         TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture);

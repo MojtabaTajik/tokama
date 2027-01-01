@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Tokama.Features.Saves.DigestNote;
 using Tokama.Shared.Books;
@@ -6,9 +7,9 @@ using Tokama.Shared.Text;
 
 namespace Tokama.Features.Saves;
 
-/// <summary>One save with its note. It carries no saved text: the pages never show it.</summary>
+/// <summary>One save with its note. It carries no saved text: only an episode's transcript has a page of its own.</summary>
 public sealed record SavedRow(
-    long Id, string Url, string Title, bool IsVideo, short ReadMinutes, bool Truncated, bool HasText, SavedNote? Note)
+    long Id, string Url, string Title, SaveKind Kind, short ReadMinutes, bool Truncated, bool HasText, SavedNote? Note)
 {
     /// <summary>Said instead of "Summary being written" while the limit of a day holds the note back.</summary>
     public string? Waiting { get; init; }
@@ -24,7 +25,23 @@ public sealed record SavedRow(
 
     public bool CanRetry => Note is { Status: SaveNoteStatus.Failed, Retries: < SavedLibrary.MaxRetries } && HasText;
 
-    public string Source => IsVideo ? "video\u2019s captions" : "article";
+    public bool IsEpisode => Kind == SaveKind.Episode;
+
+    /// <summary>The length as the lists say it; empty for a save without one.</summary>
+    public string Length => ReadMinutes <= 0 ? "" : string.Create(CultureInfo.InvariantCulture, $"{ReadMinutes} {Kind switch
+    {
+        SaveKind.Video => "min video",
+        SaveKind.Episode => "min listen",
+        _ => "min read",
+    }}");
+
+    /// <summary>What its quotes are from.</summary>
+    public string Source => Kind switch
+    {
+        SaveKind.Video => "video\u2019s captions",
+        SaveKind.Episode => "episode\u2019s transcript",
+        _ => "article",
+    };
 
     /// <summary>The points of a written note, each quote without marks of its own.</summary>
     public IReadOnlyList<SavePoint> Points() =>

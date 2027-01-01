@@ -1,5 +1,6 @@
 @model SavedListModel
 @using Tokama.Shared.Data.Entities
+@using Tokama.Shared.Text
 @{
     var list = Model.List;
 }
@@ -81,7 +82,14 @@ else
               }
               @if (row.ReadMinutes > 0)
               {
-                <span>@row.ReadMinutes @(row.IsVideo ? "min video" : "min read")</span>
+                if (row.IsEpisode)
+                {
+                  <span class="saves__listen"><tk-icon name="headphones" class="icon--sm" />@row.Length</span>
+                }
+                else
+                {
+                  <span>@row.Length</span>
+                }
               }
               @if (row.Waiting is not null)
               {
@@ -117,16 +125,30 @@ else
                   <p class="page__note">This is a long one. The summary covers the first part only.</p>
                 }
                 <details class="saves__points">
-                  <summary class="saves__points-toggle">@(points.Count == 1 ? "1 main point, with a quote" : $"{points.Count} main points, with quotes") from the @(row.IsVideo ? "captions" : "article")<tk-icon name="chevron-down" class="icon--sm saves__chevron" /></summary>
+                  <summary class="saves__points-toggle">@(points.Count == 1 ? "1 main point, with a quote" : $"{points.Count} main points, with quotes") from the @(row.IsEpisode ? "transcript" : row.Kind == SaveKind.Video ? "captions" : "article")<tk-icon name="chevron-down" class="icon--sm saves__chevron" /></summary>
                   <ol class="saves__points-list">
                     @foreach (var point in points)
                     {
                       <li class="saves__point">
                         <p>@point.Point</p>
-                        <blockquote class="quote" aria-label="Quote from the @row.Source, checked word for word">“@point.Quote”</blockquote>
+                        @if (row.IsEpisode)
+                        {
+                          <figure class="quote">
+                            <figcaption class="quote__label">From the episode’s transcript@(point.At is { } at ? $" at {QuoteTime.Clock(at)}" : "")</figcaption>
+                            <blockquote dir="auto">“@point.Quote”</blockquote>
+                          </figure>
+                        }
+                        else
+                        {
+                          <blockquote class="quote" aria-label="Quote from the @row.Source, checked word for word">“@point.Quote”</blockquote>
+                        }
                       </li>
                     }
                   </ol>
+                  @if (row.IsEpisode)
+                  {
+                    <partial name="/Features/Saves/_TranscriptNote.cshtml" model="row" />
+                  }
                 </details>
               </div>
             }
@@ -170,6 +192,10 @@ else
                   </div>
                 }
               </div>
+            }
+            @if (row is { IsEpisode: true, HasText: true } && row.Note?.Status != SaveNoteStatus.Ok)
+            {
+              <partial name="/Features/Saves/_TranscriptNote.cshtml" model="row" />
             }
           </div>
           @if (asked is not null)

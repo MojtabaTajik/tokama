@@ -21,7 +21,7 @@
         </h3>
         @if (row.ReadMinutes > 0)
         {
-          <span class="saves-today__time">@row.ReadMinutes @(row.IsVideo ? "min video" : "min read")</span>
+          <span class="saves-today__time">@row.Length</span>
         }
       </div>
       @if (link is not null)
