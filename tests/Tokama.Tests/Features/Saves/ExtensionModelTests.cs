@@ -7,14 +7,14 @@ public sealed class ExtensionModelTests(BrowserFixture browser) : IClassFixture<
 {
     // A stream that breaks off may fail with the browser's own words: the reader still hears that it was the model.
     [Theory]
-    [InlineData("new Promise((_, refused) => signal.addEventListener('abort', () => refused(signal.reason)))")]
+    [InlineData("new Promise((_, refused) => signal.addEventListener('abort', () => refused(signal.reason)))", "asked")]
     [InlineData("""
         Promise.resolve(new Response(new ReadableStream({ start(stream) {
           stream.enqueue(new Uint8Array(1000));
           signal.addEventListener('abort', () => stream.error(new DOMException('The user aborted a request.', 'AbortError')));
         } })))
-        """)]
-    public async Task A_fetch_that_gets_no_data_for_a_minute_is_given_up(string answer)
+        """, "arrived")]
+    public async Task A_fetch_that_gets_no_data_for_a_minute_is_given_up(string answer, string begun)
     {
         await using var context = await browser.NewContextAsync();
         var page = await context.NewPageAsync();
@@ -33,13 +33,15 @@ public sealed class ExtensionModelTests(BrowserFixture browser) : IClassFixture<
             """
             async (answer) => {
               const respond = new Function('signal', `return ${answer}`);
-              window.fetch = (address, { signal }) => respond(signal);
+              window.fetch = (address, { signal }) => { window.asked = true; return respond(signal); };
               const { model } = await import('/models.js');
               window.outcome = 'waiting';
-              model('tinylid.bin.gz', () => {}).catch((error) => { window.outcome = error.message; });
+              model('tinylid.bin.gz', () => { window.arrived = true; }).catch((error) => { window.outcome = error.message; });
             }
             """,
             answer);
+        // The minute counts from here: on a slow machine the clock would otherwise move before it is set.
+        await page.WaitForFunctionAsync("name => window[name] === true", begun);
         await page.Clock.RunForAsync(59_000);
         Assert.Equal("waiting", await page.EvaluateAsync<string>("() => window.outcome"));
         await page.Clock.RunForAsync(2_000);
