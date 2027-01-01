@@ -198,6 +198,6 @@ public sealed class BookCheckTests
     }
 
     private static WriterPiece Piece(int number, string text) =>
-        new(number, new BookPiece(BookPieceKind.Save, number, "Piece " + number, null, "site.example", false, 1, 5000, DateTimeOffset.UnixEpoch),
+        new(number, new BookPiece(BookPieceKind.Save, number, "Piece " + number, null, "site.example", SaveKind.Page, 1, 5000, DateTimeOffset.UnixEpoch),
             text, null, []);
 }

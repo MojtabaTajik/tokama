@@ -99,9 +99,9 @@ public sealed class BookPiecesTests(TestDb db) : IClassFixture<TestDb>
             ["save on the last day", "pick on the last day", "video", "save", "pick"],
             pieces.Select(p => p.Title));
         var save = Assert.Single(pieces, p => p.Title == "save");
-        Assert.Equal((BookPieceKind.Save, "site.example", false, 7, 14, true),
-            (save.Kind, save.Site, save.IsVideo, save.Minutes, save.Characters, save.IsPointer));
-        Assert.True(Assert.Single(pieces, p => p.Title == "video").IsVideo);
+        Assert.Equal((BookPieceKind.Save, "site.example", SaveKind.Page, 7, 14, true),
+            (save.Kind, save.Site, save.Medium, save.Minutes, save.Characters, save.IsPointer));
+        Assert.Equal(SaveKind.Video, Assert.Single(pieces, p => p.Title == "video").Medium);
         var pick = Assert.Single(pieces, p => p.Title == "pick");
         Assert.Equal((BookPieceKind.Pick, "The Warm House", 1, 4, Now.AddDays(27)),
             (pick.Kind, pick.Site, pick.Minutes, pick.Characters, pick.LeavesAt));
@@ -271,6 +271,30 @@ public sealed class BookPiecesTests(TestDb db) : IClassFixture<TestDb>
         var pieces = await new BookPieces(context).OfBookAsync(new Book { DueAt = due, CreatedAt = Now.AddHours(-1) }, 1, Ct);
 
         Assert.Equal(["archived after it"], pieces.Select(p => p.Title));
+    }
+
+    // An episode is stored under its sound's address, and stands for its page as a save of it does.
+    [Fact]
+    public async Task A_pick_of_a_page_with_a_saved_episode_is_no_second_piece_and_two_episodes_are_two()
+    {
+        const string url = "https://site.example/show";
+        var reader = await BooksSeed.CreateAsync(db);
+        var first = await reader.SaveAsync("first episode", url: "https://sound.example/1.mp3", kind: SaveKind.Episode);
+        var second = await reader.SaveAsync("second episode", url: "https://sound.example/2.mp3", kind: SaveKind.Episode);
+        await reader.Reader.SqlAsync($"UPDATE saves SET url = {url} WHERE id IN ({first}, {second})");
+        var pick = await reader.PickAsync("the show notes", url: url);
+        var filler = await reader.FillerAsync("fills a thin week", url: url);
+
+        await using var context = db.NewContext();
+        var pieces = new BookPieces(context);
+
+        Assert.Equal(["first episode", "second episode"], (await ListAsync(reader)).Select(p => p.Title).Order());
+        Assert.Equal(0, (await pieces.NextAsync(3, Now.AddDays(3), Now, Ct)).Picks);
+
+        await reader.Reader.SqlAsync($"UPDATE saves SET archived_at = {Now.AddHours(-1)}");
+
+        Assert.Empty(await pieces.ListAsync(Now, Ct));
+        Assert.Empty(await pieces.PicksThatCanJoinAsync([pick, filler], Ct));
     }
 
     [Fact]

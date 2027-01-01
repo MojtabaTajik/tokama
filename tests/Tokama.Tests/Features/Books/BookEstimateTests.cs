@@ -22,12 +22,24 @@ public sealed class BookEstimateTests
     public void A_range_from_the_writers_limits(int pieces, int characters, int minimum, string low, string high, int interests = 0)
     {
         var mine = Enumerable.Range(1, pieces)
-            .Select(i => new BookPiece(BookPieceKind.Save, i, "t", null, "", false, 1, characters, DateTimeOffset.UnixEpoch))
+            .Select(i => new BookPiece(BookPieceKind.Save, i, "t", null, "", SaveKind.Page, 1, characters, DateTimeOffset.UnixEpoch))
             .ToList();
 
         var (from, to) = BookEstimate.Of(mine, minimum, interests, _model);
 
         var culture = System.Globalization.CultureInfo.InvariantCulture;
         Assert.Equal((decimal.Parse(low, culture), decimal.Parse(high, culture)), (from, to));
+    }
+
+    // 118,000 characters are read twice, by the writer and by the check: $0.118 at $2. A page's 24,000 are $0.024.
+    [Fact]
+    public void An_episode_counts_with_its_whole_transcript()
+    {
+        static (decimal Low, decimal High) Of(SaveKind kind) => BookEstimate.Of(
+            [new BookPiece(BookPieceKind.Save, 1, "t", null, "", kind, 85, 118_000, DateTimeOffset.UnixEpoch)], 1, 0, _model);
+
+        var (page, episode) = (Of(SaveKind.Page), Of(SaveKind.Episode));
+
+        Assert.Equal((0.094m, 0.094m), (episode.Low - page.Low, episode.High - page.High));
     }
 }

@@ -40,6 +40,8 @@ public static partial class FeedParser
     private const long _maxBaseCharacters = 5_000_000;
     private const int _maxAttributes = 1_000;
 
+    private const string _podcastNamespace = "https://podcastindex.org/namespace/1.0";
+    private const int _maxTranscripts = 10; // one per language and format; more is not a podcast
     private const string _xmlnsNamespace = "http://www.w3.org/2000/xmlns/";
     private const string _xmlNamespace = "http://www.w3.org/XML/1998/namespace";
     private const string _atomNamespace = "http://www.w3.org/2005/Atom";
@@ -329,15 +331,59 @@ public static partial class FeedParser
             SummaryHtml: summaryHtml,
             SummaryText: summaryText,
             Published: published,
-            Updated: Known(item.LastUpdatedTime));
+            Updated: Known(item.LastUpdatedTime),
+            Sound: Sound(item.Links, baseUrl),
+            Transcripts: Transcripts(item, baseUrl));
+    }
+
+    // The sound or the video of the entry; a feed can put a picture before it.
+    private static Uri? Sound(IEnumerable<SyndicationLink> links, Uri? baseUrl)
+    {
+        var enclosures = links.Where(l => l.RelationshipType == "enclosure").ToList();
+        return Link(
+            enclosures.FirstOrDefault(l => l.MediaType is { } type
+                && (type.StartsWith("audio/", StringComparison.OrdinalIgnoreCase) || type.StartsWith("video/", StringComparison.OrdinalIgnoreCase)))
+            ?? enclosures.FirstOrDefault(),
+            baseUrl);
+    }
+
+    private static List<ParsedTranscript>? Transcripts(SyndicationItem item, Uri? baseUrl)
+    {
+        List<ParsedTranscript>? found = null;
+        var seen = 0;
+        foreach (var extension in item.ElementExtensions)
+        {
+            if (extension.OuterName != "transcript" || extension.OuterNamespace != _podcastNamespace)
+            {
+                continue;
+            }
+
+            // Counted with or without an address: each reader starts at the entry's first element again, so the time of
+            // thousands of them would grow with the square of their number.
+            if (++seen > _maxTranscripts)
+            {
+                break;
+            }
+
+            using var reader = extension.GetReader();
+            reader.MoveToContent();
+            if (FeedLinks.Web(reader.GetAttribute("url")?.Trim(), baseUrl) is { } url)
+            {
+                (found ??= []).Add(new ParsedTranscript(url, reader.GetAttribute("type")?.Split(';')[0].Trim().ToLowerInvariant() ?? ""));
+            }
+        }
+
+        return found;
     }
 
     private static string Title(TextSyndicationContent? title, bool atom, int limit) =>
         title is null ? "" : atom && title.Type == "text" ? HtmlText.CleanText(title.Text, limit) : HtmlText.HtmlToText(title.Text, limit);
 
-    private static Uri? Alternate(IEnumerable<SyndicationLink> links, Uri? baseUrl)
+    private static Uri? Alternate(IEnumerable<SyndicationLink> links, Uri? baseUrl) =>
+        Link(links.FirstOrDefault(l => l.RelationshipType is null or "alternate"), baseUrl);
+
+    private static Uri? Link(SyndicationLink? link, Uri? baseUrl)
     {
-        var link = links.FirstOrDefault(l => l.RelationshipType is null or "alternate");
         if (link is null)
         {
             return null;

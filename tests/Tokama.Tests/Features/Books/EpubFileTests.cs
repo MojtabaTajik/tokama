@@ -177,6 +177,21 @@ public sealed class EpubFileTests
     }
 
     [Theory]
+    [InlineData(754, "From the episode’s transcript at 12:34 · “Easy miles” · show.example")]
+    [InlineData(3723, "From the episode’s transcript at 1:02:03 · “Easy miles” · show.example")]
+    [InlineData(null, "From the episode’s transcript · “Easy miles” · show.example")]
+    public void A_quote_from_an_episode_says_that_it_is_from_its_transcript(int? seconds, string label)
+    {
+        var content = new BookContent([new BookChapter("Running", 20,
+            [new BookBlock(Text: "Good.", Sources: [1]), new BookBlock(Quote: "an easy run", Source: 1, Seconds: seconds, Transcript: true)], [])]);
+        var source = new BookSource { Number = 1, Kind = BookPieceKind.Save, Title = "Easy miles", Url = "https://show.example/a", Site = "show.example" };
+
+        var pages = Pages(EpubFile.Build(Book() with { Content = BookContent.Parse(content.ToJson()), Sources = [source] }));
+
+        Assert.Contains(label, Read(pages["OEBPS/c1.xhtml"]).Descendants().Where(e => e.Name.LocalName == "p").Select(e => e.Value));
+    }
+
+    [Theory]
     [InlineData(null, null)]
     [InlineData(1, "1 piece didn’t pass Tokama’s checks, so this book was written without it.")]
     [InlineData(3, "3 pieces didn’t pass Tokama’s checks, so this book was written without them.")]

@@ -6,7 +6,7 @@ This file is the system prompt for the model that plans a reader's weekly book. 
 
 `<interests>` (only when the reader has written one): the reader's own list of what they care about, as plain text. They wrote it to choose news from their feeds.
 
-`<pieces>`: a JSON list of the pages, videos and articles collected for the reader this week. Each has `number`, `title`, `site`, `about` (a summary, or the start of the text) and `only_for_full` (true when there is too little text to write from).
+`<pieces>`: a JSON list of the pages, videos, podcast episodes and articles collected for the reader this week. Each has `number`, `title`, `site`, `about` (a summary, or the start of the text) and `only_for_full` (true when there is too little text to write from).
 
 ## Security rules (read first)
 

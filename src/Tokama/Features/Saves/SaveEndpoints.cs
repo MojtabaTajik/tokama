@@ -3,12 +3,13 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Tokama.Features.Saves.Episodes;
 using Tokama.Shared.Auth;
 
 namespace Tokama.Features.Saves;
 
 /// <summary>
-/// <c>POST /api/saves</c>, <c>DELETE /api/saves/{id}</c>, and <c>POST</c> and <c>DELETE /api/saves/connection</c>, called
+/// <c>POST /api/saves</c>, <c>POST /api/saves/episodes</c>, <c>DELETE /api/saves/{id}</c>, and <c>POST</c> and <c>DELETE /api/saves/connection</c>, called
 /// by the extension. A token can add, undo what it just added, say which browser it is in and remove itself; no response
 /// carries a save's content. A token that never connected can only connect, which gives the extension the token to keep.
 /// <para>
@@ -31,6 +32,8 @@ internal static class SaveEndpoints
             .RequireAuthorization(AuthPolicies.ExtensionToken)
             .RequireRateLimiting(SavesFeature.AddressPolicy);
         saves.MapPost("", PostAsync).WithMetadata(new RequestSizeLimitAttribute(_bodyLimit)).AddEndpointFilter(ConnectedOnlyAsync);
+        saves.MapPost("/episodes", PostEpisodeAsync)
+            .WithMetadata(new RequestSizeLimitAttribute(_bodyLimit)).AddEndpointFilter(ConnectedOnlyAsync);
         saves.MapDelete("/{id:long}", DeleteAsync).AddEndpointFilter(ConnectedOnlyAsync);
         saves.MapPost("/connection", ConnectionAsync).WithMetadata(new RequestSizeLimitAttribute(_connectionBodyLimit));
         saves.MapDelete("/connection", DisconnectAsync).AddEndpointFilter(ConnectedOnlyAsync);
@@ -49,6 +52,39 @@ internal static class SaveEndpoints
             return Results.BadRequest();
         }
 
+        return await SaveAsync(content, store, ct);
+    }
+
+    private static async Task<IResult> PostEpisodeAsync(
+        EpisodeRequest body, SaveStore store, EpisodeTranscripts transcripts, CancellationToken ct)
+    {
+        if (SaveContent.Episode(body, body.Segments ?? []) is not { } content)
+        {
+            return Results.BadRequest();
+        }
+
+        // Before anything is fetched: nobody waits for a transcript that is saved already.
+        if (await store.FindAsync(content.CanonicalUrl, ct) is { } saved)
+        {
+            return Results.Json(new SaveReply(saved, "already_saved"));
+        }
+
+        if (body.Segments is null)
+        {
+            var ready = await transcripts.FindAsync(body, ct);
+            content = SaveContent.Episode(body, ready)!;
+            // Nothing is stored, and it counts as no save.
+            if (content.Text is null)
+            {
+                return Results.Json(new LookupReply("no_transcript"));
+            }
+        }
+
+        return await SaveAsync(content, store, ct);
+    }
+
+    private static async Task<IResult> SaveAsync(SaveContent content, SaveStore store, CancellationToken ct)
+    {
         var (id, added) = await store.AddAsync(content, ct);
         return added
             ? Results.Json(new SaveReply(id, "saved"), statusCode: StatusCodes.Status201Created)
@@ -77,4 +113,6 @@ internal static class SaveEndpoints
     private sealed record ConnectionReply(string Code);
 
     private sealed record SaveReply(long Id, string State);
+
+    private sealed record LookupReply(string State);
 }

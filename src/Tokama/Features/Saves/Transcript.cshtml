@@ -1,0 +1,36 @@
+@page "/saved/transcript/{id:long}"
+@using Tokama.Shared.Text
+@model TranscriptModel
+@{
+    ViewData["Title"] = "Saved";
+    var save = Model.Transcript.Save;
+    var link = save.Link;
+}
+<div class="page">
+  <div class="page__head">
+    <p class="u-muted"><a href="@(Model.Transcript.Archived ? "/saved/archive" : "/saved")">@(Model.Transcript.Archived ? "Archive" : "Saved")</a> · Transcript</p>
+    <h1 class="saves__title" dir="auto">@save.Title</h1>
+    <p class="saves__meta">
+      @if (link is not null)
+      {
+        <a href="@link.AbsoluteUri" target="_blank" rel="noopener noreferrer">@link.Host</a>
+      }
+      @if (save.ReadMinutes > 0)
+      {
+        <span class="saves__listen"><tk-icon name="headphones" class="icon--sm" />@save.Length</span>
+      }
+    </p>
+    <p class="page__note">Transcripts are often automatic and can contain mistakes.</p>
+  </div>
+  <div class="saves__transcript">
+    @foreach (var (seconds, text) in Model.Transcript.Pieces)
+    {
+      <span class="saves__time">@QuoteTime.Clock(seconds)</span>
+      <p dir="auto">@text</p>
+    }
+  </div>
+  @if (save.Truncated)
+  {
+    <p class="page__note">This is a long one. The transcript stops here.</p>
+  }
+</div>

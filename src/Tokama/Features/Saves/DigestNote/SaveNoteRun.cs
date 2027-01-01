@@ -6,6 +6,7 @@ using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
 using Tokama.Shared.Interests;
 using Tokama.Shared.Secrets;
+using Tokama.Shared.Text;
 
 namespace Tokama.Features.Saves.DigestNote;
 
@@ -48,7 +49,7 @@ internal sealed class SaveNoteRun(
             from s in db.Saves
             join t in db.SaveTexts on s.Id equals t.SaveId
             where s.Id == claim.Id
-            select new { s.Title, s.Kind, t.Text }).SingleOrDefaultAsync(stopping);
+            select new { s.Title, s.Kind, t.Text, t.Segments }).SingleOrDefaultAsync(stopping);
         if (save is null)
         {
             // Pruning deleted the text (a deleted save takes its note along): the reader is told why there is no note.
@@ -132,7 +133,7 @@ internal sealed class SaveNoteRun(
             AiStopReasons.Refusal => AiErrorKinds.AiRefused,
             _ => null,
         };
-        var answer = error is null ? SaveNoteAnswer.Read(result.Text, save.Text) : null;
+        var answer = error is null ? SaveNoteAnswer.Read(result.Text, save.Text, save.Kind == SaveKind.Episode ? QuoteTime.Starts(save.Segments) : null) : null;
         if (answer is null)
         {
             await FailAsync(claim, mine, error ?? AiErrorKinds.BadModelAnswer, used);

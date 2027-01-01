@@ -105,7 +105,7 @@ public static class EpubFile
             if (block.Quote is { } quote)
             {
                 body.Add(new XElement(_x + "blockquote", new XElement(_x + "p", Auto(), Text($"“{quote}”"))));
-                body.Add(From(sources[block.Source!.Value], block.Seconds));
+                body.Add(From(sources[block.Source!.Value], block));
             }
             else
             {
@@ -126,9 +126,14 @@ public static class EpubFile
         return Page(chapter.Title, "bodymatter", [.. body]);
     }
 
-    private static XElement From(BookSource source, int? seconds) =>
-        new(_x + "p", new XAttribute("class", "from"),
-            seconds is { } s ? $"From the captions at {Clock(s)} · “" : "From “", Isolated(source.Title), "”", Site(source));
+    private static XElement From(BookSource source, BookBlock quote)
+    {
+        var at = quote.Seconds is { } seconds ? $" at {QuoteTime.Clock(seconds)}" : "";
+        var from = quote.Transcript == true ? $"From the episode’s transcript{at} · “"
+            : at.Length > 0 ? $"From the captions{at} · “"
+            : "From “";
+        return new(_x + "p", new XAttribute("class", "from"), from, Isolated(source.Title), "”", Site(source));
+    }
 
     private static object[] Site(BookSource source) => source.Site.Length > 0 ? [" · ", Isolated(source.Site)] : [];
 
@@ -253,9 +258,6 @@ public static class EpubFile
     /// <summary>From the book's id alone, so that it never changes and says nothing about the reader.</summary>
     private static string Identifier(long id) =>
         "urn:uuid:" + new Guid(SHA256.HashData(Encoding.UTF8.GetBytes($"tokama-book-{Number(id)}")).AsSpan(0, 16)).ToString("D");
-
-    private static string Clock(int seconds) =>
-        TimeSpan.FromSeconds(seconds).ToString(seconds >= 3600 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture);
 
     private static string Number(long number) => number.ToString(CultureInfo.InvariantCulture);
 

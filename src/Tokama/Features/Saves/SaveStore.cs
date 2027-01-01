@@ -42,6 +42,10 @@ internal sealed class SaveStore(TokamaDbContext db, ExtensionTokens tokens, Time
         return (id, true);
     }
 
+    /// <summary>The save of this address, or null.</summary>
+    public Task<long?> FindAsync(string canonicalUrl, CancellationToken ct) =>
+        db.Saves.Where(s => s.CanonicalUrl == canonicalUrl).Select(s => (long?)s.Id).SingleOrDefaultAsync(ct);
+
     /// <summary>The popup's Undo: deletes a save while it is at most 10 minutes old.</summary>
     public async Task<bool> UndoAsync(long saveId, CancellationToken ct)
     {

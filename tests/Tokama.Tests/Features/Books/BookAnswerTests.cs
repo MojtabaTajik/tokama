@@ -61,6 +61,70 @@ public sealed class BookAnswerTests
         Assert.Equal(seconds, chapter.Chapter.Blocks.ElementAtOrDefault(1)?.Seconds);
     }
 
+    // The whole transcript reaches the writer and the check; a page is cut as before.
+    [Theory]
+    [InlineData(SaveKind.Episode, 1, 118_000, true)]
+    [InlineData(SaveKind.Episode, 3, 150_000, true)] // three of them in one chapter still fit
+    [InlineData(SaveKind.Episode, 6, 150_000, false)] // six do not: each is cut to its part
+    [InlineData(SaveKind.Page, 1, 118_000, false)]
+    [InlineData(SaveKind.Video, 1, 118_000, false)]
+    public void The_end_of_a_long_episode_reaches_the_writer_and_the_check(SaveKind kind, int count, int length, bool whole)
+    {
+        var pieces = Enumerable.Range(1, count).Select(i =>
+        {
+            var piece = Piece(i, $"start {i} " + new string('a', length - 20) + $" the end {i}");
+            return piece with { Piece = piece.Piece with { Medium = kind } };
+        }).ToList();
+        var chapter = new OutlineChapter("Heat", pieces);
+        var outline = new BookOutline("T", null, [chapter]);
+
+        foreach (var message in new[]
+        {
+            BookPrompt.Chapter(outline, chapter, null),
+            BookPrompt.Check(chapter, new BookChapter("Heat", 1, [new BookBlock(Text: "Good.", Sources: [1])], [])),
+        })
+        {
+            Assert.All(pieces, p => Assert.Contains($"start {p.Number} ", message, StringComparison.Ordinal));
+            Assert.All(pieces, p => Assert.Equal(whole, message.Contains($"the end {p.Number}\"", StringComparison.Ordinal)));
+            Assert.InRange(message.Length, count * Math.Min(length, whole ? length : BookPrompt.PieceJsonChars), 520_000);
+        }
+    }
+
+    // A short page in the chapter leaves its room to the episodes, and keeps its own cap.
+    [Fact]
+    public void Episodes_get_what_the_other_pieces_leave()
+    {
+        var page = Piece(1, new string('p', 30_000) + " the end 1");
+        // The short one stands last: it must still take its part first.
+        var episodes = Enumerable.Range(2, 4).Select(i =>
+        {
+            var piece = Piece(i, new string('a', i == 5 ? 1_000 : 150_000) + $" the end {i}");
+            return piece with { Piece = piece.Piece with { Medium = SaveKind.Episode } };
+        });
+        OutlineChapter chapter = new("Heat", [page, .. episodes]);
+
+        var message = BookPrompt.Chapter(new BookOutline("T", null, [chapter]), chapter, null);
+
+        Assert.DoesNotContain("the end 1\"", message, StringComparison.Ordinal);
+        Assert.Contains("the end 5\"", message, StringComparison.Ordinal);
+        // 500,000 less the page and the short episode is over 150,000 for each of the other three.
+        Assert.All([2, 3, 4], i => Assert.Contains($"the end {i}\"", message, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(SaveKind.Video, null)]
+    [InlineData(SaveKind.Episode, true)]
+    public void A_quote_from_an_episode_says_that_it_is_from_a_transcript(SaveKind kind, bool? transcript)
+    {
+        var piece = _video with { Piece = _video.Piece with { Medium = kind } };
+
+        var chapter = BookAnswer.ReadChapter(
+            """{"blocks":[{"text":"Good.","sources":[2]},{"quote":"the bill went up again","source":2}]}""",
+            new OutlineChapter("Heat", [piece]))!;
+
+        Assert.Equal((790, transcript), (chapter.Chapter.Blocks[1].Seconds, chapter.Chapter.Blocks[1].Transcript));
+    }
+
     [Theory]
     [InlineData("""{"title":"T","opening":"O","chapters":[{"title":"A","pieces":[1,3]},{"title":"B","pieces":[2]}]}""", true)]
     [InlineData("""{"title":"T","opening":"O","chapters":[{"title":"A","pieces":[1]},{"title":"B","pieces":[1]}]}""", false)] // twice
@@ -136,7 +200,7 @@ public sealed class BookAnswerTests
     public void A_book_is_written_by_the_three_rules(int count, int pointers, int leavesIn, int minimum, bool written)
     {
         var pieces = Enumerable.Range(1, count).Select(i => new BookPiece(
-            BookPieceKind.Save, i, "", null, "", false, 1, i <= pointers ? 10 : 5000,
+            BookPieceKind.Save, i, "", null, "", SaveKind.Page, 1, i <= pointers ? 10 : 5000,
             _now.AddDays(leavesIn) - BookPiece.Waits)).ToList();
 
         Assert.Equal(written, BookDay.Writes(pieces, minimum, _now.AddDays(7)));
@@ -241,5 +305,5 @@ public sealed class BookAnswerTests
     }
 
     private static WriterPiece Piece(int number, string text, int characters = 5000, (int, int)[]? starts = null) => new(
-        number, new BookPiece(BookPieceKind.Save, number, "Piece one", null, "a.example", starts is not null, 1, characters, _now), text, null, starts ?? []);
+        number, new BookPiece(BookPieceKind.Save, number, "Piece one", null, "a.example", starts is null ? SaveKind.Page : SaveKind.Video, 1, characters, _now), text, null, starts ?? []);
 }

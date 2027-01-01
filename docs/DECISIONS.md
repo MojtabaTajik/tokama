@@ -167,3 +167,20 @@ in an app they run for themselves, so this asks for no notice and no consent. Fo
 alone says what the reader wants. Ratings and saves only raise a close match a little, and never justify a pick or a
 claim about the reader by itself. The note on a saved page uses the list for its verdict only, and a book for what it
 stresses and in which order: neither leaves a page out because no topic matches it.
+
+## A podcast episode is saved from its words, and its sound is never fetched
+
+A save can be an episode. Its text is a transcript: one that the extension sends, or one that the podcast's own feed
+offers. Tokama reads up to 3 feeds that the page links, and one transcript, in 10 seconds at most. The sound's address
+names the episode, so one page can hold several, and Tokama never requests it. The feed's entry is found by that
+address. By the page's address it counts only when one entry has it and the entry has the episode's name, as wrong words
+under a title are worse than none.
+
+Transcripts are often automatic and do not say who speaks, so the prompts ask for paraphrase and the pages say that
+there can be mistakes. A transcript is kept up to 150,000 characters, and the note and the book read all of it: a reader
+expects the end of an episode to count as much as its start. Only a chapter of the book that would be too large to send,
+from several long episodes or in a script outside ASCII, is cut.
+
+Rejected: turning sound into text on the server, which would have to download the sound and work on it for minutes; that
+belongs in the extension, on the reader's computer. And a match by title alone, which picks the wrong episode of a show
+that repeats its names.

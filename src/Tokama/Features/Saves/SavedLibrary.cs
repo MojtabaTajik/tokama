@@ -5,6 +5,7 @@ using Tokama.Features.Saves.DigestNote;
 using Tokama.Shared.Books;
 using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
+using Tokama.Shared.Text;
 
 namespace Tokama.Features.Saves;
 
@@ -13,6 +14,8 @@ namespace Tokama.Features.Saves;
 /// null when none is saved.
 /// </summary>
 public sealed record SavedPage(IReadOnlyList<SavedRow> Rows, int Number, int Last, bool Any, ReaderKey? Key);
+
+public sealed record SavedTranscript(SavedRow Save, bool Archived, IReadOnlyList<(int Seconds, string Text)> Pieces);
 
 /// <summary>What the pages read and change of the saves.</summary>
 public sealed class SavedLibrary(
@@ -81,6 +84,22 @@ public sealed class SavedLibrary(
         return (await RowsAsync(Newest(saves).Take(_todayMax), underDigest: ok.Count > 0, ct), ok.Count > 0);
     }
 
+    /// <summary>A saved episode's transcript. Null for another save and once the text is deleted.</summary>
+    public async Task<SavedTranscript?> TranscriptAsync(long saveId, CancellationToken ct)
+    {
+        var row = await (
+            from s in db.Saves
+            join t in db.SaveTexts on s.Id equals t.SaveId
+            where s.Id == saveId && s.Kind == SaveKind.Episode
+            select new { s.Id, s.Url, s.Title, s.ReadMinutes, s.Truncated, s.ArchivedAt, t.Text, t.Segments }).SingleOrDefaultAsync(ct);
+        return row is null
+            ? null
+            : new SavedTranscript(
+                new SavedRow(row.Id, row.Url, row.Title, SaveKind.Episode, row.ReadMinutes, row.Truncated, HasText: true, Note: null),
+                row.ArchivedAt is not null,
+                QuoteTime.Pieces(row.Text, QuoteTime.Starts(row.Segments)));
+    }
+
     /// <summary>
     /// Queues a failed note again, while its text is there, the key works and at most <see cref="MaxRetries"/>
     /// times; otherwise nothing changes. False when there is no such save.
@@ -135,7 +154,7 @@ public sealed class SavedLibrary(
     {
         var rows = await saves
             .Select(s => new SavedRow(
-                s.Id, s.Url, s.Title, s.Kind == SaveKind.Video, s.ReadMinutes, s.Truncated,
+                s.Id, s.Url, s.Title, s.Kind, s.ReadMinutes, s.Truncated,
                 db.SaveTexts.Any(t => t.SaveId == s.Id),
                 db.SaveDigestNotes
                     .Where(n => n.SaveId == s.Id)

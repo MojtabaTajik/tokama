@@ -127,7 +127,7 @@ public sealed class AnonymousEndpointTests(TestDb db) : IClassFixture<TestDb>
         }
 
         global::Xunit.Assert.Equal(
-            ["DELETE api/saves/connection", "DELETE api/saves/{id:long}", "POST api/saves/", "POST api/saves/connection"],
+            ["DELETE api/saves/connection", "DELETE api/saves/{id:long}", "POST api/saves/", "POST api/saves/connection", "POST api/saves/episodes"],
             accepting.Order(StringComparer.Ordinal));
     }
 

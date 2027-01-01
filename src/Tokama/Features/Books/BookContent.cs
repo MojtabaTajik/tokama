@@ -43,8 +43,10 @@ public sealed record BookChapter(
 }
 
 /// <summary>A paragraph (<see cref="Text"/> and <see cref="Sources"/>) or a quote (<see cref="Quote"/> and <see cref="Source"/>).</summary>
-/// <param name="Seconds">Only for a quote from a video: where it starts.</param>
+/// <param name="Seconds">Only for a quote from a video or an episode: where it starts.</param>
+/// <param name="Transcript">True for a quote from an episode's transcript.</param>
 public sealed record BookBlock(
-    string? Text = null, IReadOnlyList<int>? Sources = null, string? Quote = null, int? Source = null, int? Seconds = null);
+    string? Text = null, IReadOnlyList<int>? Sources = null, string? Quote = null, int? Source = null, int? Seconds = null,
+    bool? Transcript = null);
 
 public sealed record BookFurther(int Source, string Why);

@@ -11,6 +11,10 @@
 .saves__title a { text-decoration: none; }
 .saves__title a:hover { text-decoration: underline; }
 .saves__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-size: var(--font-size-small); color: var(--color-text-muted); }
+.saves__listen { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+/* An episode's transcript: each piece beside its time. */
+.saves__transcript { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4) var(--space-5); max-width: calc(var(--measure) + 5rem); line-height: var(--line-height-reader); overflow-wrap: anywhere; }
+.saves__time { padding-top: var(--space-1); font-size: var(--font-size-small); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .saves__book { display: inline-flex; align-items: center; gap: var(--space-2); }
 /* The question before a page of the next book is archived, in place of the card's buttons. */
 .saves__item:has(> .saves__ask) { padding-bottom: var(--space-5); }

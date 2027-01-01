@@ -6,9 +6,11 @@ using Tokama.Shared.Text;
 
 namespace Tokama.Features.Saves.DigestNote;
 
+/// <param name="At">Episodes only: the second where the quote starts. Kept here, as the text is deleted after 30 days.</param>
 public sealed record SavePoint(
     [property: JsonPropertyName("point")] string Point,
-    [property: JsonPropertyName("quote")] string Quote);
+    [property: JsonPropertyName("quote")] string Quote,
+    [property: JsonPropertyName("at"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? At = null);
 
 /// <summary>The model's answer after the checks: cleaned fields only.</summary>
 internal sealed record SaveNoteAnswer(string Summary, IReadOnlyList<SavePoint> Points, SaveVerdict Verdict, string Why)
@@ -18,7 +20,8 @@ internal sealed record SaveNoteAnswer(string Summary, IReadOnlyList<SavePoint> P
     /// <returns>
     /// null when there is no object, no summary, no point whose quote is in <paramref name="text"/>, or another verdict.
     /// </returns>
-    public static SaveNoteAnswer? Read(string answer, string text)
+    /// <param name="starts">An episode's times, so that each quote gets its own.</param>
+    public static SaveNoteAnswer? Read(string answer, string text, IReadOnlyList<(int Offset, int Seconds)>? starts = null)
     {
         JsonDocument document;
         try
@@ -52,7 +55,7 @@ internal sealed record SaveNoteAnswer(string Summary, IReadOnlyList<SavePoint> P
                     && TextNorm.IsEvidenceText(TextNorm.EdgeTrim(quote))
                     && QuoteMatcher.QuoteFound("", text, quote))
                 {
-                    points.Add(new SavePoint(point, HtmlText.CleanText(quote, 300)));
+                    points.Add(new SavePoint(point, HtmlText.CleanText(quote, 300), QuoteTime.Find(text, starts ?? [], quote)));
                 }
 
                 if (points.Count == _maxPoints)
