@@ -13,7 +13,10 @@ public sealed class Save
     /// <summary>http or https, at most 2,048 characters.</summary>
     public string Url { get; set; } = "";
 
-    /// <summary>The same canonical form as <c>items.canonical_url</c>; unique.</summary>
+    /// <summary>
+    /// The same canonical form as <c>items.canonical_url</c>; unique. An episode's is made from the sound's address, not
+    /// from <see cref="Url"/>, so that one page can hold several.
+    /// </summary>
     public string CanonicalUrl { get; set; } = "";
 
     /// <summary>Cleaned, at most 300 characters; the URL's host when the page has none.</summary>
@@ -35,6 +38,9 @@ public enum SaveKind
 {
     Page,
     Video,
+
+    /// <summary>A podcast episode: its text is a transcript, and its canonical address is that of the sound.</summary>
+    Episode,
 }
 
 internal sealed class SaveConfiguration : IEntityTypeConfiguration<Save>

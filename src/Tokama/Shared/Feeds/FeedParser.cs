@@ -40,6 +40,10 @@ public static partial class FeedParser
     private const long _maxBaseCharacters = 5_000_000;
     private const int _maxAttributes = 1_000;
 
+    // Two spellings of the podcast namespace are in use.
+    private const string _podcastNamespace = "https://podcastindex.org/namespace/1.0";
+    private const string _podcastNamespaceOld = "https://github.com/Podcastindex-org/podcast-namespace/blob/main/docs/1.0.md";
+    private const int _maxTranscripts = 10; // one per language and format; more is not a podcast
     private const string _xmlnsNamespace = "http://www.w3.org/2000/xmlns/";
     private const string _xmlNamespace = "http://www.w3.org/XML/1998/namespace";
     private const string _atomNamespace = "http://www.w3.org/2005/Atom";
@@ -329,15 +333,44 @@ public static partial class FeedParser
             SummaryHtml: summaryHtml,
             SummaryText: summaryText,
             Published: published,
-            Updated: Known(item.LastUpdatedTime));
+            Updated: Known(item.LastUpdatedTime),
+            Sound: Link(item.Links.FirstOrDefault(l => l.RelationshipType == "enclosure"), baseUrl),
+            Transcripts: Transcripts(item, baseUrl));
+    }
+
+    private static List<ParsedTranscript>? Transcripts(SyndicationItem item, Uri? baseUrl)
+    {
+        List<ParsedTranscript>? found = null;
+        foreach (var extension in item.ElementExtensions)
+        {
+            if (extension.OuterName != "transcript" || extension.OuterNamespace is not (_podcastNamespace or _podcastNamespaceOld))
+            {
+                continue;
+            }
+
+            using var reader = extension.GetReader();
+            reader.MoveToContent();
+            if (FeedLinks.Web(reader.GetAttribute("url")?.Trim(), baseUrl) is { } url)
+            {
+                (found ??= []).Add(new ParsedTranscript(url, reader.GetAttribute("type")?.Trim().ToLowerInvariant() ?? ""));
+                if (found.Count == _maxTranscripts)
+                {
+                    break;
+                }
+            }
+        }
+
+        return found;
     }
 
     private static string Title(TextSyndicationContent? title, bool atom, int limit) =>
         title is null ? "" : atom && title.Type == "text" ? HtmlText.CleanText(title.Text, limit) : HtmlText.HtmlToText(title.Text, limit);
 
-    private static Uri? Alternate(IEnumerable<SyndicationLink> links, Uri? baseUrl)
+    private static Uri? Alternate(IEnumerable<SyndicationLink> links, Uri? baseUrl) =>
+        Link(links.FirstOrDefault(l => l.RelationshipType is null or "alternate"), baseUrl);
+
+    private static Uri? Link(SyndicationLink? link, Uri? baseUrl)
     {
-        var link = links.FirstOrDefault(l => l.RelationshipType is null or "alternate");
         if (link is null)
         {
             return null;

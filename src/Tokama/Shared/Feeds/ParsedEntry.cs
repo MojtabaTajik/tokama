@@ -8,6 +8,8 @@ namespace Tokama.Shared.Feeds;
 /// <param name="Link">Absolute http or https with a host, or null.</param>
 /// <param name="Published">UTC, or null when missing or unreadable.</param>
 /// <param name="Updated">UTC, or null when missing or unreadable.</param>
+/// <param name="Sound">The enclosure of a podcast entry: absolute http or https, or null. Nothing fetches it.</param>
+/// <param name="Transcripts">The entry's <c>podcast:transcript</c> files, or null.</param>
 public sealed record ParsedEntry(
     string? Id,
     Uri? Link,
@@ -18,4 +20,9 @@ public sealed record ParsedEntry(
     string? SummaryHtml,
     string? SummaryText,
     DateTimeOffset? Published,
-    DateTimeOffset? Updated);
+    DateTimeOffset? Updated,
+    Uri? Sound = null,
+    IReadOnlyList<ParsedTranscript>? Transcripts = null);
+
+/// <param name="Type">The media type as the feed writes it, trimmed and lower case.</param>
+public sealed record ParsedTranscript(Uri Url, string Type);

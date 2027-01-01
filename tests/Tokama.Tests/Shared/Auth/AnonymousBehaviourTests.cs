@@ -23,7 +23,7 @@ namespace Tokama.Tests.Shared.Auth;
 public sealed partial class AnonymousBehaviourTests(TestDb db) : IClassFixture<TestDb>
 {
     /// <summary>What the extension's token opens. Add one only on purpose.</summary>
-    private static readonly string[] _extension = ["POST /api/saves", "DELETE /api/saves/1", "POST /api/saves/connection", "DELETE /api/saves/connection"];
+    private static readonly string[] _extension = ["POST /api/saves", "POST /api/saves/episodes", "DELETE /api/saves/1", "POST /api/saves/connection", "DELETE /api/saves/connection"];
 
     [Theory]
     [InlineData(false)]

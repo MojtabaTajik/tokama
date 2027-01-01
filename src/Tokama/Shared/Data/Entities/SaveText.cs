@@ -12,10 +12,10 @@ public sealed class SaveText
 {
     public long SaveId { get; set; }
 
-    /// <summary>Cleaned, at most 100,000 characters.</summary>
+    /// <summary>Cleaned, at most 100,000 characters, an episode's at most 150,000.</summary>
     public string Text { get; set; } = "";
 
-    /// <summary>Video only: <c>[[offset, seconds], …]</c>, the offset in <see cref="Text"/> where each caption segment starts.</summary>
+    /// <summary>Video and episode: <c>[[offset, seconds], …]</c>, the offset in <see cref="Text"/> where each segment starts.</summary>
     public string? Segments { get; set; }
 }
 
