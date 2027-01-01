@@ -131,6 +131,38 @@ public sealed class BookPiecesTests(TestDb db) : IClassFixture<TestDb>
         Assert.Empty(await ListAsync(reader));
     }
 
+    // An episode's own address is its sound's: its page is what the pick shares with it.
+    [Theory]
+    [InlineData("taken out")]
+    [InlineData("used by a book")]
+    public async Task The_pick_of_an_episodes_page_stays_out_after_the_episode_is_deleted(string how)
+    {
+        const string url = "https://site.example/show";
+        var reader = await BooksSeed.CreateAsync(db);
+        var saveId = await reader.SaveAsync("the episode", url: "https://sound.example/1.mp3", kind: SaveKind.Episode);
+        await reader.Reader.SqlAsync($"UPDATE saves SET url = {url} WHERE id = {saveId}");
+        await reader.PickAsync("the show notes", url: url);
+
+        await using (var context = db.NewContext())
+        {
+            var store = new BookStore(context, new BookPieces(context), new FakeTimeProvider(Now));
+            if (how == "taken out")
+            {
+                Assert.True(await store.TakeOutAsync(BookPieceKind.Save, saveId, Ct));
+            }
+            else
+            {
+                // As the writer does for the pieces of a ready book.
+                await reader.UsedAsync(BookPieceKind.Save, saveId);
+                await store.ExcludePicksOfSavesAsync([saveId], Ct);
+            }
+        }
+
+        await reader.Reader.SqlAsync($"DELETE FROM saves WHERE id = {saveId}");
+
+        Assert.Empty(await ListAsync(reader));
+    }
+
     [Fact]
     public async Task A_save_taken_out_leaves_the_pick_of_another_saved_address()
     {
