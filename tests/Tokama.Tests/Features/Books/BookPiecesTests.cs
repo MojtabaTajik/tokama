@@ -99,9 +99,9 @@ public sealed class BookPiecesTests(TestDb db) : IClassFixture<TestDb>
             ["save on the last day", "pick on the last day", "video", "save", "pick"],
             pieces.Select(p => p.Title));
         var save = Assert.Single(pieces, p => p.Title == "save");
-        Assert.Equal((BookPieceKind.Save, "site.example", false, 7, 14, true),
-            (save.Kind, save.Site, save.IsVideo, save.Minutes, save.Characters, save.IsPointer));
-        Assert.True(Assert.Single(pieces, p => p.Title == "video").IsVideo);
+        Assert.Equal((BookPieceKind.Save, "site.example", SaveKind.Page, 7, 14, true),
+            (save.Kind, save.Site, save.Medium, save.Minutes, save.Characters, save.IsPointer));
+        Assert.Equal(SaveKind.Video, Assert.Single(pieces, p => p.Title == "video").Medium);
         var pick = Assert.Single(pieces, p => p.Title == "pick");
         Assert.Equal((BookPieceKind.Pick, "The Warm House", 1, 4, Now.AddDays(27)),
             (pick.Kind, pick.Site, pick.Minutes, pick.Characters, pick.LeavesAt));

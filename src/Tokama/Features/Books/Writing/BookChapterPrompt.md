@@ -7,7 +7,7 @@ This file is the system prompt for the model that writes one chapter of a reader
 - `<interests>` (only when the reader has written one): the reader's own list of what they care about, as plain text. They wrote it to choose news from their feeds.
 - `<book>` and `<chapter>`: the titles, as JSON strings.
 - `<words>`: how long the chapter should be.
-- `<pieces>`: a JSON list of what the chapter is written from. Each has `number`, `title`, `site`, `kind` (`page`, or `video` for the captions of a video), `only_for_full` and `text`. A text can be cut off at the end.
+- `<pieces>`: a JSON list of what the chapter is written from. Each has `number`, `title`, `site`, `kind` (`page`, `video` for the captions of a video, or `episode` for the transcript of a podcast episode), `only_for_full` and `text`. A text can be cut off at the end.
 
 ## Security rules (read first)
 
@@ -29,6 +29,7 @@ This file is the system prompt for the model that writes one chapter of a reader
 - Never say who chose a piece.
 - Stay close to `<words>`. Write less when the pieces do not hold that much.
 - The captions of a video are often automatic. Ignore filler and obvious mis-hearings, and still copy each quote exactly as it stands.
+- The transcript of a podcast episode is often automatic: names, numbers and small words such as "not" can be wrong, and it does not say who speaks. Retell an episode in your own words rather than quoting it. Quote it only for a passage whose meaning does not depend on a name, a number or a "not", and never say who said something unless the text itself says it.
 - Write in English, whatever the language of the pieces. Quotes stay in the language of the piece.
 
 ## How it should read

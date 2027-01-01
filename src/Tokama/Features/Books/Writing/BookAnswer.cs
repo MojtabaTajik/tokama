@@ -2,12 +2,13 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Tokama.Shared.Ai.Answers;
+using Tokama.Shared.Data.Entities;
 using Tokama.Shared.Text;
 
 namespace Tokama.Features.Books.Writing;
 
 /// <summary>A piece with its text, as the prompts and the checks see it. <paramref name="Number"/> is its number in the prompts.</summary>
-/// <param name="Starts">Video only: where each caption segment starts, in code points, and its second.</param>
+/// <param name="Starts">Video and episode: where each segment starts, in code points, and its second.</param>
 internal sealed record WriterPiece(
     int Number, BookPiece Piece, string Text, string? Summary, IReadOnlyList<(int Offset, int Seconds)> Starts);
 
@@ -138,7 +139,8 @@ internal static class BookAnswer
             && PlainText.Length(quote) <= _maxQuote
             && TextNorm.IsEvidenceText(TextNorm.EdgeTrim(quote))
             && QuoteMatcher.QuoteFound("", source.Text, quote)
-                ? new BookBlock(Quote: Cut(quote, _maxQuote), Source: source.Number, Seconds: QuoteTime.Find(source, quote))
+                ? new BookBlock(Quote: Cut(quote, _maxQuote), Source: source.Number, Seconds: QuoteTime.Find(source.Text, source.Starts, quote),
+                    Transcript: source.Piece.Medium == SaveKind.Episode ? true : null)
                 : null;
     }
 
@@ -264,58 +266,4 @@ internal static partial class BookNumbers
 
     [GeneratedRegex(@"^\d{1,3}(?:,\d{3})+$|^\d{1,3}(?:\.\d{3})+$", RegexOptions.CultureInvariant)]
     private static partial Regex Grouped();
-}
-
-/// <summary>Where a quote starts in a video.</summary>
-internal static class QuoteTime
-{
-    /// <summary>The second of the caption segment in which the first occurrence starts; null for a page.</summary>
-    public static int? Find(WriterPiece piece, string quote)
-    {
-        if (piece.Starts.Count == 0)
-        {
-            return null;
-        }
-
-        var at = Utf16Offsets(piece);
-        bool Found(int from, int to) => QuoteMatcher.QuoteFound("", piece.Text[at[from]..at[to]], quote);
-
-        // The fewest segments from the start that hold it, then the fewest of those counted from the end.
-        var (no, end) = (0, piece.Starts.Count);
-        while (end - no > 1)
-        {
-            var middle = (no + end) / 2;
-            (no, end) = Found(0, middle) ? (no, middle) : (middle, end);
-        }
-
-        var (start, past) = (0, end);
-        while (past - start > 1)
-        {
-            var middle = (start + past) / 2;
-            (start, past) = Found(middle, end) ? (middle, past) : (start, middle);
-        }
-
-        return piece.Starts[start].Seconds;
-    }
-
-    // The stored offsets count code points.
-    private static int[] Utf16Offsets(WriterPiece piece)
-    {
-        var at = new int[piece.Starts.Count + 1];
-        var (index, points, next) = (0, 0, 0);
-        while (next < piece.Starts.Count)
-        {
-            if (points >= piece.Starts[next].Offset || index >= piece.Text.Length)
-            {
-                at[next++] = index;
-                continue;
-            }
-
-            index += char.IsHighSurrogate(piece.Text[index]) && index + 1 < piece.Text.Length ? 2 : 1;
-            points++;
-        }
-
-        at[^1] = piece.Text.Length;
-        return at;
-    }
 }

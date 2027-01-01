@@ -149,6 +149,35 @@ public sealed class SaveNoteTests(DatabaseFixture databases) : DigestTestBase(da
         AssertNothingSecretInLogs(harness);
     }
 
+    [Theory]
+    [InlineData(SaveKind.Episode, "episode", 754)]
+    [InlineData(SaveKind.Video, "video", null)]
+    public async Task An_episodes_points_keep_the_time_of_their_quote(SaveKind kind, string named, int? at)
+    {
+        var world = await WorldAsync();
+        var save = await SaveAsync(world, kind: kind);
+        // The second quote's segment starts where its sentence does.
+        var offset = _text.IndexOf("The fix", StringComparison.Ordinal);
+        await world.SqlAsync($"UPDATE save_texts SET segments = {$"[[0,5],[{offset},754]]"} WHERE save_id = {save}");
+        await world.EarlierDigestAsync(DigestHarness.Now.AddHours(-1));
+        using var harness = DigestHarness.Create(Db, [Answer(Note())]);
+
+        await PassAsync(harness);
+
+        Assert.Contains($"<kind>\n{named}\n</kind>", harness.UserMessage(0), StringComparison.Ordinal);
+        using var points = JsonDocument.Parse((await NoteAsync(save))!.Points!);
+        Assert.Equal(
+            at is null ? [null, null] : [5, at],
+            points.RootElement.EnumerateArray().Select(p => p.TryGetProperty("at", out var second) ? (int?)second.GetInt32() : null));
+    }
+
+    // The longest transcript that is stored: the note is written from all of it.
+    [Fact]
+    public void A_note_on_an_episode_reads_to_its_end() => Assert.Contains(
+        "the end\"",
+        SaveNotePrompt.BuildUser(null, SaveKind.Episode, "T", new string('"', 5_000) + new string('a', 144_993) + "the end"),
+        StringComparison.Ordinal);
+
     [Fact]
     public async Task A_note_gets_the_newest_list_whole_and_neither_it_nor_the_page_closes_it()
     {

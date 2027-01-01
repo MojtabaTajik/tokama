@@ -44,7 +44,7 @@ public sealed class NextBookModel(BookStore store, BookPieces pieces, TimeProvid
             .. all.Reverse().Select(p => new NextBookRow(
                 p.Kind, p.SourceId, p.Title,
                 p.Url is not null && WebAddress.TryParse(p.Url, out var url) ? url.AbsoluteUri : null,
-                p.Site, p.IsVideo, p.Minutes,
+                p.Site, p.Medium, p.Minutes,
                 BookWords.Chosen(p.Kind, p.ChosenAt, now, zone),
                 p.LeavesAt < next ? BookWords.Leaves(p.LeavesAt, now, zone) : null)),
         ];
@@ -75,4 +75,4 @@ public sealed class NextBookModel(BookStore store, BookPieces pieces, TimeProvid
 }
 
 public sealed record NextBookRow(
-    BookPieceKind Kind, long SourceId, string Title, string? Href, string Site, bool IsVideo, int Minutes, string Chosen, string? Leaves);
+    BookPieceKind Kind, long SourceId, string Title, string? Href, string Site, SaveKind Medium, int Minutes, string Chosen, string? Leaves);

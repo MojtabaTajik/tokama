@@ -21,7 +21,7 @@ public sealed class BookNoticeTests
     };
 
     private static IReadOnlyList<BookPiece> Pieces(int count, int daysAgo = 1) =>
-        [.. Enumerable.Range(1, count).Select(i => new BookPiece(BookPieceKind.Save, i, "p", null, "", false, 1, 700, Now.AddDays(-daysAgo)))];
+        [.. Enumerable.Range(1, count).Select(i => new BookPiece(BookPieceKind.Save, i, "p", null, "", SaveKind.Page, 1, 700, Now.AddDays(-daysAgo)))];
 
     private static BookNotice? For(
         Book? newest, bool hasReady, BookSettings settings, DateTimeOffset? skippedAt, IReadOnlyList<BookPiece> pieces, DateTimeOffset now, string zone,

@@ -1,5 +1,6 @@
 using Tokama.Features.Books.Writing;
 using Tokama.Shared.Ai;
+using Tokama.Shared.Data.Entities;
 
 namespace Tokama.Features.Books;
 
@@ -25,7 +26,8 @@ internal static class BookEstimate
     /// <param name="interestsChars">The length of the reader's list, which the outline and every chapter carry.</param>
     public static (decimal Low, decimal High) Of(IReadOnlyCollection<BookPiece> pieces, int minimum, int interestsChars, AiModel model)
     {
-        var written = pieces.Where(p => !p.IsPointer).Take(BookDay.MaxPieces).Select(p => Math.Min(p.Characters, BookPrompt.PieceJsonChars)).ToList();
+        var written = pieces.Where(p => !p.IsPointer).Take(BookDay.MaxPieces).Select(p => Math.Min(p.Characters, p.Medium == SaveKind.Episode ? BookPrompt.EpisodeJsonChars : BookPrompt.PieceJsonChars))
+            .ToList();
         while (written.Count < minimum)
         {
             written.Add(_ordinaryPiece);

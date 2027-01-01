@@ -38,9 +38,9 @@
                 <span class="row__title" dir="auto">@row.Title</span>
               }
               <p class="row__meta">
-                @if (row.IsVideo)
+                @if (row.Medium != Tokama.Shared.Data.Entities.SaveKind.Page)
                 {
-                  <span class="chip">Video</span>
+                  <span class="chip">@(row.Medium == Tokama.Shared.Data.Entities.SaveKind.Video ? "Video" : "Podcast")</span>
                 }
                 @if (row.Leaves is not null)
                 {
@@ -53,7 +53,7 @@
                 <span>@row.Chosen</span>
                 @if (row.Minutes > 0)
                 {
-                  <span>@row.Minutes @(row.IsVideo ? "min" : "min read")</span>
+                  <span>@row.Minutes @(row.Medium == Tokama.Shared.Data.Entities.SaveKind.Page ? "min read" : "min")</span>
                 }
               </p>
             </div>

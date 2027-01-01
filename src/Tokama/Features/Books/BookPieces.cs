@@ -8,10 +8,11 @@ namespace Tokama.Features.Books;
 
 /// <summary>A save or a pick that no book has used: the reader's own, or a pick that fills up a thin week.</summary>
 /// <param name="ChosenAt">When it was saved or marked Worth it. Of a pick that fills up: when its digest finished.</param>
+/// <param name="Medium">What a save is of. A pick is a page.</param>
 /// <param name="Characters">Of its stored text, in code points.</param>
 /// <param name="Filled">Tokama added it; the reader did not choose it.</param>
 public sealed record BookPiece(
-    BookPieceKind Kind, long SourceId, string Title, string? Url, string Site, bool IsVideo, int Minutes, int Characters,
+    BookPieceKind Kind, long SourceId, string Title, string? Url, string Site, SaveKind Medium, int Minutes, int Characters,
     DateTimeOffset ChosenAt, bool Filled = false)
 {
     /// <summary>Saved text is deleted after 30 days, so a piece leaves before that.</summary>
@@ -61,7 +62,7 @@ public sealed class BookPieces(TokamaDbContext db)
             .. saves
                 .Select(s => new BookPiece(
                     BookPieceKind.Save, s.Id, s.Title, s.Url, WebAddress.TryParse(s.Url, out var url) ? url.Host : "",
-                    s.Kind == SaveKind.Video, s.Minutes, s.Characters, s.SavedAt))
+                    s.Kind, s.Minutes, s.Characters, s.SavedAt))
                 .Concat(picks
                     .DistinctBy(p => p.CanonicalUrl ?? FormattableString.Invariant($"pick {p.Id}"), StringComparer.Ordinal)
                     .Select(p => Piece(p, p.RatedAt)))
@@ -159,7 +160,7 @@ public sealed class BookPieces(TokamaDbContext db)
     };
 
     private static BookPiece Piece(PickRow p, DateTimeOffset chosenAt) => new(
-        BookPieceKind.Pick, p.Id, p.Title, p.Url, p.Site, false, ReadingTime.Minutes(p.Text), PlainText.Length(p.Text), chosenAt);
+        BookPieceKind.Pick, p.Id, p.Title, p.Url, p.Site, SaveKind.Page, ReadingTime.Minutes(p.Text), PlainText.Length(p.Text), chosenAt);
 
     private IQueryable<SaveRow> Saves(DateTimeOffset at, DateTimeOffset chosen)
     {

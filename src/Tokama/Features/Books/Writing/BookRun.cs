@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Tokama.Features.Books.Epub;
@@ -365,7 +364,7 @@ internal sealed class BookRun(
         {
             if (piece.Kind == BookPieceKind.Save && saves.TryGetValue(piece.SourceId, out var save))
             {
-                texts.Add(new WriterPiece(texts.Count + 1, piece, save.Text, save.Summary, Starts(save.Segments)));
+                texts.Add(new WriterPiece(texts.Count + 1, piece, save.Text, save.Summary, QuoteTime.Starts(save.Segments)));
             }
             else if (piece.Kind == BookPieceKind.Pick && picks.TryGetValue(piece.SourceId, out var text))
             {
@@ -375,9 +374,6 @@ internal sealed class BookRun(
 
         return texts;
     }
-
-    private static List<(int Offset, int Seconds)> Starts(string? segments) =>
-        segments is null ? [] : [.. JsonSerializer.Deserialize<int[][]>(segments)!.Select(s => (s[0], s[1]))];
 
     /// <summary>Renumbers the sources in the order of the chapters and stores the book. Pieces that no chapter uses stay free.</summary>
     private async Task SaveAsync(long id, BookOutline outline, List<(OutlineChapter Plan, BookChapter Chapter)> done)

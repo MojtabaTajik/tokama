@@ -308,6 +308,8 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
             .Select(s => new
             {
                 s.Title,
+                s.Kind,
+                s.Url,
                 s.CanonicalUrl,
                 At = s.SavedAt,
                 Summary = db.SaveDigestNotes.Where(n => n.SaveId == s.Id)
@@ -344,7 +346,13 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
         ];
         var ratings = Listed(marked);
         // Without a note's summary the first lines; a save whose text is gone has its title only.
-        var saves = Listed(saved.Where(s => !Ranked(s.CanonicalUrl, s.Title) && !answered.Contains(s.CanonicalUrl))
+        // An episode's canonical address is its sound's; a ranked or answered article is known by the page's.
+        var saves = Listed(saved
+            .Where(s =>
+            {
+                var page = s.Kind == SaveKind.Episode ? ItemUrl.Canonical(new Uri(s.Url))! : s.CanonicalUrl;
+                return !Ranked(page, s.Title) && !answered.Contains(page);
+            })
             .Select(s => (s.At, Article: new LikedArticle(Title(s.Title), null, Short(s.Summary ?? s.Prefix ?? ""))))
             .Where(x => !markedTitles.Contains(x.Article.Title)));
         List<LikedArticle> first = [.. ratings.Take(_likedTitles - Math.Min(_keptForSaves, saves.Count))];

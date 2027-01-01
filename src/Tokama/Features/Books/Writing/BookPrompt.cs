@@ -1,5 +1,6 @@
 using System.Text;
 using Tokama.Shared.Ai;
+using Tokama.Shared.Data.Entities;
 
 namespace Tokama.Features.Books.Writing;
 
@@ -26,9 +27,13 @@ internal static class BookPrompt
     public const int WordsPerBook = 6_600;
     public const int PieceJsonChars = 24_000;
 
+    /// <summary>An episode's whole transcript, which is at most 150,000 characters, and its escapes.</summary>
+    public const int EpisodeJsonChars = 200_000;
+
     /// <summary>
     /// The texts of one chapter together, as they are sent (<see cref="PromptText.WireLength"/>): a quarter of what a digest may
-    /// send, because a book is written while a digest may be running. Only a chapter from many pieces, or in a script outside ASCII, is cut.
+    /// send, because a book is written while a digest may be running. Only a chapter from many pieces or long episodes, or in a
+    /// script outside ASCII, is cut.
     /// </summary>
     private const int _chapterWireChars = 500_000;
 
@@ -62,16 +67,50 @@ internal static class BookPrompt
         + $"\n<paragraphs>\n{PromptText.Json(written.Blocks.Where(x => x.Text is not null)
             .Select((x, i) => new { n = i + 1, text = x.Text, sources = x.Sources }))}\n</paragraphs>\n";
 
-    private static string Pieces(OutlineChapter chapter) =>
-        $"<pieces>\n{PromptText.Json(chapter.Pieces.Select(p => new
+    private static string Pieces(OutlineChapter chapter)
+    {
+        var texts = Texts(chapter.Pieces);
+        return $"<pieces>\n{PromptText.Json(chapter.Pieces.Select(p => new
         {
             number = p.Number,
             title = BookAnswer.Cut(p.Piece.Title, _title),
             site = p.Piece.Site,
-            kind = p.Piece.IsVideo ? "video" : "page",
+            kind = p.Piece.Medium switch
+            {
+                SaveKind.Video => "video",
+                SaveKind.Episode => "episode",
+                _ => "page",
+            },
             only_for_full = p.Piece.IsPointer,
-            text = PromptText.CutToJsonLength(p.Text, PieceJsonChars, _chapterWireChars / chapter.Pieces.Count),
+            text = texts[p.Number],
         }))}\n</pieces>\n";
+    }
+
+    /// <summary>
+    /// What each piece's text is sent as, by its number. A page or a video has at most an equal part of the chapter. The
+    /// episodes share what the others left, the shortest first, so that none gets less than an equal part.
+    /// </summary>
+    private static Dictionary<int, string> Texts(IReadOnlyList<WriterPiece> pieces)
+    {
+        var part = _chapterWireChars / pieces.Count;
+        var left = _chapterWireChars;
+        var texts = new Dictionary<int, string>();
+        foreach (var p in pieces.Where(p => p.Piece.Medium != SaveKind.Episode))
+        {
+            texts[p.Number] = PromptText.CutToJsonLength(p.Text, PieceJsonChars, part);
+            left -= PromptText.WireLength(PromptText.Json(texts[p.Number]));
+        }
+
+        var episodes = pieces.Where(p => p.Piece.Medium == SaveKind.Episode)
+            .OrderBy(p => PromptText.WireLength(PromptText.Json(p.Text))).ToList();
+        foreach (var (done, p) in episodes.Index())
+        {
+            texts[p.Number] = PromptText.CutToJsonLength(p.Text, EpisodeJsonChars, left / (episodes.Count - done));
+            left -= PromptText.WireLength(PromptText.Json(texts[p.Number]));
+        }
+
+        return texts;
+    }
 
     private static string Interests(string? interests) =>
         string.IsNullOrWhiteSpace(interests) ? "" : PromptText.InterestsBlock(interests) + "\n\n";

@@ -469,7 +469,10 @@ public sealed class DigestWindowTests(DatabaseFixture databases) : DigestTestBas
     [InlineData("worth_it", "Heat pumps", "")]
     [InlineData("not_interested", "", "Heat pumps")]
     [InlineData("missed", "Heat pumps", "")]
-    public async Task A_saved_copy_of_a_rated_or_missed_article_is_known_by_its_address(string how, string liked, string disliked)
+    // An episode is stored under its sound's address; the article is still known by the page's.
+    [InlineData("worth_it", "Heat pumps", "", true)]
+    public async Task A_saved_copy_of_a_rated_or_missed_article_is_known_by_its_address(
+        string how, string liked, string disliked, bool episode = false)
     {
         var world = await DigestWorld.CreateAsync(Db);
         await world.FourItemsAsync();
@@ -486,6 +489,10 @@ public sealed class DigestWindowTests(DatabaseFixture databases) : DigestTestBas
         });
         // The title of its tab, which the extension saves.
         await SavesPageKit.SeedAsync(Db, "Heat pumps | One Example", _now.AddDays(-3), url: url);
+        if (episode)
+        {
+            await world.SqlAsync($"UPDATE saves SET kind = 'episode', canonical_url = 'https://sound.example/a.mp3'");
+        }
 
         using var harness = await RunAsync();
 
