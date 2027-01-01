@@ -177,7 +177,7 @@ internal sealed class ExtensionPage : IAsyncDisposable
     public async Task EpisodesAsync(params object[] jobs)
     {
         // The popup listens once its script ran, and has its first view then.
-        await Assertions.Expect(Page.Locator("#view > *").First).ToBeVisibleAsync();
+        await Assertions.Expect(Page.Locator("#view > *").First).ToBeAttachedAsync();
         await Page.EvaluateAsync("jobs => window.episodes(JSON.parse(jobs))", JsonSerializer.Serialize(jobs));
     }
 

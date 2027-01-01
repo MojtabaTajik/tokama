@@ -155,7 +155,8 @@ export function episodes({ settle, ready, undo }) {
   let jobs = [];
   let page = null; // what sounds.js found
   let site;
-  let last = ''; // what is drawn, so that a progress step replaces nothing it need not
+  let last = ''; // what is drawn: a step that only moves the numbers replaces nothing
+  let asking; // the episode whose question Chrome is showing now
 
   const jobOf = (sound) => jobs.find((job) => job.episode.sound === sound);
 
@@ -168,58 +169,81 @@ export function episodes({ settle, ready, undo }) {
       first('waiting');
   }
 
-  function row(sound, i) {
-    const job = jobOf(sound.sound);
-    const right = job?.state === 'waiting'
-      ? make('span', 'popup__state', 'Waiting ', button('Cancel', 'cancelEpisode', job.id, ' button--quiet button--sm'))
-      : ['running', 'sending', 'looking'].includes(job?.state)
-        ? make('span', 'popup__state', job.state === 'running' ? 'Transcribing' : 'Saving…')
-        : ['saved', 'already', 'unsent'].includes(job?.state)
-          ? make('span', 'popup__state', job.state === 'unsent' ? 'Not saved yet' : 'Saved')
-          : button('Save', 'saveEpisode', i, ' button--sm');
-    return make('li', 'popup__row', '',
-      make('div', 'popup__episode', '', make('p', 'popup__name', sound.title), meta(sound.seconds, sound.playing)), right);
+  // What stands beside a sound: its Save, or what became of it.
+  function beside(job, i) {
+    const said = (text, ...inside) => make('span', 'popup__state', text, ...inside);
+    switch (job?.state) {
+      case 'waiting':
+        return said('Waiting ', button('Cancel', 'cancelEpisode', job.id, ' button--quiet button--sm'));
+      case 'running':
+        return said('Transcribing');
+      case 'looking':
+      case 'sending':
+        return said('Saving…');
+      case 'unsent':
+        return said('Not saved yet');
+      case 'saved':
+      case 'already':
+        return said('Saved');
+      default:
+        return button('Save', 'saveEpisode', i, ' button--sm');
+    }
   }
 
-  function sounds() {
+  const named = (sound, playing) => make('div', 'popup__episode', '', make('p', 'popup__name', sound.title), meta(sound.seconds, playing));
+
+  // boxed: the episode that the box above shows, which needs no second mention.
+  function sounds(boxed) {
     const textOnly = link('Save only the page’s text', 'save');
     textOnly.dataset.sent = '';
     if (page.sounds.length > 1) {
       const head = make('p', 'popup__title', `${page.sounds.length} episodes on this page`);
-      const list = make('ul', 'popup__list', '', ...page.sounds.map(row));
+      const list = make('ul', 'popup__list', '', ...page.sounds.map((sound, i) =>
+        make('li', 'popup__row', '', named(sound, sound.playing), beside(jobOf(sound.sound), i))));
       const more = page.more ? make('p', 'popup__state', 'Only the first 20 are listed.') : null;
       return [head, list, more, textOnly];
     }
     const [sound] = page.sounds;
     const job = jobOf(sound.sound);
-    // With a job, the box above already names it.
-    if (job && (job.state !== 'failed' || area.contains(area.querySelector(`[data-id="${job.id}"]`)) || !job.seen)) return [textOnly];
-    const save = button('Save this episode', 'saveEpisode', 0, ' button--primary button--lg button--block');
-    return [make('div', 'popup__episode', '', make('p', 'popup__title', sound.title), meta(sound.seconds)), save, textOnly];
+    if (job && job === boxed) return [textOnly];
+    const title = make('div', 'popup__episode', '', make('p', 'popup__title', sound.title), meta(sound.seconds));
+    if (job && !['failed', 'ask', 'asked'].includes(job.state)) return [title, beside(job, 0), textOnly];
+    return [title, button('Save this episode', 'saveEpisode', 0, ' button--primary button--lg button--block'), textOnly];
   }
 
   function draw() {
-    const job = choose();
-    const waiting = jobs.filter((other) => other.state === 'waiting' && other !== job).length;
-    const key = JSON.stringify([job && [job.id, job.state, job.phase, job.reason, job.why], page?.sounds.map((sound) => [jobOf(sound.sound)?.state])]);
+    const chosen = choose();
+    // Until Chrome's question is answered, nothing says how it ended.
+    const job = chosen?.state === 'asked' && chosen.id === asking ? { ...chosen, state: 'ask' } : chosen;
+    const waiting = jobs.filter((other) => other.state === 'waiting' && other !== chosen).length;
+    const key = JSON.stringify([
+      job && [job.id, job.state, job.phase, job.reason, job.why, Boolean(job.total), waiting],
+      page?.sounds.map((sound) => jobOf(sound.sound)?.state),
+    ]);
     const drawn = job ? box(job, waiting) : null;
-    // Only the numbers moved: nothing under the pointer changes.
-    if (key !== last) {
-      if (last) settle();
-      last = key;
+    // A step of the progress: only its words and its bar change, so that a press, the focus and the list's place stay.
+    if (key === last) {
+      if (job?.state === 'running') {
+        area.querySelector('.notice__title').textContent = drawn.querySelector('.notice__title').textContent;
+        if (job.total) area.querySelector('progress').value = job.done / job.total;
+      }
+      return;
     }
+    if (last) settle();
+    last = key;
     area.replaceChildren(...(drawn ? [drawn] : []));
     // The question stands alone: the press it waits for is the next thing to do.
     area.parentElement.classList.toggle('popup--asking', job?.state === 'ask');
     for (const a of area.querySelectorAll('a[data-site]')) a.href = site + a.dataset.site;
     if (page?.sounds.length && ready()) {
-      view.replaceChildren(...sounds().filter(Boolean));
+      view.replaceChildren(...sounds(chosen).filter(Boolean));
       note.textContent = NOTE;
       note.hidden = false;
     }
-    if (job && OVER.includes(job.state) && !job.seen) {
-      shown.add(job.id);
-      send('seen', { ids: [job.id] });
+    // Shown: the sign on the icon has done its work.
+    if (chosen && [...OVER, 'ask', 'asked'].includes(chosen.state) && !chosen.seen) {
+      shown.add(chosen.id);
+      send('seen', { ids: [chosen.id] });
     }
   }
 
@@ -269,9 +293,12 @@ export function episodes({ settle, ready, undo }) {
       allowSound: press(async (id, element) => {
         const job = jobs.find((one) => one.id === id);
         const answer = chrome.permissions.request({ origins: [pattern(job.episode.sound)] }).catch(() => false);
+        asking = id;
         send('asked', { id });
         await answer;
+        asking = undefined;
         element.disabled = false;
+        draw();
       }),
       cancelEpisode: press((id) => send('cancel', { id })),
       retryEpisode: press((id) => send('retry', { id })),

@@ -133,6 +133,60 @@ public sealed class ExtensionEpisodePopupTests(BrowserFixture browser) : IClassF
         await Expect(Box(popup)).ToContainTextAsync("1 more is waiting. Keep the browser open until they are done.");
     }
 
+    [Fact]
+    public async Task Progress_moves_without_replacing_what_can_be_pressed_or_scrolled()
+    {
+        var many = Enumerable.Range(1, 12)
+            .Select(i => (object)new { sound = $"https://sound.example/{i}.mp3", title = $"Episode {i}", seconds = 600 })
+            .Append(_easyMiles).ToArray();
+        await using var popup = await OpenAsync(Page(many));
+        await popup.EpisodesAsync(Job("running", new { phase = "text", done = 60, total = 3100 }));
+        await Expect(Box(popup)).ToContainTextAsync("Transcribing: 1 of 52 min");
+        await popup.Page.EvaluateAsync(
+            "() => { window.cancel = document.querySelector('#job button'); document.querySelector('.popup__list').scrollTop = 100; }");
+
+        await popup.EpisodesAsync(Job("running", new { phase = "text", done = 750, total = 3100 }));
+
+        await Expect(Box(popup)).ToContainTextAsync("Transcribing: 12 of 52 min");
+        Assert.True(await popup.Page.EvaluateAsync<bool>("() => window.cancel === document.querySelector('#job button')"));
+        Assert.Equal(100, await popup.Page.EvaluateAsync<int>("() => document.querySelector('.popup__list').scrollTop"));
+        Assert.Equal(750d / 3100, await popup.Page.EvaluateAsync<double>("() => document.querySelector('#job progress').value"), 6);
+    }
+
+    [Theory]
+    [InlineData("saved", "Saved")]
+    [InlineData("waiting", "Waiting")]
+    [InlineData("unsent", "Not saved yet")]
+    public async Task The_one_sound_of_a_page_keeps_its_name_when_the_box_shows_something_else(string state, string word)
+    {
+        await using var popup = await OpenAsync();
+        var other = Job("running", new { id = "two", phase = "text", done = 60, total = 600 });
+        other["episode"]!["sound"] = "https://sound.example/another.mp3";
+        other["episode"]!["title"] = "Another one";
+
+        // Seen before, so that the box does not show it.
+        await popup.EpisodesAsync(Job(state, new { seen = true, why = "unreachable" }), other);
+
+        await Expect(Box(popup)).ToContainTextAsync("Another one");
+        await Expect(View(popup)).ToContainTextAsync("<img src=x onerror=alert(1)>");
+        await Expect(View(popup)).ToContainTextAsync(word);
+    }
+
+    [Fact]
+    public async Task Nothing_says_that_Chrome_refused_while_its_question_is_open()
+    {
+        await using var popup = await OpenAsync(new { url = "https://example.org/a" });
+        await popup.Page.EvaluateAsync("() => { window.ask = new Promise((answer) => { window.answer = answer; }); }");
+        await popup.EpisodesAsync(Job("ask", new { host = "sound.example" }));
+        await popup.PressAsync("Continue");
+
+        await popup.EpisodesAsync(Job("asked", new { host = "sound.example" }));
+
+        await Expect(Box(popup)).ToContainTextAsync("Chrome will ask if Tokama may read sound");
+        await popup.Page.EvaluateAsync("() => window.answer(false)");
+        await Expect(Box(popup)).ToContainTextAsync("Chrome didn’t let Tokama read sound from sound.example.");
+    }
+
     // Chrome asks only while the click still counts.
     [Fact]
     public async Task Continue_asks_Chrome_for_the_one_site_within_the_click()
@@ -145,10 +199,13 @@ public sealed class ExtensionEpisodePopupTests(BrowserFixture browser) : IClassF
 
         await popup.PressAsync("Continue");
 
-        await popup.Page.WaitForFunctionAsync("() => window.asked.messages.length === 1");
+        await popup.Page.WaitForFunctionAsync("() => window.asked.messages.length === 2");
         Assert.Equal(["https://sound.example:443/*"], await popup.AskedAsync("requested"));
         Assert.True(await popup.Page.EvaluateAsync<bool>("() => window.asked.inEvent"));
-        Assert.Equal("""{"to":"background","cmd":"asked","id":"one"}""", Assert.Single(await popup.MessagesAsync()));
+        // The question was shown, so the icon's sign for it goes.
+        Assert.Equal(
+            ["""{"to":"background","cmd":"seen","ids":["one"]}""", """{"to":"background","cmd":"asked","id":"one"}"""],
+            await popup.MessagesAsync());
     }
 
     [Fact]

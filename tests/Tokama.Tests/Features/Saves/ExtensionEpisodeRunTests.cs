@@ -160,6 +160,23 @@ public sealed class ExtensionEpisodeRunTests
     }
 
     [Fact]
+    public async Task The_icon_follows_the_running_episode_also_when_an_earlier_one_waits()
+    {
+        await using var run = await ExtensionRun.StartAsync(delay: 700);
+        await run.SaveAsync(ExtensionRun.ClosedSite + "/200.mp3");
+        await run.UntilStateAsync("ask");
+        await run.SaveAsync(_longSound);
+        await run.UntilAsync(job => job.TryGetProperty("done", out var done) && done.GetDouble() > 30, index: 1);
+
+        // As when Chrome's question for the first one is answered now.
+        await run.EvaluateAsync<object?>(
+            "async () => { const { episodes } = await chrome.storage.local.get(['episodes']); episodes[0].state = 'waiting'; await chrome.storage.local.set({ episodes }); }");
+        await run.UntilAsync(job => job.GetProperty("done").GetDouble() > 90, index: 1);
+
+        Assert.Matches("^[1-9][0-9]?%$", await run.BadgeAsync());
+    }
+
+    [Fact]
     public async Task A_site_that_needs_Chromes_permission_waits_for_the_reader()
     {
         await using var run = await ExtensionRun.StartAsync();
@@ -167,6 +184,7 @@ public sealed class ExtensionEpisodeRunTests
         await run.SaveAsync(ExtensionRun.ClosedSite + "/200.mp3");
 
         var job = await run.UntilStateAsync("ask");
+        Assert.Equal("!", await run.BadgeAsync());
         Assert.Equal("closed.example", Text(job, "host"));
         Assert.Contains(
             "Chrome will ask if Tokama may read sound from closed.example.", await run.PopupTextAsync(), StringComparison.Ordinal);

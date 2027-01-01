@@ -15,14 +15,15 @@ const serial = (work) => (turn = turn.then(work, work));
 const list = async () => (await chrome.storage.local.get(['episodes'])).episodes ?? [];
 
 function badge(jobs) {
-  const running = jobs.find((job) => job.state === 'running' || job.state === 'sending' || job.state === 'waiting');
+  // The one that is being worked on comes first, whatever was pressed before it.
+  const running = ['running', 'sending', 'waiting', 'looking'].map((state) => jobs.find((job) => job.state === state)).find(Boolean);
   const unseen = (...states) => jobs.some((job) => states.includes(job.state) && !job.seen);
   let sign = ['', '#1F5BFF'];
   if (running) {
     // 99 at most: "100%" is too wide for the icon, and "saved" is another sign.
     const share = running.phase === 'text' && running.total ? Math.min(99, Math.floor(100 * running.done / running.total)) : null;
     sign = [share === null ? '…' : `${share}%`, '#1F5BFF'];
-  } else if (unseen('failed', 'unsent')) {
+  } else if (unseen('failed', 'unsent', 'ask', 'asked')) {
     sign = ['!', '#A32D24'];
   } else if (unseen('saved', 'already')) {
     sign = ['✓', '#236642'];
@@ -140,7 +141,7 @@ async function reach(id) {
     return pump();
   }
   if (status === null && !(await chrome.permissions.contains({ origins: [pattern(job.episode.sound)] }))) {
-    return set(id, { state: 'ask', host: new URL(job.episode.sound).hostname });
+    return set(id, { state: 'ask', seen: false, host: new URL(job.episode.sound).hostname });
   }
   return fail(id, 'load');
 }
