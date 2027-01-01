@@ -46,10 +46,15 @@ function share(done, total) {
   return all < 60 ? `${at} of ${all} min` : `${played(at)} of ${played(all)}`;
 }
 
-const meta = (seconds, playing) => {
-  const text = [playing ? 'Playing' : '', length(seconds)].filter(Boolean).join(' · ');
-  return text ? make('p', 'popup__meta', '', clone('icon-sound'), make('span', '', text)) : null;
-};
+// Under a title: the length behind the headphones; in a list the one that is playing says so instead.
+const meta = (seconds) => (length(seconds) ? make('p', 'popup__meta', '', clone('icon-sound'), make('span', '', length(seconds))) : null);
+
+function rowMeta({ seconds, playing }) {
+  const now = playing ? make('span', 'popup__now', '', clone('icon-play'), make('span', '', 'Playing')) : null;
+  return now || length(seconds)
+    ? make('p', 'popup__meta', '', now, length(seconds) ? make('span', '', length(seconds)) : null)
+    : null;
+}
 
 const saves = (limit) => (Number.isInteger(limit) ? `That’s ${limit} saves today` : 'Too many requests');
 
@@ -98,11 +103,14 @@ function words(job, waiting) {
       limit: `${saves(job.limit)}.`,
       rejected: 'Tokama didn’t accept it.',
     }[job.why];
-    return ['danger', 'danger', 'Transcribed, but not saved yet', `${why} The text is kept.`, [again('Try again')]];
+    return ['danger', 'danger', 'Transcribed, but not saved yet', `${why} The text is kept.`,
+      [again('Try again'), button('Discard', 'cancelEpisode', id, ' button--quiet')]];
   }
   switch (job.reason) {
     case 'load':
       return ['danger', 'danger', 'Not saved', 'The sound couldn’t be loaded. The site may be down, or it is protected.', [again('Try again')]];
+    case 'long':
+      return ['warn', 'warn', 'Not saved', 'This episode is longer than 6 hours. That’s too long to save.', []];
     case 'format':
       return ['warn', 'warn', 'Not saved', 'This sound format isn’t supported yet.', []];
     case 'language':
@@ -118,7 +126,9 @@ function words(job, waiting) {
     case 'refused':
       return ['warn', 'warn', 'This browser isn’t connected any more', 'The connection was removed in your Tokama’s settings. Connect again to save.', [button('Connect', 'connect', undefined, ' button--primary')]];
     case 'limit':
-      return ['warn', 'warn', saves(job.limit), 'You can save again later.', []];
+      return Number.isInteger(job.limit)
+        ? ['warn', 'warn', saves(job.limit), 'You can save again later.', []]
+        : ['warn', 'warn', 'Not saved', 'Too many requests. You can save again later.', []];
     case 'rejected':
       return ['warn', 'warn', 'Not saved', 'Tokama didn’t accept this episode.', []];
     case 'unreachable':
@@ -178,11 +188,16 @@ export function episodes({ settle, ready, undo }) {
   }
 
   // What stands beside a sound: its Save, or what became of it.
-  function beside(job, i) {
+  function beside(job, i, title) {
+    // In a list every button has the same word: a screen reader hears which episode it is for.
+    const about = (element) => {
+      element.setAttribute('aria-label', `${element.textContent}: ${title}`);
+      return element;
+    };
     const said = (text, ...inside) => make('span', 'popup__state', text, ...inside);
     switch (job?.state) {
       case 'waiting':
-        return said('Waiting ', button('Cancel', 'cancelEpisode', job.id, ' button--quiet button--sm'));
+        return said('Waiting ', about(button('Cancel', 'cancelEpisode', job.id, ' button--quiet button--sm')));
       case 'running':
         return said('Transcribing');
       case 'looking':
@@ -194,11 +209,11 @@ export function episodes({ settle, ready, undo }) {
       case 'already':
         return said('Saved');
       default:
-        return button('Save', 'saveEpisode', i, ' button--sm');
+        return about(button('Save', 'saveEpisode', i, ' button--sm'));
     }
   }
 
-  const named = (sound, playing) => make('div', 'popup__episode', '', make('p', 'popup__name', sound.title), meta(sound.seconds, playing));
+  const named = (sound) => make('div', 'popup__episode', '', make('p', 'popup__name', sound.title), rowMeta(sound));
 
   // boxed: the episode that the box above shows, which needs no second mention.
   function sounds(boxed) {
@@ -207,7 +222,7 @@ export function episodes({ settle, ready, undo }) {
     if (page.sounds.length > 1) {
       const head = make('p', 'popup__title', `${page.sounds.length} episodes on this page`);
       const list = make('ul', 'popup__list', '', ...page.sounds.map((sound, i) =>
-        make('li', 'popup__row', '', named(sound, sound.playing), beside(jobOf(sound.sound), i))));
+        make('li', 'popup__row', '', named(sound), beside(jobOf(sound.sound), i, sound.title))));
       const more = page.more ? make('p', 'popup__state', 'Only the first 20 are listed.') : null;
       return [head, list, more, textOnly];
     }
@@ -215,7 +230,7 @@ export function episodes({ settle, ready, undo }) {
     const job = jobOf(sound.sound);
     if (job && job === boxed) return [textOnly];
     const title = make('div', 'popup__episode', '', make('p', 'popup__title', sound.title), meta(sound.seconds));
-    if (job && !['failed', 'ask', 'asked'].includes(job.state)) return [title, beside(job, 0), textOnly];
+    if (job && !['failed', 'ask', 'asked'].includes(job.state)) return [title, beside(job, 0, sound.title), textOnly];
     return [title, button('Save this episode', 'saveEpisode', 0, ' button--primary button--lg button--block'), textOnly];
   }
 

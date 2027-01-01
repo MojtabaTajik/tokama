@@ -75,6 +75,16 @@ public sealed class ExtensionSoundsTests(BrowserFixture browser) : IClassFixture
         Assert.False(found.GetProperty("more").GetBoolean());
     }
 
+    // A file name in another encoding than UTF-8 stays as it is written.
+    [Fact]
+    public async Task A_name_that_does_not_decode_does_not_stop_the_search()
+    {
+        var found = await FindAsync("<a href=\"/caf%E9.mp3\">Download</a> <a href=\"/b.mp3\">Two</a>");
+
+        Assert.Equal(
+            [("https://show.example/caf%E9.mp3", "caf%E9.mp3", 0), ("https://show.example/b.mp3", "Two", 0)], Sounds(found));
+    }
+
     [Fact]
     public async Task At_most_twenty_are_listed_and_a_page_without_sound_has_none()
     {

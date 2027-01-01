@@ -103,6 +103,13 @@ public sealed partial class BoardTests
                 new { reason = "format" }),
             Saving("popup-episode-language", "Popup: a language that isn’t supported", "text=language yet", "failed",
                 new { reason = "language" }),
+            Saving("popup-episode-long", "Popup: an episode that is too long", "text=longer than 6 hours", "failed",
+                new { reason = "long" }),
+            new("popup-episodes-running", "Popup: a long list while one is transcribed", "text=Transcribing:")
+            {
+                Tab = Podcast([.. Enumerable.Range(1, 8).Select(i => Sound($"part-{i}", $"The long proof, part {i}", 3480))]),
+                Do = popup => popup.EpisodesAsync(Episode("running", new { phase = "text", done = 750, total = 3100 })),
+            },
             Saving("popup-episode-closed", "Popup: the browser was closed", "text=Start again", "failed",
                 new { reason = "closed" }),
             Saving("popup-episode-outdated", "Popup: Tokama is too old for episodes", "text=needs a newer Tokama", "failed",

@@ -77,6 +77,24 @@ public sealed class ExtensionEpisodeRunTests
         Assert.Contains(words, await run.PopupTextAsync(), StringComparison.Ordinal);
     }
 
+    // Six hours and a few seconds, as the sound says it and as a page says it before anything is loaded.
+    [Theory]
+    [InlineData("/827000.mp3?low", 0, 1)]
+    [InlineData("/200.mp3", 21601, 0)]
+    public async Task A_sound_longer_than_six_hours_is_not_transcribed(string sound, int seconds, int loads)
+    {
+        await using var run = await ExtensionRun.StartAsync("talks");
+
+        await run.SaveAsync(ExtensionRun.SoundSite + sound, seconds: seconds);
+
+        var job = await run.UntilStateAsync("failed");
+        Assert.Equal("long", Text(job, "reason"));
+        Assert.Equal(loads * 2, run.Sounds.Count);
+        Assert.False(HasText(Assert.Single(run.Requests)));
+        Assert.Contains(
+            "This episode is longer than 6 hours. That’s too long to save.", await run.PopupTextAsync(), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(0, "unreachable", "Tokama couldn’t be reached. The text is kept.")]
     [InlineData(500, "unreachable", "Tokama couldn’t be reached. The text is kept.")]

@@ -14,10 +14,16 @@ body { min-height: 0; }
 .popup--asking #view, .popup--asking #sent { display: none; }
 .popup__episode > .popup__text, .popup__episode > .popup__actions { margin-top: var(--space-2); }
 .popup__name { color: var(--color-text); overflow-wrap: anywhere; }
+.notice .popup__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.popup__now { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-accent); font-weight: var(--font-weight-medium); }
 .popup__episode { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .popup__episode .popup__title { font-size: var(--font-size-lead); overflow-wrap: anywhere; }
 .popup__meta { display: flex; align-items: center; gap: var(--space-3); font-size: var(--font-size-small); color: var(--color-text-muted); }
-.popup__list { display: flex; flex-direction: column; max-height: 300px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+/* The height cuts the last row that shows in half, so that one sees there is more: macOS shows no scrollbar. The side
+   room is for a button's focus ring. */
+.popup__list { display: flex; flex-direction: column; max-height: 270px; overflow-y: auto; margin: 0 -4px; padding: 0 4px; list-style: none; }
+/* Chrome gives a popup 600px at most: with a box above it, the list is shorter. */
+#job:not(:empty) ~ #view .popup__list { max-height: 140px; }
 .popup__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) 0; border-top: var(--border-width) solid var(--color-border-strong); }
 .popup__row:first-child { border-top: 0; }
 .popup__state { font-size: var(--font-size-small); color: var(--color-text-muted); white-space: nowrap; }

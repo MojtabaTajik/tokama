@@ -5,6 +5,7 @@ import { frames } from './recognizer/mp3.js';
 const LIMIT = 300 * 1024 * 1024; // bytes of sound
 const PIECE = 1200; // frames, about half a minute
 const OVERLAP = 12; // frames before a piece that only fill the decoder
+const LONGEST = 6 * 3600; // seconds of sound
 
 class Failure extends Error {
   constructor(reason) {
@@ -76,6 +77,8 @@ async function transcribe(id, address) {
   const blob = await load(address);
   const file = await frames(blob);
   if (!file) throw new Failure('format');
+  // Before the model is fetched or runs.
+  if (file.seconds > LONGEST) throw new Failure('long');
 
   const engine = new Worker('recognizer/engine.js', { type: 'module' });
   let told = 0;

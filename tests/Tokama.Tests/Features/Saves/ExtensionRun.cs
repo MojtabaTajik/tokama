@@ -100,12 +100,13 @@ internal sealed class ExtensionRun : IAsyncDisposable
     public Task SendAsync(object message) => EvaluateAsync<object?>("message => chrome.runtime.sendMessage(message)", message);
 
     public Task SaveAsync(
-        string sound, string title = "Why easy miles make you faster", string page = "https://show.example/p/easy-miles") =>
+        string sound, string title = "Why easy miles make you faster", string page = "https://show.example/p/easy-miles",
+        int seconds = 0) =>
         SendAsync(new
         {
             to = "background",
             cmd = "save",
-            episode = new { url = page, sound, title, seconds = 0, feeds = Array.Empty<string>() },
+            episode = new { url = page, sound, title, seconds, feeds = Array.Empty<string>() },
         });
 
     /// <summary>The list that background.js keeps.</summary>
@@ -149,13 +150,14 @@ internal sealed class ExtensionRun : IAsyncDisposable
         return text;
     }
 
-    /// <summary>An MP3 of silent frames, 26 ms each.</summary>
-    private static byte[] Mp3(int frames)
+    /// <summary>An MP3 of silent frames, 26 ms each: 128 kbit/s, or 32 so that hours of it stay small.</summary>
+    private static byte[] Mp3(int frames, bool low)
     {
-        var bytes = new byte[frames * 417];
-        for (var i = 0; i < bytes.Length; i += 417)
+        var (rate, length) = low ? ((byte)0x10, 104) : ((byte)0x90, 417);
+        var bytes = new byte[frames * length];
+        for (var i = 0; i < bytes.Length; i += length)
         {
-            (bytes[i], bytes[i + 1], bytes[i + 2]) = (0xFF, 0xFB, 0x90);
+            (bytes[i], bytes[i + 1], bytes[i + 2]) = (0xFF, 0xFB, rate);
         }
 
         return bytes;
@@ -266,7 +268,7 @@ internal sealed class ExtensionRun : IAsyncDisposable
                 return;
             }
 
-            var sound = path.EndsWith(".mp3", StringComparison.Ordinal) ? Mp3(frames) : new byte[frames];
+            var sound = path.EndsWith(".mp3", StringComparison.Ordinal) ? Mp3(frames, http.Request.QueryString.Value == "?low") : new byte[frames];
             await http.Response.Body.WriteAsync(sound, Ct);
             return;
         }

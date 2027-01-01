@@ -117,6 +117,8 @@ async function look(id) {
     const { why, ...values } = await refusal(connection, answer);
     return fail(id, why, values);
   }
+  // The page already says that it is too long: nothing is loaded. offscreen.js asks the sound itself.
+  if (job.episode.seconds > 6 * 3600) return fail(id, 'long');
   await reach(id);
 }
 

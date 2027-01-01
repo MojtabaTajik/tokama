@@ -70,11 +70,15 @@ public sealed class ExtensionEpisodePopupTests(BrowserFixture browser) : IClassF
         await using var popup = await OpenAsync(Page(_easyMiles, _other));
 
         await Expect(View(popup)).ToContainTextAsync("2 episodes on this page");
-        await Expect(popup.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true })).ToHaveCountAsync(2);
+        // Each button says for a screen reader which episode it is for.
+        await Expect(popup.Page.GetByRole(AriaRole.Button, new() { Name = "Save: Hills", Exact = true })).ToBeVisibleAsync();
+        await Expect(popup.Page.Locator(".popup__row button")).ToHaveTextAsync(["Save", "Save"]);
+        await Expect(popup.Page.Locator(".popup__now")).ToHaveTextAsync("Playing");
         await popup.EpisodesAsync(Job("waiting"));
-        await Expect(popup.Page.Locator(".popup__row").First).ToContainTextAsync("Playing · 52 min");
+        await Expect(popup.Page.Locator(".popup__row").First).ToContainTextAsync("52 min");
         await Expect(popup.Page.Locator(".popup__row").First).ToContainTextAsync("Waiting");
-        await Expect(popup.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true })).ToHaveCountAsync(1);
+        await Expect(popup.Page.Locator(".popup__row button")).ToHaveTextAsync(["Cancel", "Save"]);
+        await Expect(popup.Page.GetByRole(AriaRole.Button, new() { Name = "Cancel: <img src=x onerror=alert(1)>" })).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -105,7 +109,9 @@ public sealed class ExtensionEpisodePopupTests(BrowserFixture browser) : IClassF
         { "failed", """{"reason":"closed"}""", "Not saved", "The browser was closed before it was done." },
         { "failed", """{"reason":"stopped"}""", "Not saved", "Transcribing stopped before it was done." },
         { "failed", """{"reason":"rejected"}""", "Not saved", "Tokama didn’t accept this episode." },
-        { "failed", """{"reason":"limit"}""", "Too many requests", "You can save again later." },
+        { "failed", """{"reason":"limit"}""", "Not saved", "Too many requests. You can save again later." },
+        { "failed", """{"reason":"limit","limit":30}""", "That’s 30 saves today", "You can save again later." },
+        { "failed", """{"reason":"long"}""", "Not saved", "This episode is longer than 6 hours. That’s too long to save." },
     };
 
     [Theory]
@@ -185,6 +191,38 @@ public sealed class ExtensionEpisodePopupTests(BrowserFixture browser) : IClassF
         await Expect(Box(popup)).ToContainTextAsync("Chrome will ask if Tokama may read sound");
         await popup.Page.EvaluateAsync("() => window.answer(false)");
         await Expect(Box(popup)).ToContainTextAsync("Chrome didn’t let Tokama read sound from sound.example.");
+    }
+
+    // Tokama may keep refusing a text: the reader can let it go.
+    [Fact]
+    public async Task A_text_that_was_not_saved_can_be_discarded()
+    {
+        await using var popup = await OpenAsync(new { url = "https://example.org/a" });
+        await popup.EpisodesAsync(Job("unsent", new { why = "rejected", seen = true }));
+
+        await popup.PressAsync("Discard");
+
+        await popup.Page.WaitForFunctionAsync("() => window.asked.messages.some((m) => m.cmd === 'cancel')");
+        Assert.Equal("""{"to":"background","cmd":"cancel","id":"one"}""", Assert.Single(await popup.MessagesAsync()));
+    }
+
+    // Chrome gives a popup 600px at most.
+    [Fact]
+    public async Task A_long_list_under_a_progress_box_stays_within_Chromes_height()
+    {
+        var many = Enumerable.Range(1, 12)
+            .Select(i => (object)new { sound = $"https://sound.example/{i}.mp3", title = $"Episode {i}, about a long name that wraps in the list", seconds = 600 })
+            .ToArray();
+        await using var popup = await OpenAsync(Page(many));
+        await popup.Page.SetViewportSizeAsync(360, 600);
+        await Expect(popup.Page.Locator(".popup__row")).ToHaveCountAsync(12);
+        var job = Job("running", new { phase = "text", done = 60, total = 3100 });
+        job["episode"]!["title"] = string.Join(' ', Enumerable.Repeat("A very long name of an episode", 8));
+
+        await popup.EpisodesAsync(job);
+
+        await Expect(Box(popup)).ToContainTextAsync("Transcribing");
+        Assert.InRange(await popup.Page.EvaluateAsync<int>("() => document.querySelector('.popup').offsetHeight"), 1, 600);
     }
 
     // As the app writes them: 52 min, 1 h, 1 h 22 min.

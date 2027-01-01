@@ -67,7 +67,12 @@ function findSounds() {
   const own = clean(document.querySelector('meta[property="og:title"]')?.content || document.title);
   const all = [...found.values()].sort((a, b) => Boolean(b.playing) - Boolean(a.playing));
   const sounds = all.slice(0, 20).map(({ sound, named, label, seconds: length, playing }, i) => {
-    const file = decodeURIComponent(new URL(sound).pathname.split('/').pop().replace(/%(?![0-9a-f]{2})/gi, '%25'));
+    let file = new URL(sound).pathname.split('/').pop();
+    try {
+      file = decodeURIComponent(file);
+    } catch {
+      // Not UTF-8: the name stays as the address writes it.
+    }
     const title = named || label || (all.length === 1 && own) ||
       (/\.(mp3|m4a)$/i.test(file) ? clean(file) : `Sound ${i + 1}`);
     return { sound, title, seconds: length || 0, playing: Boolean(playing) };

@@ -58,7 +58,7 @@ Only MP3 files are transcribed, up to 300 MB, in English, Spanish, Italian, Port
 
 ## The speech recognizer
 
-`recognizer/tinyasr.wasm` is [TinyASR](https://github.com/TelegramMessenger/TinyASR) (Apache-2.0), built from commit
+`recognizer/tinyasr.wasm` is [TinyASR](https://github.com/dkaraush/tinyasr) (Apache-2.0), built from commit
 `82df8aaa266baacd80f54f80459028dd24e55b31` by `.github/scripts/build-recognizer.sh` with Rust 1.101.0. The script gives
 the same bytes from an empty folder, SHA-256:
 
