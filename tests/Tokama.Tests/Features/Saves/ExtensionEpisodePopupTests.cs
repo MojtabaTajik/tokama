@@ -225,6 +225,23 @@ public sealed class ExtensionEpisodePopupTests(BrowserFixture browser) : IClassF
         Assert.InRange(await popup.Page.EvaluateAsync<int>("() => document.querySelector('.popup').offsetHeight"), 1, 600);
     }
 
+    // Only the episode's name may be cut short: what the box says stays whole, also with large text.
+    [Theory]
+    [InlineData("running", """{"phase":"text","done":60,"total":3100}""")]
+    [InlineData("failed", """{"reason":"long"}""")]
+    [InlineData("failed", """{"reason":"load"}""")]
+    public async Task At_twice_the_text_size_nothing_the_box_says_is_cut(string state, string values)
+    {
+        await using var popup = await OpenAsync(new { url = "https://example.org/a" });
+        await popup.Page.AddStyleTagAsync(new() { Content = "html { font-size: 200%; }" });
+
+        await popup.EpisodesAsync(Job(state, JsonSerializer.Deserialize<JsonElement>(values)));
+
+        var text = Box(popup).Locator(".notice__text");
+        await Expect(text).ToBeVisibleAsync();
+        Assert.True(await text.EvaluateAsync<bool>("p => p.scrollHeight <= p.clientHeight + 1"));
+    }
+
     // As the app writes them: 52 min, 1 h, 1 h 22 min.
     [Theory]
     [InlineData(3100, "52 min")]

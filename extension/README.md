@@ -54,7 +54,8 @@ The popup lists the sounds it finds: audio players, the page's own data for sear
 and `offscreen.js`, a document without a window that does the work. So the popup can be closed and the tab too. The work
 needs the browser to stay open; the text is kept from the moment it is finished until Tokama has it.
 
-Only MP3 files are transcribed, up to 300 MB, in English, Spanish, Italian, Portuguese, French and German.
+Only MP3 files are transcribed, up to 6 hours and 300 MB, in English, Spanish, Italian, Portuguese, French and German. A
+finished text that Tokama doesn't take stays until **Try again** succeeds or the reader presses **Discard**.
 
 ## The speech recognizer
 

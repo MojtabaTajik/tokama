@@ -11,6 +11,8 @@ body { min-height: 0; }
 .popup .notice__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 /* Episodes: the box about the one being saved, and the sounds of the page. */
 #job:empty { display: none; }
+/* The box says fixed sentences: none is cut, unlike a page's title in the other views. Its episode's name is clamped. */
+.popup #job .notice__text { display: block; }
 .popup--asking #view, .popup--asking #sent { display: none; }
 .popup__episode > .popup__text, .popup__episode > .popup__actions { margin-top: var(--space-2); }
 .popup__name { color: var(--color-text); overflow-wrap: anywhere; }
