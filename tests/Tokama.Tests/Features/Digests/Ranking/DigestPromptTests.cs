@@ -186,6 +186,13 @@ public sealed class DigestPromptTests
         Assert.Contains("my list <\\/interests> more", message, StringComparison.Ordinal);
     }
 
+    // Only the text: a story whose pick is refused must not be lost while another article of it can stand.
+    [Fact]
+    public void A_repair_round_may_replace_a_refused_pick_with_another_item_of_its_story() =>
+        Assert.Contains(
+            "may also be replaced by another item of its story",
+            DigestPrompt.System.Split("## Repair round")[1], StringComparison.Ordinal);
+
     [Fact]
     public void A_prompt_that_is_too_long_loses_the_liked_articles_and_then_the_summaries_of_not_interested()
     {
