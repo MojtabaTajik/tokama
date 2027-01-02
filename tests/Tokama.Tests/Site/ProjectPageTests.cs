@@ -168,6 +168,21 @@ public sealed partial class ProjectPageTests(BrowserFixture browser) : IClassFix
         Assert.All(commands, command => Assert.Contains(command, lines));
     }
 
+    // No browser loads this picture with the page: only the sites that show a link to it do.
+    [Fact]
+    public async Task The_picture_for_a_link_to_the_page_is_there()
+    {
+        await using var context = await browser.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await OpenAsync(page, "", ColorScheme.Light, 1280);
+
+        var picture = await page.Locator("meta[property='og:image']").GetAttributeAsync("content");
+
+        // The other sites need the whole address. A relative one is no absolute Uri and throws here.
+        var address = new Uri(picture!, UriKind.Absolute);
+        Assert.True(File.Exists(Path.Combine(Out, address.AbsolutePath.TrimStart('/'))), picture);
+    }
+
     private Uri Url(string path) => _server!.Url("tokama/" + path);
 
     private async Task OpenAsync(IPage page, string path, ColorScheme scheme, int width)
