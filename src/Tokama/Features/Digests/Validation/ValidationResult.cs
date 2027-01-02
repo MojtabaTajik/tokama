@@ -17,6 +17,7 @@ public sealed record ValidationResult(
 /// validator matched the full quote.
 /// </param>
 /// <param name="AlsoCovered">The other items of the pick's story, set by <see cref="StoryMerge"/>.</param>
+/// <param name="UsesPlace">It takes one of the <see cref="PickValidator.MaxExceptional"/> places.</param>
 public sealed record AcceptedPick(
     string Id,
     int Rank,
@@ -29,11 +30,13 @@ public sealed record AcceptedPick(
     string Summary,
     string Why,
     IReadOnlyList<string> Evidence,
-    IReadOnlyList<string> AlsoCovered);
+    IReadOnlyList<string> AlsoCovered,
+    bool UsesPlace);
 
 /// <summary>A pick the model must fix. <paramref name="Index"/> is its 0-based position in the raw "picks" array.</summary>
 /// <param name="Topic">The interests topic the pick named, when its rule was accepted and something else was not.</param>
-public sealed record Rejection(int Index, string ItemId, string Kind, string Message, string? Topic = null);
+/// <param name="UsesPlace">Accepted, it would take one of the <see cref="PickValidator.MaxExceptional"/> places.</param>
+public sealed record Rejection(int Index, string ItemId, string Kind, string Message, string? Topic, bool UsesPlace);
 
 /// <summary>A pick that was skipped. It carries no model text, so it is safe to log.</summary>
 public sealed record ValidationWarning(int Index, string Kind);

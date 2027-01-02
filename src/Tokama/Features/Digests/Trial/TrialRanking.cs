@@ -109,18 +109,17 @@ internal sealed class TrialRanking(
 
     /// <summary>
     /// What the model meant to pick, each article once. A pick refused only for how it was written counts too, because
-    /// a digest would get it right in a repair round, which a trial does not have. The limit on exceptional picks holds
-    /// for both kinds together, the accepted ones first.
+    /// a digest would get it right in a repair round, which a trial does not have. The places for exceptional picks and
+    /// for picks outside the stack are limited for all of them together, the accepted ones first.
     /// </summary>
     private static List<TrialPick> Picks(ValidationResult result, List<TrialArticle> articles, RankingInput input)
     {
         var picks = new Dictionary<int, TrialPick>();
-        var exceptional = 0;
+        var places = 0;
         foreach (var pick in result.Picks)
         {
-            var unlisted = pick.Rule == PickValidator.Exceptional;
-            exceptional += unlisted ? 1 : 0;
-            Add(pick.Id, unlisted ? null : pick.Rule);
+            places += pick.UsesPlace ? 1 : 0;
+            Add(pick.Id, pick.Rule == PickValidator.Exceptional ? null : pick.Rule);
         }
 
         foreach (var rejected in result.Rejections)
@@ -128,14 +127,14 @@ internal sealed class TrialRanking(
             if (rejected.Kind is RejectionKinds.UnknownRule or RejectionKinds.NeedsReason or RejectionKinds.EvidenceCount
                 or RejectionKinds.ShortQuote or RejectionKinds.QuoteNotFound)
             {
-                // Of these, only an unknown rule and an exceptional pick come without a topic.
-                if (rejected.Topic is not null || rejected.Kind == RejectionKinds.UnknownRule)
+                // An unknown rule and an exceptional pick come without a topic.
+                if (!rejected.UsesPlace)
                 {
                     Add(rejected.ItemId, rejected.Topic);
                 }
-                else if (exceptional < PickValidator.MaxExceptional && Add(rejected.ItemId, null))
+                else if (places < PickValidator.MaxExceptional && Add(rejected.ItemId, rejected.Topic))
                 {
-                    exceptional++;
+                    places++;
                 }
             }
         }

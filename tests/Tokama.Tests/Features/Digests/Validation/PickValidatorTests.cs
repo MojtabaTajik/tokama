@@ -135,25 +135,100 @@ public sealed class PickValidatorTests
         Assert.Equal(["0:b2:unknown_rule"], Rej(r));
     }
 
-    [Fact]
-    public void The_vulnerability_rule_needs_a_term_from_the_stack_in_the_source()
-    {
-        const string rule = "Actively exploited vulnerabilities (public list) and serious issues that affect .BEAM, Erlang or our dependencies";
-        var r = Run(
-            Doc(Pick("x", rule, "added a Microsoft Exchange Server"), Pick("y", rule, "added a Nomad scheduler flaw")),
-            interests: _stackVulnMd);
+    private const string _linesMd =
+        "- [high] Software supply chain: malicious packages and stolen signing keys\n"
+        + "- [high] Outages and natural disasters, above all those that take down cloud regions or data centres\n"
+        + "- [med] Business of technology companies: layoffs, acquisitions, fines and court rulings\n"
+        + "- [med] Databases, the relational ones\n"
+        + "- [med] Databases, the other ones\n";
 
-        Assert.Equal(["y"], Ids(r));
-        Assert.Equal(["0:x:no_stack_match"], Rej(r));
-        Assert.EndsWith("(.BEAM, F#, Nomad, Oracle Forms, Zabbix, Erlang)", r.Rejections[0].Message, StringComparison.Ordinal);
+    // The wording of recorded answers: the whole line for a name before a colon, and the start of a name before a comma.
+    [Theory]
+    [InlineData("Software supply chain: malicious packages and stolen signing keys", "Software supply chain")]
+    [InlineData("Business of technology companies: layoffs, acquisitions, fines and court rulings", "Business of technology companies")]
+    [InlineData("Outages and natural disasters", "Outages and natural disasters, above all those that take down cloud regions or data centres")]
+    [InlineData("software supply chain.", "Software supply chain")]
+    [InlineData("Outages and natural", null)] // not up to a comma
+    [InlineData("Software supply chain of chips", null)]
+    [InlineData("Databases", null)] // fits two
+    [InlineData(": malicious packages", null)]
+    [InlineData("", null)]
+    public void A_rule_written_longer_or_shorter_counts_when_it_fits_exactly_one_topic(string written, string? topic)
+    {
+        var r = RunOne(Pick("b2", written, _ev), _linesMd);
+
+        Assert.Equal(topic is null ? [] : [topic], r.Picks.Select(p => p.Rule));
+        Assert.Equal(topic is null ? 1 : 0, r.Rejections.Count(x => x.Kind == RejectionKinds.UnknownRule));
     }
 
+    // "kernel" and "Ingress" are part of a stack of Linux and Kubernetes, and no word says so: two such picks pass.
     [Fact]
-    public void The_stack_check_comes_before_the_quote_checks()
+    public void Two_vulnerability_picks_that_name_nothing_from_the_stack_pass_under_their_own_topic()
     {
-        var r = Run(Doc(Pick("e", _vulnTopic, "Microsoft Exchange exploited")));
+        const string md = "## Security\n- [high] Exploited vulnerabilities and serious flaws in Kubernetes or Linux\n"
+            + "Production stack: Kubernetes, Linux.\n";
+        const string rule = "Exploited vulnerabilities and serious flaws in Kubernetes or Linux";
+        var items = Items(
+            ("i1", "2.4.7 fix for identity header bypass was incomplete", _long),
+            ("i2", "Local root through the ring-buffer file system", _long + " Affects kernels from 6.8."),
+            ("i3", "Memory exhaustion in the rate limiter", _long),
+            ("i4", "A root bug on Linux", _long));
 
-        Assert.Equal(["0:e:no_stack_match"], Rej(r));
+        var r = Run(Doc(Pick("i1", rule, _ev), Pick("i2", rule, _ev), Pick("i3", rule, _ev), Pick("i4", rule, _ev)), items, md);
+
+        Assert.Equal(["i1", "i2", "i4"], Ids(r));
+        Assert.All(r.Picks, p => Assert.Equal((rule, "security"), (p.Rule, p.Tab)));
+        Assert.Equal(["2:i3:no_stack_match"], Rej(r));
+    }
+
+    // Recorded: a kernel flaw that never says "Linux", in one story with a report that does, listed after two picks
+    // that took both places. Only a group that counts for the merge can speak for it.
+    [Theory]
+    [InlineData("i3 i4", true)]
+    [InlineData("", false)]
+    [InlineData("i3 i4;i4 i5", false)] // an item in two groups
+    [InlineData("i1 i2 i3 i4", false)] // more than 3 picks
+    public void Another_article_of_a_picks_story_can_name_the_stack(string groups, bool accepted)
+    {
+        const string md = "- [high] Exploited vulnerabilities in Linux\nProduction stack: Linux.\n";
+        const string rule = "Exploited vulnerabilities in Linux";
+        var items = Items(
+            ("i1", "A flaw in a mail server", _long), ("i2", "A flaw in a chat server", _long),
+            ("i3", "Local root through the ring-buffer file system", _long), ("i4", "New Linux root bug", _long),
+            ("i5", "Another report", _long));
+        var answer = new JsonObject
+        {
+            ["stories"] = new JsonArray([.. groups.Split(';', StringSplitOptions.RemoveEmptyEntries)
+                .Select(g => (JsonNode?)Story("One", g.Split(' ')))]),
+            ["picks"] = groups == "i1 i2 i3 i4"
+                ? new JsonArray(Pick("i1", rule, _ev), Pick("i2", rule, _ev), Pick("i3", rule, _ev), Pick("i4", rule, _ev))
+                : new JsonArray(Pick("i1", rule, _ev), Pick("i2", rule, _ev), Pick("i3", rule, _ev)),
+        };
+
+        var r = Run(JsonDocument.Parse(answer.ToJsonString()), items, md);
+
+        Assert.Equal(accepted, Ids(r).Contains("i3"));
+    }
+
+    // "x" and "y" are Exchange flaws, outside the stack; "z" is the model's own exceptional pick.
+    [Theory]
+    [InlineData(new[] { "x", "y", "z" }, "2:z:too_many_exceptional")]
+    [InlineData(new[] { "z", "x", "y" }, "2:y:no_stack_match")]
+    public void Picks_outside_the_stack_and_exceptional_picks_share_two_places_in_the_order_of_the_answer(
+        string[] order, string refused)
+    {
+        const string rule = "Actively exploited vulnerabilities (public list) and serious issues that affect .BEAM, Erlang or our dependencies";
+        const string flaw = "CISA added a Microsoft Exchange Server XSS flaw to the catalog after evidence of active exploitation.";
+        var items = Items(("x", "CISA adds Exchange flaw", flaw), ("y", "CISA adds Exchange flaw", flaw), ("z", "T", _z));
+
+        var r = Run(
+            Doc([.. order.Select(id => id == "z"
+                ? Exc("z", "CISA added an Azure Functions")
+                : Pick(id, rule, "added a Microsoft Exchange Server"))]),
+            items, _stackVulnMd);
+
+        Assert.Equal(order.Take(2), Ids(r));
+        Assert.Equal([refused], Rej(r));
     }
 
     [Theory]
@@ -259,7 +334,7 @@ public sealed class PickValidatorTests
 
         Assert.Equal(["x0", "x1"], Ids(r));
         Assert.Equal(["2:x2:too_many_exceptional"], Rej(r));
-        Assert.Equal("more than 2 exceptional picks", r.Rejections[0].Message);
+        Assert.Equal("more than 2 picks that are exceptional or name nothing from your stack", r.Rejections[0].Message);
     }
 
     [Fact]

@@ -255,6 +255,32 @@ public sealed class DigestRunTests(DatabaseFixture databases) : DigestTestBase(d
         Assert.Equal(["https://site-member.test/member", "https://site-ofC.test/ofC"], pick.AlsoCovered.Select(l => l.Url));
     }
 
+    // No item names Kubernetes or PostgreSQL: two such picks take the places, and neither a third nor an exceptional
+    // one after them is worth a call. A pick refused for anything else still is, and the round after it stops again.
+    [Theory]
+    [InlineData(null, 1, 2)]
+    [InlineData("exceptional", 1, 2)]
+    [InlineData("bad quote", 2, 3)]
+    public async Task A_repair_is_not_asked_for_picks_that_only_found_both_places_taken(string? fourth, int requests, int saved)
+    {
+        var (world, _) = await WorldAsync();
+        const string stack = "Exploited vulnerabilities that affect Kubernetes";
+        Dictionary<string, object>[] outside = [Pick("1", rule: stack), Pick("2", rule: stack), Pick("3", rule: stack)];
+        using var harness = DigestHarness.Create(Db, fourth switch
+        {
+            "bad quote" => [Answer(Json([.. outside, Pick("4", Unsupported)])), Answer(Json([.. outside, Pick("4")]))],
+            "exceptional" => [Answer(Json([.. outside, Pick("4", rule: PickValidator.Exceptional)]))],
+            _ => [Answer(Json(outside))],
+        });
+
+        await harness.RunAsync();
+
+        Assert.Equal(requests, harness.Handler.Requests.Count);
+        var digest = await world.DigestAsync();
+        Assert.Equal(saved, (await world.PicksAsync(digest.Id)).Count);
+        Assert.Contains(await world.RejectionsAsync(digest.Id), r => r.Kind == RejectionKinds.NoStackMatch);
+    }
+
     [Fact]
     public async Task After_two_failing_repair_rounds_only_the_checked_picks_are_saved()
     {

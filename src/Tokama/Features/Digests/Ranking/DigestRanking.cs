@@ -18,7 +18,8 @@ public sealed record RankingRound(int Round, AiUsage? Usage, ValidationResult? R
 public sealed record RankingOutcome(ValidationResult? Final, IReadOnlyList<RankingRound> Rounds, string? Error);
 
 /// <summary>
-/// The round loop: rank, check every pick, and send rejected picks back. It is pure apart from <c>complete</c>, so
+/// The round loop: rank, check every pick, and send rejected picks back, unless each of them only found both places
+/// taken (<see cref="PickValidator.MaxExceptional"/>). It is pure apart from <c>complete</c>, so
 /// a recorded answer goes through the same prompt and the same rules. Ids in the result are prompt positions
 /// (<see cref="RankingInput.Find"/>).
 /// </summary>
@@ -63,7 +64,9 @@ public static class DigestRanking
             return new RankingOutcome(null, rounds, first.Error);
         }
 
-        for (var n = 1; n <= repairRounds && best.Rejections.Count > 0; n++)
+        // A pick that found both places taken is over the limit, not badly written: another call is not paid for it.
+        for (var n = 1; n <= repairRounds && best.Rejections.Any(
+            r => r.Kind is not (RejectionKinds.NoStackMatch or RejectionKinds.TooManyExceptional)); n++)
         {
             RankingRound round;
             string? next = null;

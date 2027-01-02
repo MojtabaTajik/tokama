@@ -9,7 +9,9 @@ internal static class StackMatcher
 
     /// <summary>
     /// True when <paramref name="term"/> appears in <paramref name="source"/> as a whole word: ".NET" matches
-    /// "ASP.NET Core" but not "evil-c2.net". Port of <c>names_term</c>; <paramref name="source"/> is the raw text.
+    /// "ASP.NET Core" but not "evil-c2.net". Case does not matter, except for a single capital letter ("R") and a short
+    /// word that only starts with one ("Go", up to 3 characters): in lower case those are an everyday letter or word.
+    /// <paramref name="source"/> is the raw text.
     /// </summary>
     public static bool NamesTerm(string source, string term)
     {
@@ -18,11 +20,14 @@ internal static class StackMatcher
             return false;
         }
 
+        var comparison = term.Length <= 3 && char.IsUpper(term[0]) && term.Skip(1).All(char.IsLower)
+            ? StringComparison.Ordinal
+            : StringComparison.OrdinalIgnoreCase;
         Rune.DecodeFromUtf16(term.AsSpan(), out var first, out _);
         var start = 0;
         while (start <= source.Length - term.Length)
         {
-            var i = source.IndexOf(term, start, StringComparison.OrdinalIgnoreCase);
+            var i = source.IndexOf(term, start, comparison);
             if (i < 0)
             {
                 return false;

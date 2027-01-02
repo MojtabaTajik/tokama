@@ -40,6 +40,15 @@ One person needs no operator's panel. A problem with a feed or a digest shows on
 The model ranks. Code accepts a pick only when the item, the topic and the quoted evidence are real. A model can be
 wrong, and feed text can try to steer it.
 
+## A security pick that names none of your software
+
+Your vulnerability interest is for what touches the software in your "Production stack" line. Code checks that by words,
+and words miss: an article about "the kernel" concerns a Linux user and may never say Linux. A word in another article
+on the same story counts too. Beyond that, up to two picks of a digest may name none of the words. They share these two
+places with the "exceptional" picks, so no more unchecked picks get in than those two. A pick of either kind that finds
+both places taken is refused, and the model is not asked again only for such picks, because each further call costs
+money. A pick refused for any other reason is still sent back.
+
 ## The model has no tools
 
 It gets text and returns text. It can't fetch, send or change anything, even when a feed carries instructions that ask

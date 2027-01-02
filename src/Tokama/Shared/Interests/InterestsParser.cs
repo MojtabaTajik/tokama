@@ -54,7 +54,10 @@ public static partial class InterestsParser
     [GeneratedRegex(",| or | and ", RegexOptions.CultureInvariant)]
     private static partial Regex AffectSeparators();
 
-    /// <summary>True for the vulnerability topic, whose picks must name something from the user's stack.</summary>
+    /// <summary>
+    /// True for the vulnerability topic. The digest checks its picks against the user's stack, and lets only a few pass
+    /// whose story names nothing from it.
+    /// </summary>
     public static bool IsVulnerabilityTopic(string name) =>
         name.Contains("exploited vulnerabilit", StringComparison.OrdinalIgnoreCase);
 
