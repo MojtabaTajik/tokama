@@ -101,13 +101,20 @@ public sealed record PickCard(
 {
     /// <summary>The address of the source's icon; null shows its letter.</summary>
     public string? IconSrc { get; init; }
+
+    /// <summary>The other sources of the story, for the line on the card: each once, and not the pick's own.</summary>
+    public IReadOnlyList<string> AlsoSources =>
+        [.. Text.Also.Select(a => a.Source ?? TodayQuery.Host(a.Href ?? "")).OfType<string>().Where(s => s != Source).Distinct()];
 }
 
 /// <summary>What a pick says and why it was picked, as the side panel shows it. All of it is kept with the pick.</summary>
 /// <param name="Matched">The interest it matched. Null when it is outside the reader's interests.</param>
 public sealed record PickText(string Summary, string Why, IReadOnlyList<string> Quotes, string? Matched, IReadOnlyList<AlsoLink> Also);
 
-public sealed record AlsoLink(string Label, string? Href);
+/// <summary>Another article on a pick's story.</summary>
+/// <param name="Source">Its feed's name; null when it has none.</param>
+/// <param name="Title">The article's title, or its host when it has none.</param>
+public sealed record AlsoLink(string? Source, string Title, string? Href);
 
 /// <param name="Pick">The pick.</param>
 /// <param name="Day">The day of its digest.</param>

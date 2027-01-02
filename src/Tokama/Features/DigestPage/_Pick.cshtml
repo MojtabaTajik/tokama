@@ -28,10 +28,29 @@
     <p class="page__note">@(pick.Text.Matched ?? "Outside your interests")</p>
   </noscript>
   <div class="digest-page-pick__foot">
-    <p class="digest-page-pick__meta"><tk-favicon src="@pick.IconSrc" name="@pick.Source" /><span><bdi>@pick.Source</bdi>, <time class="u-nowrap" datetime="@pick.PublishedAt.ToString("O", CultureInfo.InvariantCulture)">@pick.Published</time></span></p>
+    <div class="digest-page-pick__from">
+      <p class="digest-page-pick__meta"><tk-favicon src="@pick.IconSrc" name="@pick.Source" /><span><bdi>@pick.Source</bdi>, <time class="u-nowrap" datetime="@pick.PublishedAt.ToString("O", CultureInfo.InvariantCulture)">@pick.Published</time>
+        @if (pick.AlsoSources is { Count: > 0 } also)
+        {
+            // Three names at most; from four on two of them and how many more.
+            var named = also.Count > 3 ? 2 : also.Count;
+            var more = also.Count - named;
+            <span class="digest-page-pick__also">Also in
+            @for (var i = 0; i < named; i++)
+            {
+                var after = i < named - 2 ? "," : i == named - 2 ? (more == 0 ? " and" : ",") : more > 0 ? $" and {more} more" : "";
+                <bdi>@also[i]</bdi>@after
+            }
+            </span>
+        }
+      </span></p>
+      @if (Model.Feedback)
+      {
+        <partial name="/Features/DigestPage/_Saved.cshtml" model="Model.NextBook" />
+      }
+    </div>
     @if (Model.Feedback)
     {
-      <partial name="/Features/DigestPage/_Saved.cshtml" model="Model.NextBook" />
       <div class="digest-page-pick__actions"><partial name="/Features/DigestPage/_Actions.cshtml" model="new ActionsModel(pick, false)" /></div>
     }
   </div>

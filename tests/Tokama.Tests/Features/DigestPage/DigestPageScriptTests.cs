@@ -78,6 +78,51 @@ public sealed partial class DigestPageScriptTests(TestDb db, BrowserFixture brow
         await Expect(page).ToHaveURLAsync(new Regex("/interests$"));
     }
 
+    [Theory]
+    [InlineData(375)]
+    [InlineData(1280)]
+    public async Task Long_source_names_leave_the_buttons_on_the_card(int width)
+    {
+        var reader = await DigestPageSeed.CreateAsync(db);
+        var digest = await reader.DigestAsync();
+        for (var rank = 1; rank <= 3; rank++)
+        {
+            await reader.PickAsync(digest, rank, $"Pick {rank}", p => p.AlsoCovered =
+            [
+                new("The Renovation and Energy Efficiency Quarterly for Older Houses", "t", "https://other.example/1"),
+                new(new string('m', 90), "t", "https://other.example/2"),
+                new("Municipal Bulletin", "t", "https://other.example/3"),
+            ]);
+        }
+
+        await using var session = await browser.OpenAsync(db.ConnectionString);
+        var page = session.Page;
+        await page.SetViewportSizeAsync(width, 800);
+        await page.GotoAsync("/today");
+
+        await Expect(page.Locator("#panel-all .digest-page-pick__also")).ToHaveCountAsync(3);
+        Assert.Equal(width, await page.EvaluateAsync<int>("document.documentElement.scrollWidth"));
+        Assert.True(await page.EvaluateAsync<bool>("""
+            () => [...document.querySelectorAll('#panel-all .digest-page-pick')].every((card) => {
+              const edge = card.getBoundingClientRect();
+              return [...card.querySelectorAll('.digest-page-pick__foot button')].every((button) => {
+                const box = button.getBoundingClientRect();
+                return box.width === 0 || (box.left >= edge.left && box.right <= edge.right && box.bottom <= edge.bottom);
+              });
+            })
+            """));
+
+        // A press hides the names for "Saved", and the button stays under the pointer.
+        var card = page.Locator("#panel-all .digest-page-pick").First;
+        var thumb = card.Locator("[data-act='worth_it']");
+        await thumb.ScrollIntoViewIfNeededAsync();
+        var before = (await thumb.BoundingBoxAsync())!;
+        await thumb.ClickAsync();
+        await Expect(card.Locator("[data-feedback-saved]")).ToBeVisibleAsync();
+        var after = (await thumb.BoundingBoxAsync())!;
+        Assert.Equal((before.X, before.Y), (after.X, after.Y));
+    }
+
     [Fact]
     public async Task Clicks_and_keys_move_between_tabs_and_the_address_follows()
     {
