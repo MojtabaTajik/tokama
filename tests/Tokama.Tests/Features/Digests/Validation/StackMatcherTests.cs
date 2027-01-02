@@ -19,6 +19,13 @@ public sealed class StackMatcherTests
     [InlineData("the .NET.", ".NET", true)]
     [InlineData("x _Python", "Python", true)]
     [InlineData("", "Python", false)]
+    [InlineData("attackers go after it", "Go", false)]
+    [InlineData("a flaw in the Go toolchain", "Go", true)]
+    [InlineData("Go modules", "go", true)]
+    [InlineData("an r value", "R", false)]
+    [InlineData("the c# of the chord", "C#", false)]
+    [InlineData("a Cisco IOS flaw", "iOS", false)]
+    [InlineData("the linux kernel", "Linux", true)]
     public void A_stack_term_must_be_named_as_a_whole_word(string source, string term, bool expected) =>
         Assert.Equal(expected, StackMatcher.NamesTerm(source, term));
 }
