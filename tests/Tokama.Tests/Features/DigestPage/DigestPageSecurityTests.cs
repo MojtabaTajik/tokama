@@ -148,7 +148,7 @@ public sealed class DigestPageSecurityTests(TestDb db) : IClassFixture<TestDb>
 
         Assert.Equal(
             "default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; " +
-            "connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+            "connect-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
             page.Response.Headers.GetValues("Content-Security-Policy").Single());
         Assert.True(page.Response.Headers.CacheControl?.NoStore);
         Assert.Equal(0, page.Count("[style], style"));

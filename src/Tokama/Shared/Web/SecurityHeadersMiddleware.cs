@@ -9,7 +9,7 @@ internal sealed class SecurityHeadersMiddleware(RequestDelegate next)
 {
     private const string _contentSecurityPolicy =
         "default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; " +
-        "connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+        "connect-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 
     // For an endpoint marked with SandboxedResponse.
     private const string _sandboxPolicy = "default-src 'none'; sandbox";
