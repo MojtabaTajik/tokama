@@ -1,8 +1,11 @@
+using System.Buffers.Text;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Tokama.Shared.Auth;
+using Tokama.Shared.Data.Entities;
+using Tokama.Shared.SafeHttp;
 using Tokama.Shared.Web;
 
 namespace Tokama.Features.Notifications.Push;
@@ -20,6 +23,7 @@ internal sealed record PushDeviceReply(long Id);
 internal static class PushEndpoints
 {
     private const int _maxBodyBytes = 4 * 1024;
+    private const int _maxEndpointChars = 2048;
 
     public static void Map(IEndpointRouteBuilder endpoints)
     {
@@ -37,9 +41,94 @@ internal static class PushEndpoints
         devices.MapDelete("/{id:long}", Remove).RequireAntiforgery();
     }
 
-    private static IResult Add(PushDeviceRequest body) => Results.StatusCode(StatusCodes.Status501NotImplemented);
+    private static async Task<IResult> Add(
+        PushDeviceRequest body, HttpContext context, PushDeviceStore store, PushSender sender, CancellationToken ct)
+    {
+        var headers = context.Request.Headers;
+        if (Site(headers.Origin.ToString()) is not { } site || Endpoint(body.Endpoint) is not { } endpoint
+            || Bytes(body.P256dh) is not { } key || !WebPushCrypto.IsPoint(key)
+            || Bytes(body.Auth) is not { Length: WebPushCrypto.AuthBytes } auth)
+        {
+            return Results.BadRequest();
+        }
 
-    private static IResult Test(long id) => Results.StatusCode(StatusCodes.Status501NotImplemented);
+        var name = PushDeviceNames.Of(headers.UserAgent.ToString(), body.Standalone);
+        if (await store.SaveAsync(new PushSubscription(endpoint, key, auth, name, site), ct) is not { } saved)
+        {
+            return Problem(
+                StatusCodes.Status409Conflict,
+                $"{PushDeviceStore.MaxDevices} devices get notifications already. Remove one first.");
+        }
 
-    private static IResult Remove(long id) => Results.StatusCode(StatusCodes.Status501NotImplemented);
+        // The device is saved whatever the test does: "Send a test" tries again.
+        if (saved.TurnedOn && await store.FindAsync(saved.Id, ct) is { } device)
+        {
+            await TestAsync(device, store, sender, ct);
+        }
+
+        return Results.Ok(new PushDeviceReply(saved.Id));
+    }
+
+    private static async Task<IResult> Test(long id, PushDeviceStore store, PushSender sender, CancellationToken ct)
+    {
+        if (await store.FindAsync(id, ct) is not { } device)
+        {
+            return Problem(StatusCodes.Status404NotFound, "This device is not in the list.");
+        }
+
+        var outcome = device.EndedAt is null ? await TestAsync(device, store, sender, ct) : PushOutcome.Gone;
+        return outcome switch
+        {
+            PushOutcome.Sent => Results.NoContent(),
+            PushOutcome.Gone => Problem(
+                StatusCodes.Status409Conflict, "This device has stopped. Turn notifications on there again."),
+            _ => Problem(StatusCodes.Status502BadGateway, "The test could not be sent. Try again later."),
+        };
+    }
+
+    private static async Task<IResult> Remove(long id, PushDeviceStore store, CancellationToken ct)
+    {
+        await store.RemoveAsync(id, ct);
+        return Results.NoContent();
+    }
+
+    private static async Task<PushOutcome> TestAsync(
+        PushDevice device, PushDeviceStore store, PushSender sender, CancellationToken ct)
+    {
+        var message = new PushMessage("Notifications are on", "This device gets one when your digest is ready.", "test");
+        var result = await sender.SendAsync(device, message, TimeSpan.FromHours(1), ct);
+        if (result.Outcome == PushOutcome.Gone)
+        {
+            await store.StopAsync(device, result.Error, ct);
+        }
+
+        return result.Outcome;
+    }
+
+    private static IResult Problem(int status, string detail) => Results.Problem(detail: detail, statusCode: status);
+
+    // The address the browser shows, as the browser says it: behind a proxy the request's own can differ. A page
+    // cannot set Origin, and the group's filter has refused other sites. Push works on https only.
+    private static string? Site(string origin) =>
+        origin.Length <= 300 && Uri.TryCreate(origin, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps
+            && url.GetLeftPart(UriPartial.Authority) == origin
+            ? origin
+            : null;
+
+    // Kept as the browser gave it: the page finds its own row by the hash of this text.
+    private static string? Endpoint(string? sent) =>
+        sent is { Length: <= _maxEndpointChars } && Uri.TryCreate(sent, UriKind.Absolute, out var url)
+            && SafeHttpClient.MayPostTo(url)
+            ? sent
+            : null;
+
+    private static byte[]? Bytes(string? sent)
+    {
+        if (sent is null || !Base64Url.IsValid(sent))
+        {
+            return null;
+        }
+
+        return Base64Url.DecodeFromChars(sent);
+    }
 }

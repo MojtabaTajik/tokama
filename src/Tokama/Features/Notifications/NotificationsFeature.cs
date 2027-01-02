@@ -4,6 +4,7 @@ using Tokama.Features.Notifications.Components.MailFailing;
 using Tokama.Features.Notifications.Push;
 using Tokama.Shared.Email;
 using Tokama.Shared.Hosting;
+using Tokama.Shared.SafeHttp;
 using Tokama.Shared.Web.Components.Nav;
 using Tokama.Shared.Web.Slots;
 
@@ -32,6 +33,11 @@ public sealed class NotificationsFeature : IFeature
 
         context.Services.AddScoped<PushKeys>();
         context.Services.AddScoped<PushDeviceStore>();
+        context.Services.AddSafeHttp();
+        context.Services.AddSingleton<VapidTokens>();
+        context.Services.AddScoped<PushSender>();
+        context.Services.AddScoped<PushRunner>();
+        context.AddWorker<PushWorker>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => PushEndpoints.Map(endpoints);

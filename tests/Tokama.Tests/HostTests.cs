@@ -30,7 +30,7 @@ public sealed class HostTests(TestDb db) : IClassFixture<TestDb>
         Assert.Equal(
             [
                 "BookWorker", "DigestWorker", "FetchWorker", "IconWorker", "KindleWorker",
-                "NotificationWorker", "PageWorker", "PruningWorker", "SaveNoteWorker",
+                "NotificationWorker", "PageWorker", "PruningWorker", "PushWorker", "SaveNoteWorker",
                 "SuggestWorker", "TryWorker", "UpdateWorker",
             ],
             workers);
@@ -41,7 +41,7 @@ public sealed class HostTests(TestDb db) : IClassFixture<TestDb>
     {
         using var host = TestHosts.BuildWithAllWorkers(db.ConnectionString);
 
-        Assert.Equal(12, host.Services.GetServices<IHostedService>().OfType<LoopWorker>().Count());
+        Assert.Equal(13, host.Services.GetServices<IHostedService>().OfType<LoopWorker>().Count());
         await host.StartAsync(TestContext.Current.CancellationToken);
         await host.StopAsync(TestContext.Current.CancellationToken);
     }
