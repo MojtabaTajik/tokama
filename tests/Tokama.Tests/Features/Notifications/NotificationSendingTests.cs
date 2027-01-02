@@ -49,7 +49,7 @@ public sealed class NotificationSendingTests(DatabaseFixture databases) : Digest
         Assert.Equal(
             "A quiet day\n\nTokama read 4 new articles from 2 feeds and picked 2.\n\n1. One\n2. Two\n\n"
             + "Read your digest: https://tokama.example/today\n\nYou get this email each time a digest is ready.\n"
-            + "Email settings: https://tokama.example/settings/notifications\n",
+            + "Email settings: https://tokama.example/settings/notifications#email\n",
             Text(message));
         Assert.Null(message.Headers["List-Unsubscribe"]);
         Assert.Equal((NotificationStatus.Sent, null), (row.Status, row.LockedUntil));

@@ -16,5 +16,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  event.waitUntil(self.clients.openWindow(event.notification.data ?? '/today'));
+  // Only this Tokama is opened, whatever address the message names.
+  const url = new URL(event.notification.data ?? '/today', self.location.origin);
+  event.waitUntil(self.clients.openWindow(url.origin === self.location.origin ? url.href : `${self.location.origin}/today`));
 });

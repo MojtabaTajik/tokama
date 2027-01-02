@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Tokama.Tests.Architecture;
 using Tokama.Tests.Infrastructure;
 
 namespace Tokama.Tests.Features.Notifications;
@@ -9,6 +10,37 @@ namespace Tokama.Tests.Features.Notifications;
 /// </summary>
 public sealed class PushWorkerScriptTests(TestDb db, BrowserFixture browser) : IClassFixture<TestDb>, IClassFixture<BrowserFixture>
 {
+    // A tap can't be made on a real notification here, so the worker's file runs against a stand-in for its "self".
+    [Theory]
+    [InlineData("https://tokama.example/today?from=push", "https://tokama.example/today?from=push")]
+    [InlineData("https://elsewhere.example/today", "https://tokama.example/today")]
+    [InlineData("https://tokama.example.elsewhere.example/today", "https://tokama.example/today")]
+    [InlineData(null, "https://tokama.example/today")]
+    public async Task A_tap_opens_only_this_Tokama(string? address, string opens)
+    {
+        var source = await File.ReadAllTextAsync(
+            Path.Combine(ArchitectureTests.FindRepositoryRoot(), "src/Tokama/wwwroot/features/notifications/push-worker.js"),
+            TestContext.Current.CancellationToken);
+        await using var context = await browser.NewContextAsync();
+        var page = await context.NewPageAsync();
+
+        var opened = await page.EvaluateAsync<string>("""
+            ([source, address]) => {
+              const on = {};
+              let opened;
+              new Function('self', source)({
+                location: { origin: 'https://tokama.example' },
+                addEventListener: (type, handler) => { on[type] = handler; },
+                clients: { openWindow: async (url) => { opened = url; } },
+              });
+              on.notificationclick({ notification: { data: address ?? undefined, close() {} }, waitUntil() {} });
+              return opened;
+            }
+            """, new[] { source, address });
+
+        Assert.Equal(opens, opened);
+    }
+
     [Fact]
     public async Task A_push_shows_the_digests_notification()
     {
