@@ -53,8 +53,8 @@ To choose, summarize and write for you, Tokama sends articles, the pages you sav
 your answers in “Check my picks” to the AI provider whose key you entered. Your password, your mail account and your
 other settings are never sent.
 
-The app also asks GitHub once a day for a newer version. It sends nothing about you, though GitHub sees your network
-address, as any website does. You can switch this off under Settings, About.
+The app also asks GitHub for a newer version, once a day and after an update. It sends nothing about you, though GitHub
+sees your network address, as any website does. You can switch this off under Settings, About.
 
 A browser extension saves the page you are on to your own Tokama, and a podcast episode as text: the speech is
 transcribed on your computer. It isn't in the Chrome Web Store yet: take

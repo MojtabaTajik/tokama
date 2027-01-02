@@ -23,8 +23,32 @@
 }
 <div class="page__head">
   <h1>About</h1>
-  <p class="page__lead">This is Tokama @Model.Running, running on your own machine.</p>
 </div>
+<section class="page__section">
+  <div class="u-cluster">
+    <tk-mascot class="updates__mascot" />
+    <div>
+      <p class="card__title">@(Model.Running.IsRelease ? $"Tokama {Model.Running}" : "Tokama")</p>
+      <p class="u-muted">Your personal reading curator</p>
+    </div>
+  </div>
+  @if (Model.RunningNotes is { } runningNotes)
+  {
+    <details class="disclosure">
+      <summary class="disclosure__summary"><span>What’s new in @Model.Running</span><tk-icon name="chevron-down" class="disclosure__icon" /></summary>
+      <div class="disclosure__body">@ReleaseNotesHtml.Render(runningNotes)</div>
+    </details>
+  }
+  <div class="u-cluster">
+    @if (Model.RunningNotes is null && Model.Card != UpdateCard.Newer && Model.Running.IsRelease)
+    {
+      <a class="button button--quiet button--sm" href="@SourceRepo.ReleaseUrl(Model.Running)" rel="noopener noreferrer"><tk-icon name="external-link" />What’s new in @Model.Running</a>
+    }
+    <a class="button button--quiet button--sm" href="@ReleaseNotes.SiteUrl" rel="noopener noreferrer"><tk-icon name="external-link" />@ReleaseNotes.SiteHost</a>
+    <a class="button button--quiet button--sm" href="@SourceRepo.Url" rel="noopener noreferrer"><tk-icon name="external-link" />Code on GitHub</a>
+    <a class="button button--quiet button--sm" href="@SourceRepo.IssuesUrl" rel="noopener noreferrer"><tk-icon name="external-link" />Report a problem</a>
+  </div>
+</section>
 <section class="card">
   @switch (Model.Card)
   {
@@ -105,7 +129,7 @@
       <p class="u-muted">This Tokama was built from the source without a version number, so it doesn’t look for new versions. The releases are on GitHub.</p>
       break;
     default:
-      <p class="u-muted">Tokama hasn’t looked for a new version yet. It looks once a day.</p>
+      <p class="u-muted">Tokama hasn’t looked for a new version yet. It looks once a day, and after an update.</p>
       break;
   }
 </section>
@@ -184,12 +208,11 @@
     <input class="check__input" type="checkbox" name="check" value="true" checked="@Model.State.CheckEnabled">
     <span class="check__text">
       <span>Check for new versions</span>
-      <span class="check__help">Once a day Tokama asks GitHub for the newest releases. It sends nothing about you; GitHub sees this machine’s network address, as any website does.</span>
+      <span class="check__help">Once a day, and after an update, Tokama asks GitHub for the newest releases. It sends nothing about you; GitHub sees this machine’s network address, as any website does.</span>
     </span>
   </label>
   <div class="u-cluster">
     <button class="button button--primary" type="submit">Save</button>
   </div>
 </form>
-<p class="page__note">Tokama is open source. <a href="@SourceRepo.Url" rel="noopener noreferrer">The code and every release are on GitHub</a>.</p>
 <script src="/_content/Tokama/shared/copy.js" defer></script>

@@ -15,6 +15,8 @@ public static class SourceRepo
 
     public const string ReleasesUrl = Url + "/releases";
 
+    public const string IssuesUrl = Url + "/issues";
+
     public static string ReleasesApiUrl { get; } = $"https://api.github.com/repos/{Path}/releases?per_page={ReleasesAsked}";
 
     public static string ReleaseUrl(AppVersion version) => $"{Url}/releases/tag/v{version}";

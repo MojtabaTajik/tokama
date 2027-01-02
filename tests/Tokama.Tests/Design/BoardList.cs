@@ -447,6 +447,17 @@ public sealed partial class BoardTests
             state.LatestVersion = releases > 0 ? "1.4." + releases.ToString(CultureInfo.InvariantCulture) : "1.4.0";
             state.PreviousVersion = "1.3.0";
             change(state);
+            // What the running version's own release says, once GitHub has answered.
+            if (state.AnsweredAt is not null)
+            {
+                db.Releases.Add(new Release
+                {
+                    Version = "1.4.0",
+                    PublishedAt = _now.AddDays(-30),
+                    Notes = "You can now save podcast episodes, and read them.\n\n## Also new\n\n- Lengths from an hour on now read in hours.",
+                });
+            }
+
             for (var i = 1; i <= releases; i++)
             {
                 db.Releases.Add(new Release

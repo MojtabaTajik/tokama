@@ -23,15 +23,19 @@ internal sealed class UpdateCheck(TokamaDbContext db, GitHubReleases github, App
             return;
         }
 
-        // Also when the check is off.
+        // Also when the check is off. An update to a version that the last answer did not list makes the next request due
+        // at once, so that what is new in it can be read.
         var version = running.ToString();
         await db.UpdateStates
             .Where(u => u.RunningVersion != version)
             .ExecuteUpdateAsync(
-                row => row.SetProperty(u => u.PreviousVersion, u => u.RunningVersion).SetProperty(u => u.RunningVersion, version),
+                row => row.SetProperty(u => u.PreviousVersion, u => u.RunningVersion)
+                    .SetProperty(u => u.RunningVersion, version)
+                    .SetProperty(u => u.AskedAt, u => u.RunningVersion == null || db.Releases.Any(r => r.Version == version) ? u.AskedAt : null),
                 ct);
 
         // The request is noted before it is made: a crash, a restart or off and on again never makes a second one.
+        // Only the update above asks a second time in a day, and only once.
         var now = time.GetDbNow();
         var dueIfAskedUpTo = now - _between;
         var fromTheFuture = now + _clockSlack;

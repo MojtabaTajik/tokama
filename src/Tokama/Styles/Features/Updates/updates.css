@@ -12,5 +12,7 @@
 /* One of several newer releases: its date beside its number, and a line like a closed one where it has no text. */
 .updates__release-date { font-size: var(--font-size-small); font-weight: var(--font-weight-regular); color: var(--color-text-muted); }
 .updates__release-line { display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-row); margin: 0; padding: 0 var(--space-5); border-radius: var(--radius-lg); background: var(--color-box); font-weight: var(--font-weight-medium); }
+/* Beside the name and the version: smaller than on an empty page. */
+.updates__mascot { width: 64px; }
 /* A half of the update command: a narrow screen breaks the line between the two only. */
 .updates__half { white-space: nowrap; }
