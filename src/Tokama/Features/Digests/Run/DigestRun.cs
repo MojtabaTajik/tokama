@@ -313,17 +313,26 @@ internal sealed class DigestRun(
     }
 
     /// <summary>
-    /// The copies of the picked article, then each other article on its story with its own copies. Each source is
-    /// named once and the pick's own source not at all; an article without an address can't be linked.
+    /// The copies of the picked article, then each other article of its story with its own copies. Every article of the
+    /// story is kept; of the copies that code found, one for each source that is not named yet. An article without an
+    /// address can't be linked.
     /// </summary>
-    private static List<AlsoCoveredLink> OtherSources(SentItem pick, IReadOnlyList<SentItem> others) =>
-    [
-        .. pick.Copies
-            .Concat(others.SelectMany(o => o.Copies.Prepend(new SourceLink(o.Ranking.Source, o.Ranking.Title, o.Url))))
-            .Where(link => link.Url is not null && link.Source != pick.Ranking.Source)
-            .DistinctBy(link => link.Source)
-            .Select(link => new AlsoCoveredLink(link.Source, link.Title, link.Url!)),
-    ];
+    private static List<AlsoCoveredLink> OtherSources(SentItem pick, IReadOnlyList<SentItem> others)
+    {
+        var named = others.Where(o => o.Url is not null).Select(o => o.Ranking.Source).Append(pick.Ranking.Source)
+            .ToHashSet(StringComparer.Ordinal);
+        IEnumerable<SourceLink> New(IReadOnlyList<SourceLink> copies) =>
+            copies.Where(c => c.Url is not null && named.Add(c.Source));
+
+        return
+        [
+            .. New(pick.Copies)
+                .Concat(others.SelectMany(o =>
+                    New(o.Copies).Prepend(new SourceLink(o.Ranking.Source, o.Ranking.Title, o.Url))))
+                .Where(link => link.Url is not null)
+                .Select(link => new AlsoCoveredLink(link.Source, link.Title, link.Url!)),
+        ];
+    }
 
     private static PickWeight Weight(string weight) => weight switch
     {

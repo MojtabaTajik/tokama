@@ -220,7 +220,7 @@ public sealed class DigestRunTests(DatabaseFixture databases) : DigestTestBase(d
         using var harness = DigestHarness.Create(Db,
         [
             Answer(Json(Pick("1"), Pick("2"), Pick("3", Unsupported))),
-            Answer(WithStories([["1", "2", "3"]], Pick("1"), Pick("2"), Pick("3"))),
+            Answer(WithStories([["1", "2", "3", "4"]], Pick("1"), Pick("2"), Pick("3"))),
         ]);
 
         await harness.RunAsync();
@@ -228,8 +228,10 @@ public sealed class DigestRunTests(DatabaseFixture databases) : DigestTestBase(d
         var picks = await world.PicksAsync((await world.DigestAsync()).Id);
         var pick = Assert.Single(picks);
         Assert.Equal((items[0], (short)1), (pick.ItemId!.Value, pick.Rank));
-        // "gamma" is of the pick's own source, which is not named again.
-        Assert.Equal("https://site-beta.test/beta", Assert.Single(pick.AlsoCovered).Url);
+        // Also "gamma", of the pick's own source, and "delta", a second one of a source: a wrong group stays visible.
+        Assert.Equal(
+            ["https://site-beta.test/beta", "https://site-gamma.test/gamma", "https://site-delta.test/delta"],
+            pick.AlsoCovered.Select(l => l.Url));
         Assert.Equal(4, (await world.ItemsAsync(pick.DigestId)).Count);
     }
 
