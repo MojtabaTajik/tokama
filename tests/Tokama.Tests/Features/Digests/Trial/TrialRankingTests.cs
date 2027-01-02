@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Tokama.Features.Digests.Trial;
+using Tokama.Features.Digests.Validation;
 using Tokama.Shared.Ai;
 using Tokama.Shared.Data.Entities;
 using Tokama.Tests.Features.Saves;
@@ -132,17 +133,20 @@ public sealed class TrialRankingTests(DatabaseFixture databases) : DigestTestBas
         Assert.True(outcome.CostUsd > 0);
     }
 
-    // A pick refused for its form must not get a third place next to two picks from outside the stack.
-    [Fact]
-    public async Task Picks_outside_the_stack_leave_no_place_for_an_exceptional_one_refused_for_its_form()
+    // A pick refused for its form is listed first, so that it finds a place when the validator reads it. The two picks
+    // from outside the stack that follow take both, and the trial must not count a third, of either kind.
+    [Theory]
+    [InlineData(PickValidator.Exceptional, DigestAnswers.Quote)] // no reason
+    [InlineData("Exploited vulnerabilities that affect Kubernetes", DigestAnswers.Unsupported)]
+    public async Task A_pick_refused_for_its_form_gets_no_third_place_in_a_trial(string rule, string quote)
     {
         await DigestWorld.CreateAsync(Db);
         const string stack = "Exploited vulnerabilities that affect Kubernetes";
-        var withoutReason = DigestAnswers.Pick("3", rule: "exceptional");
         using var harness = DigestHarness.Create(Db,
         [
             DigestHarness.Answer(DigestAnswers.Json(
-                DigestAnswers.Pick("1", rule: stack), DigestAnswers.Pick("2", rule: stack), withoutReason)),
+                DigestAnswers.Pick("3", quote, rule), DigestAnswers.Pick("1", rule: stack),
+                DigestAnswers.Pick("2", rule: stack))),
         ]);
 
         var outcome = await RunAsync(harness, _request);
