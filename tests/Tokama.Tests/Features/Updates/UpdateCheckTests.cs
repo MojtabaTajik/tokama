@@ -5,9 +5,13 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
 using Tokama.Features.Updates;
+using Tokama.Shared.Data;
 using Tokama.Shared.Data.Entities;
 using Tokama.Shared.GitHub;
 using Tokama.Shared.Versioning;
@@ -454,6 +458,47 @@ public sealed class UpdateCheckTests(TestDb db) : IClassFixture<TestDb>, IAsyncL
         }
     }
 
+    [Theory]
+    [InlineData("1.4.0", true, 1)]
+    [InlineData("1.6.0", true, 0)] // the last answer already listed it
+    [InlineData("1.4.0", false, 0)]
+    public async Task An_update_with_a_migration_asks_at_once_as_any_other_does(string kept, bool checkOn, int requests)
+    {
+        var folder = Directory.CreateTempSubdirectory("tokama-update-");
+        try
+        {
+            var live = Path.Combine(folder.FullName, "tokama.db");
+            var connection = DatabaseFile.ConnectionString(live, pooling: false);
+            DatabaseFile.NewFile(live).Dispose();
+            await using (var before = new TokamaDbContext(TestDb.Options(connection)))
+            {
+                // All but the last migration, as the version before left it, an hour after its request.
+                await before.GetService<IMigrator>().MigrateAsync(before.Database.GetMigrations().SkipLast(1).Last(), Ct);
+                var row = await before.UpdateStates.SingleAsync(Ct);
+                (row.RunningVersion, row.AskedAt, row.CheckEnabled) = ("1.5.0", _start.AddHours(-1), checkOn);
+                before.Releases.Add(new Release { Version = kept, PublishedAt = _start.AddDays(-1), Notes = "" });
+                await before.SaveChangesAsync(Ct);
+            }
+
+            var startup = new DatabaseFile(
+                folder.FullName, c => new TokamaDbContext(TestDb.Options(c)), AppVersion.Parse("1.6.0")!, TimeProvider.System,
+                NullLogger<DatabaseFile>.Instance);
+            Assert.NotNull(await startup.PrepareAsync(Ct)); // a copy was made: the migration ran
+            for (var start = 0; start < 2; start++)
+            {
+                await using var factory = App(version: "1.6.0", database: connection);
+                await RunAsync(factory);
+
+                Assert.Equal(requests, _server.Requests);
+                Assert.Null(await startup.PrepareAsync(Ct)); // a restart
+            }
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public async Task The_worker_checks_when_the_app_starts()
     {
@@ -507,8 +552,8 @@ public sealed class UpdateCheckTests(TestDb db) : IClassFixture<TestDb>, IAsyncL
         context.Abort();
     }
 
-    private TokamaWebFactory App(TimeSpan? timeout = null, string version = "1.4.2") =>
-        new(db.ConnectionString, testServices: services => ToTheServer(services, version, timeout));
+    private TokamaWebFactory App(TimeSpan? timeout = null, string version = "1.4.2", string? database = null) =>
+        new(database ?? db.ConnectionString, testServices: services => ToTheServer(services, version, timeout));
 
     // Both together: a test build with a released version must never have the real address in reach.
     private void ToTheServer(IServiceCollection services, string version, TimeSpan? timeout)

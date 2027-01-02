@@ -246,6 +246,24 @@ public sealed partial class DatabaseFile(
             .SqlQueryRaw<long>("SELECT count(*) AS \"Value\" FROM pragma_table_info('updates') WHERE name IN ('running_version', 'previous_version')")
             .ToListAsync(ct))[0] == 2;
 
+    /// <summary>
+    /// Writes a released version that is starting, and keeps the one before it. The only writer of the two: a start with
+    /// a migration gets here before the update check does. An update to a version that the last answer did not list also
+    /// makes the next request due at once, so that what is new in it can be read.
+    /// </summary>
+    internal static Task NoteVersionAsync(DbContext db, string version, CancellationToken ct) =>
+        db.Database.ExecuteSqlRawAsync(
+            // IS NOT, because <> skips an empty first value.
+            """
+            UPDATE updates
+            SET previous_version = running_version,
+                running_version = {0},
+                asked_at = CASE WHEN running_version IS NULL OR EXISTS (SELECT 1 FROM releases WHERE version = {0}) THEN asked_at END
+            WHERE running_version IS NOT {0}
+            """,
+            [version],
+            ct);
+
     /// <summary>What <c>updates.running_version</c> says. It becomes part of a file name, so only a version will do.</summary>
     private static async Task<string> RunningVersionAsync(DbContext db, CancellationToken ct)
     {
@@ -406,11 +424,7 @@ public sealed partial class DatabaseFile(
 
             if (version.IsRelease && await HasVersionsAsync(db, ct))
             {
-                // IS NOT, because <> skips an empty first value.
-                await db.Database.ExecuteSqlRawAsync(
-                    "UPDATE updates SET previous_version = running_version, running_version = {0} WHERE running_version IS NOT {0}",
-                    [version.ToString()],
-                    ct);
+                await NoteVersionAsync(db, version.ToString(), ct);
             }
         }
 
