@@ -35,7 +35,7 @@ public sealed class PushWorkerScriptTests(TestDb db, BrowserFixture browser) : I
             }
             """);
 
-        await protocol.SendAsync("ServiceWorker.deliverPushMessage", new Dictionary<string, object>
+        var push = new Dictionary<string, object>
         {
             ["origin"] = new Uri(page.Url).GetLeftPart(UriPartial.Authority),
             ["registrationId"] = await registrationId.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken),
@@ -44,19 +44,26 @@ public sealed class PushWorkerScriptTests(TestDb db, BrowserFixture browser) : I
                 web_push = 8030,
                 notification = new { title = "Your digest is ready", body = "A recall to check before tonight.", navigate = "https://tokama.example/today", tag = "digest-7" },
             }),
-        });
+        };
 
-        // The worker shows it after the delivery has returned.
-        var shown = await page.EvaluateAsync<string?>("""
-            async () => {
-              for (let tries = 0; tries < 100; tries++) {
-                const [one] = await window.registration.getNotifications();
-                if (one) return [one.title, one.body, one.tag, one.data].join('|');
-                await new Promise((resolve) => setTimeout(resolve, 100));
-              }
-              return null;
-            }
-            """);
+        // The browser drops a push that it gets before it has noted that the worker is active, and says nothing: so it
+        // is delivered again until the notification is there. The worker shows it after the delivery has returned.
+        string? shown = null;
+        for (var tries = 0; tries < 20 && shown is null; tries++)
+        {
+            await protocol.SendAsync("ServiceWorker.deliverPushMessage", push);
+            shown = await page.EvaluateAsync<string?>("""
+                async () => {
+                  for (let waited = 0; waited < 10; waited++) {
+                    const [one] = await window.registration.getNotifications();
+                    if (one) return [one.title, one.body, one.tag, one.data].join('|');
+                    await new Promise((resolve) => setTimeout(resolve, 100));
+                  }
+                  return null;
+                }
+                """);
+        }
+
         Assert.Equal("Your digest is ready|A recall to check before tonight.|digest-7|https://tokama.example/today", shown);
     }
 }
