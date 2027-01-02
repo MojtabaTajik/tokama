@@ -29,7 +29,7 @@ mkdir -p "$out/privacy" "$out/img" "$out/fonts" "$out/paper"
 
 cp site/index.html "$out/"
 cp site/privacy/index.html "$out/privacy/"
-cp site/img/*.webp "$out/img/"
+cp site/img/*.webp site/img/share.png "$out/img/"
 cp "$assets"/fonts/*.woff2 "$out/fonts/"
 cp "$assets"/paper/*.webp "$out/paper/"
 cp "$assets"/licenses/OFL-*.txt "$out/fonts/"
