@@ -211,6 +211,22 @@ public sealed class DigestWindowTests(DatabaseFixture databases) : DigestTestBas
         Assert.Equal("Two days 59", recent[59].GetProperty("title").GetString());
     }
 
+    [Fact]
+    public async Task The_address_of_another_source_of_an_earlier_pick_is_not_offered()
+    {
+        var world = await DigestWorld.CreateAsync(Db);
+        await world.ItemAsync(world.FeedA, "aggregated", hoursAgo: 1, canonicalUrl: "https://a.test/story");
+        await world.ItemAsync(world.FeedA, "fresh", hoursAgo: 2, canonicalUrl: "https://a.test/other");
+        var earlier = Earlier();
+        // As a feed writes it: the items are compared by the canonical form.
+        earlier.AlsoCovered = [new AlsoCoveredLink("Feed B", "Before", "HTTPS://A.test/story/?utm_source=b#top")];
+        await world.EarlierDigestAsync(_now.AddDays(-3), picks: earlier);
+
+        using var harness = await RunAsync();
+
+        Assert.Equal(["The fresh benchmark results"], Titles(harness));
+    }
+
     // Code leaves the copies out of the prompt; the pick still names where else the story stood.
     [Fact]
     public async Task A_pick_names_the_other_sources_of_its_copies()

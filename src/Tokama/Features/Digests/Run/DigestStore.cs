@@ -130,8 +130,8 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
     public Task<bool> HasFeedsAsync(CancellationToken ct) => db.Subscriptions.AnyAsync(ct);
 
     /// <summary>
-    /// The items of the window to choose from: no backlog, nothing an earlier digest sent to the model,
-    /// and no other copy of an address it picked (an aggregator). Of each feed only the newest
+    /// The items of the window to choose from: no backlog, nothing an earlier digest sent to the model, and no other
+    /// copy of an address it picked or named as a source of a pick (an aggregator). Of each feed only the newest
     /// <paramref name="perFeed"/>, so that a loud feed pushes out no other one and the read is bounded by
     /// <c>Feeds:Max</c> x <paramref name="perFeed"/> rows (200 x 50). Only the start of each text is read.
     /// </summary>
@@ -146,11 +146,15 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
             join item in db.Items on pick.ItemId equals (long?)item.Id
             where item.CanonicalUrl != null
             select item.CanonicalUrl;
+        // Stored as the feed wrote them, so each is brought to the form that items are compared by.
+        var named = await db.Picks.AsNoTracking().Select(p => p.AlsoCovered).ToListAsync(ct);
+        var alsoPicked = named.SelectMany(links => links).Select(link => ItemUrl.CanonicalOf(link.Url)).OfType<string>()
+            .Distinct(StringComparer.Ordinal).ToList();
         var sent = db.DigestItems;
         var candidates = db.Items.FromSql($"SELECT * FROM items WHERE published_at >= first_seen_at - {_maxAgeWhenSeen}")
             .Where(i => i.FirstSeenAt >= start && i.FirstSeenAt < end
                 && !sent.Any(s => s.ItemId == i.Id)
-                && (i.CanonicalUrl == null || !picked.Contains(i.CanonicalUrl)));
+                && (i.CanonicalUrl == null || (!picked.Contains(i.CanonicalUrl) && !alsoPicked.Contains(i.CanonicalUrl))));
 
         // Feed by feed, through the index on its rows, so that only the newest of a loud one are read. Newest as
         // WindowSelector orders them.

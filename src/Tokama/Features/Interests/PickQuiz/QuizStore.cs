@@ -326,8 +326,7 @@ internal static class QuizStore
     // The address is text from a feed: one that can't be written back as a URL names nothing.
     private static void Add(HashSet<string> addresses, string? url)
     {
-        if (CanonicalUrl.TryCreate(url, UriKind.Absolute, out var uri) && CanonicalUrl.CanWriteBack(uri)
-            && ItemUrl.Canonical(uri) is { } address)
+        if (ItemUrl.CanonicalOf(url) is { } address)
         {
             addresses.Add(address);
         }
