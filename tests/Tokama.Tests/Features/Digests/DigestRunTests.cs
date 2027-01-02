@@ -235,6 +235,26 @@ public sealed class DigestRunTests(DatabaseFixture databases) : DigestTestBase(d
         Assert.Equal(4, (await world.ItemsAsync(pick.DigestId)).Count);
     }
 
+    // Of the copies that code found for an article of the group, only a source that the group does not name is added.
+    [Fact]
+    public async Task The_copies_of_another_article_of_a_story_add_only_new_sources()
+    {
+        var world = await DigestWorld.CreateAsync(Db);
+        var third = await world.FeedAsync("Feed C of reader", "https://c.test/rss");
+        const string other = "Another report on the same benchmark";
+        await world.ItemAsync(world.FeedA, "lead", hoursAgo: 1);
+        await world.ItemAsync(world.FeedB, "member", hoursAgo: 2, title: other);
+        await world.ItemAsync(world.FeedA, "ofA", hoursAgo: 3, title: other);
+        await world.ItemAsync(world.FeedB, "ofB", hoursAgo: 4, title: other);
+        await world.ItemAsync(third, "ofC", hoursAgo: 5, title: other);
+        using var harness = DigestHarness.Create(Db, [Answer(WithStories([["1", "2"]], Pick("1")))]);
+
+        await harness.RunAsync();
+
+        var pick = Assert.Single(await world.PicksAsync((await world.DigestAsync()).Id));
+        Assert.Equal(["https://site-member.test/member", "https://site-ofC.test/ofC"], pick.AlsoCovered.Select(l => l.Url));
+    }
+
     [Fact]
     public async Task After_two_failing_repair_rounds_only_the_checked_picks_are_saved()
     {
