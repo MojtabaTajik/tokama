@@ -23,8 +23,13 @@ public sealed class StackMatcherTests
     [InlineData("a flaw in the Go toolchain", "Go", true)]
     [InlineData("Go modules", "go", true)]
     [InlineData("an r value", "R", false)]
-    [InlineData("the c# of the chord", "C#", false)]
-    [InlineData("a Cisco IOS flaw", "iOS", false)]
+    [InlineData("plan c for the release", "C", false)]
+    [InlineData("a buffer overflow in C code", "C", true)]
+    [InlineData("a php flaw", "PHP", true)]
+    [InlineData("leaked aws keys", "AWS", true)]
+    [InlineData("a gcp outage", "GCP", true)]
+    [InlineData("a Cisco IOS flaw", "iOS", true)]
+    [InlineData("new in c#", "C#", true)]
     [InlineData("the linux kernel", "Linux", true)]
     public void A_stack_term_must_be_named_as_a_whole_word(string source, string term, bool expected) =>
         Assert.Equal(expected, StackMatcher.NamesTerm(source, term));
