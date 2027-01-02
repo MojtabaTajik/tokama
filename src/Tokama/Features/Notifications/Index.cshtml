@@ -2,11 +2,11 @@
 @model IndexModel
 @{
     Layout = "/Shared/Web/_SettingsLayout.cshtml";
-    ViewData["Title"] = "Email";
+    ViewData["Title"] = "Notifications";
 }
 <div class="page__head">
-  <h1>Email</h1>
-  <p class="page__lead">@(Model.Account is null ? "Tokama can email you when a digest or your weekly book is ready, through a mail account of your own. It’s optional: everything is in the app too." : "Tokama emails you through a mail account of your own.")</p>
+  <h1>Notifications</h1>
+  <p class="page__lead">Tokama tells you when a digest is ready: on this device, by email, or both.</p>
 </div>
 @if (Model.NoticeText is not null)
 {
@@ -20,6 +20,14 @@
 {
   <tk-notice kind="ok" block="true">Disconnected. Tokama removed the mail password and sends no email.@(Model.BooksStopped ? " Your books no longer go to your Kindle either." : "")</tk-notice>
 }
+<partial name="_PushCard" model="Model.Push" />
+<div class="page__section">
+  <h2>Email</h2>
+  @if (Model.Account is null)
+  {
+    <p class="page__note">Tokama can email you when a digest or your weekly book is ready, through a mail account of your own. It’s optional: everything is in the app too.</p>
+  }
+</div>
 @if (Model.Form is not null || Model.Account is null)
 {
   <partial name="_Choices" model="Model" />

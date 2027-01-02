@@ -34,7 +34,7 @@ and backups.
 - A digest on the days and times you choose, with feedback buttons on the picks.
 - A weekly e-book made from your saved pages and the picks you marked as worth it, to download or send to a Kindle.
   In a thin week other picks fill it up.
-- Email notices through your own mail server.
+- A notification on your phone or computer when a digest is ready, or an email through your own mail server.
 
 You bring your own Claude API key. To get one:
 

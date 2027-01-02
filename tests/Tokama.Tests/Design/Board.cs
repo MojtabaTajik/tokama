@@ -11,6 +11,9 @@ internal sealed record Board(string Name, string Title, string Path, Func<IPage,
 {
     /// <summary>What the page answers with. An error page is only a board when it is meant to be one.</summary>
     public int Status { get; init; } = 200;
+
+    /// <summary>A script that runs before the page's own, for what the headless browser has no say in.</summary>
+    public string? Init { get; init; }
 }
 
 /// <summary>Boards that start from the same rows. A press that changes a row belongs in a scene of its own, or last.</summary>

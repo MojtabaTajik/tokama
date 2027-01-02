@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Tokama.Features.Notifications.Content;
+using Tokama.Features.Notifications.Push;
 using Tokama.Shared.Books;
 using Tokama.Shared.Data;
 using Tokama.Shared.Email;
@@ -11,13 +12,14 @@ using Tokama.Shared.Web;
 namespace Tokama.Features.Notifications;
 
 /// <summary>
-/// The mail account and the one email choice. The password arrives inside <see cref="MailForm"/> only: it is never
+/// The card for web push, the mail account and the one email choice. The password arrives inside <see cref="MailForm"/> only: it is never
 /// rendered back, and an account is saved only after its test email went out.
 /// </summary>
 [RequestFormLimits(ValueCountLimit = 24, ValueLengthLimit = 4096)]
 public sealed class IndexModel(
     NotificationSettingsStore store, IEnumerable<INextBook> books, TimeProvider time,
-    MailAccounts accounts, MailAccountStore writer, IEmailSender sender, TokamaDbContext db) : PageModel
+    MailAccounts accounts, MailAccountStore writer, IEmailSender sender, PushDeviceStore devices,
+    TokamaDbContext db) : PageModel
 {
     private const string _route = "/settings/notifications";
     private const string _sentFlag = "email.sent";
@@ -42,6 +44,9 @@ public sealed class IndexModel(
     public MailFields? Form { get; private set; }
 
     public Dictionary<string, string> Errors { get; } = [];
+
+    /// <summary>What the card "On this device" shows.</summary>
+    public PushPage Push { get; private set; } = null!;
 
     /// <summary>Why a test email wasn't sent.</summary>
     public string? TestError { get; private set; }
@@ -204,5 +209,6 @@ public sealed class IndexModel(
         Words = EmailWords.For(books.Any() && await store.BookIsOnAsync(ct));
         Account = await accounts.FindAsync(ct);
         _zone = await db.Schedules.Select(s => s.TimeZone).SingleOrDefaultAsync(ct);
+        Push = await devices.PageAsync(ct);
     }
 }

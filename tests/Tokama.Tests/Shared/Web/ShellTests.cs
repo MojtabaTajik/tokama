@@ -78,7 +78,7 @@ public sealed partial class ShellTests(TestDb db) : IClassFixture<TestDb>
         Assert.All(AnchorsOf(nav), a => Assert.Contains("class=\"icon nav__icon\"", a, StringComparison.Ordinal));
         Assert.Contains("href=\"/settings/schedule\"", AnchorsOf(nav)[^1], StringComparison.Ordinal);
         Assert.Contains("aria-current=\"page\"", AnchorsOf(nav)[^1], StringComparison.Ordinal);
-        Assert.Equal(["Schedule", "API key", "Email", "Account"], Labels(Single(html, SubnavRegex())));
+        Assert.Equal(["Schedule", "API key", "Notifications", "Account"], Labels(Single(html, SubnavRegex())));
         Assert.Contains("class=\"logo\" href=\"/today\"", html, StringComparison.Ordinal);
     }
 

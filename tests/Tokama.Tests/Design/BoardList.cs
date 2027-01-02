@@ -39,7 +39,16 @@ public sealed partial class BoardTests
         }
     };
 
+    private const string _thisBrowser = "https://push.example.com/this-browser";
+    private const string _thePhone = "https://push.example.com/the-phone";
+
     private static Board Plain(string name, string title, string path, string? shows = null) => new(name, title, path, Shows: shows);
+
+    // A page with the card "On this device" is drawn once its script has found the state.
+    private static Board Card(string name, string title, PushStub stub, string shows = "[data-push]:not([hidden])",
+        string path = "/settings/notifications", string also = "") =>
+        // The boards of a scene share a browser: what one leaves in storage must not reach the next.
+        new(name, title, path, Shows: shows) { Init = "localStorage.clear(); sessionStorage.clear();\n" + stub.Script() + also };
 
     private static Board Pressed(string name, string title, string path, string target, string shows) =>
         new(name, title, path, Press(target), shows);
@@ -57,6 +66,8 @@ public sealed partial class BoardTests
 
             await using var context = db.NewContext();
             context.Interests.Add(new Interest { SavedAt = _now, Text = SampleInterests() });
+            // A made-up public key, so that the notifications page is the same on every run.
+            context.PushKeys.Add(new PushKey { Id = 1, PublicKey = [4, .. Enumerable.Repeat((byte)7, 64)], PrivateKey = [], CreatedAt = _now });
             if (offered)
             {
                 context.BookSettings.Add(new BookSettings { Enabled = false, DayOfWeek = 7, LocalTime = new TimeOnly(7, 0), Minimum = 5, OfferedAt = _now });
@@ -473,6 +484,28 @@ public sealed partial class BoardTests
         Scene About(Action<UpdateState> change, string name, string title, int releases = 0) =>
             new(settings, Version(change, releases), Plain(name, title, "/settings/about"));
 
+        var off = new PushStub(Permission: "default");
+        Func<TestDb, Task> Devices(Func<TestDb, Task> seed, params (string Name, string Endpoint, bool Stopped)[] devices) => async db =>
+        {
+            await seed(db);
+            await using var context = db.NewContext();
+            foreach (var (name, endpoint, stopped) in devices)
+            {
+                context.PushDevices.Add(new PushDevice
+                {
+                    Endpoint = endpoint,
+                    P256dh = new byte[65],
+                    Auth = new byte[16],
+                    Name = name,
+                    SiteAddress = _origin,
+                    CreatedAt = _now,
+                    EndedAt = stopped ? _now : null,
+                });
+                // One at a time: the ids are on the board, in this order.
+                await context.SaveChangesAsync(Ct);
+            }
+        };
+
         return
         [
             KeyScene("none", "api-key-none", "API key: none yet"),
@@ -503,15 +536,35 @@ public sealed partial class BoardTests
                 Plain("schedule-book-on", "Schedule: the weekly book is on", "/settings/schedule")),
 
             new(settings, Reader(),
-                Plain("email", "Email: no mail account yet", "/settings/notifications"),
-                Plain("email-icloud", "Email: iCloud Mail", "/settings/notifications?with=icloud"),
-                Plain("email-gmail", "Email: Gmail", "/settings/notifications?with=gmail"),
-                Plain("email-other", "Email: another server", "/settings/notifications?with=other")),
+                Card("email", "Email: no mail account yet", off, path: "/settings/notifications"),
+                Card("email-icloud", "Email: iCloud Mail", off, path: "/settings/notifications?with=icloud"),
+                Card("email-gmail", "Email: Gmail", off, path: "/settings/notifications?with=gmail"),
+                Card("email-other", "Email: another server", off, path: "/settings/notifications?with=other")),
             new(settings, Mail(),
-                Plain("email-connected", "Email: working", "/settings/notifications"),
-                Plain("email-change", "Email: change the account", "/settings/notifications?change=1")),
+                Card("email-connected", "Email: working", off, path: "/settings/notifications"),
+                Card("email-change", "Email: change the account", off, path: "/settings/notifications?change=1")),
             new(settings, Mail(a => (a.LastFailedAt, a.LastError) = (_now.AddHours(-2), "refused")),
-                Plain("email-failing", "Email: not sending", "/settings/notifications")),
+                Card("email-failing", "Email: not sending", off, path: "/settings/notifications")),
+
+            new(settings, Reader(),
+                Card("push-blocked", "Notifications: blocked in the browser", new(Permission: "denied")),
+                Card("push-home-screen", "Notifications: iPhone or iPad, not from the Home Screen", off,
+                    also: "Object.defineProperty(navigator, 'standalone', { value: false }); Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });"),
+                Card("push-unsupported", "Notifications: a browser that can’t", off, also: "delete window.PushManager;"),
+                Card("push-no-https", "Notifications: opened without https", off,
+                    also: "Object.defineProperty(window, 'isSecureContext', { value: false });")),
+            new(settings, Devices(Mail(), ("Chrome on macOS", _thisBrowser, false)),
+                Card("push-on", "Notifications: on", new(Endpoint: _thisBrowser)),
+                Card("push-just-on", "Notifications: just turned on", new(Endpoint: _thisBrowser),
+                    "[data-push-said=turned-on]:not([hidden])", also: "sessionStorage.setItem('tokama.push-said', 'turned-on');"),
+                Card("push-dropped", "Notifications: the browser dropped this device", off, "[data-push] .notice--warn:not([hidden])",
+                    also: "localStorage.setItem('tokama.push-device', '1');")),
+            new(settings, Devices(Mail(), ("Chrome on macOS", _thisBrowser, false), ("Tokama on iPhone", _thePhone, false)),
+                Card("push-on-two", "Notifications: on, with a second device", new(Endpoint: _thisBrowser), "[data-push-devices]:not([hidden])")),
+            new(settings, Devices(Mail(), ("Chrome on macOS", _thisBrowser, false), ("Tokama on iPhone", _thePhone, true)),
+                Card("push-other-stopped", "Notifications: another device stopped getting it", new(Endpoint: _thisBrowser), "[data-push-devices]:not([hidden])")),
+            new(settings, Devices(Mail(), ("Tokama on iPhone", _thePhone, false)),
+                Card("push-elsewhere", "Notifications: off here, on elsewhere", off, "[data-push-devices]:not([hidden])")),
 
             new(settings, Reader(saves: false),
                 Plain("extension", "Extension: no browser connected", "/settings/extension"),

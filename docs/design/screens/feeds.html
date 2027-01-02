@@ -9,6 +9,7 @@
   
   
   <meta name="apple-mobile-web-app-title" content="Tokama">
+  
 <script>document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') || 'light';
 addEventListener('load', () => {
   const phone = matchMedia('(max-width: 720px)').matches;
@@ -105,7 +106,7 @@ addEventListener('load', () => {
           <div class="u-end">
             <div class="feeds__tools">
               <a class="button button--sm" href="/feeds/import"><svg aria-hidden="true" class="icon icon--sm" focusable="false" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m17 8-5-5-5 5"></path><path d="M12 3v12"></path></svg>Import OPML</a>
-              <a class="button button--sm" href="/feeds/export.opml"><svg aria-hidden="true" class="icon icon--sm" focusable="false" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path><path d="M12 15V3"></path></svg>Export OPML</a>
+              <a class="button button--sm" href="/feeds/export.opml" download=""><svg aria-hidden="true" class="icon icon--sm" focusable="false" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path><path d="M12 15V3"></path></svg>Export OPML</a>
             </div>
           </div>
         </div>

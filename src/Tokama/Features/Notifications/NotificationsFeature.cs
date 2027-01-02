@@ -21,7 +21,7 @@ public sealed class NotificationsFeature : IFeature
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        context.AddNavLink("Email", "/settings/notifications", 30, NavArea.Settings, "mail");
+        context.AddNavLink("Notifications", "/settings/notifications", 30, NavArea.Settings, "bell");
         context.Services.AddScoped<NotificationSettingsStore>();
 
         context.Services.AddEmail();

@@ -223,6 +223,11 @@ public sealed partial class BoardTests(DatabaseFixture databases, BrowserFixture
             page.SetDefaultTimeout(15_000);
             try
             {
+                if (board.Init is not null)
+                {
+                    await page.AddInitScriptAsync(board.Init);
+                }
+
                 var answer = await page.GotoAsync(board.Path);
                 if (answer!.Status != board.Status)
                 {
@@ -265,6 +270,8 @@ public sealed partial class BoardTests(DatabaseFixture databases, BrowserFixture
             .Replace(address.GetLeftPart(UriPartial.Authority), _origin, StringComparison.Ordinal)
             .Replace(address.Authority, "tokama.example", StringComparison.Ordinal);
         text = SaveAddresses().Replace(Versions().Replace(text, ""), "/article");
+        // The hash of a made-up push address: the same on every run, but the shape of a secret.
+        text = EndpointHashes().Replace(text, "data-hash=\"\"");
         var left = MachineTraces().Match(text);
         if (left.Success)
         {
@@ -273,6 +280,9 @@ public sealed partial class BoardTests(DatabaseFixture databases, BrowserFixture
 
         return "<!DOCTYPE html>\n" + text.ReplaceLineEndings("\n") + "\n";
     }
+
+    [GeneratedRegex("data-hash=\"[0-9a-f]{64}\"")]
+    private static partial Regex EndpointHashes();
 
     [GeneratedRegex(@"\?v=[\w-]+")]
     private static partial Regex Versions();

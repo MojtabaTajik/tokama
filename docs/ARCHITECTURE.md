@@ -128,6 +128,7 @@ The network and stored data:
 - Don't log keys, passwords or the user's text.
 - Responses are `no-store` unless the content is the same for everyone.
 - The content security policy allows no inline script or style.
+- The service worker for push notifications has no `fetch` handler and no cache, so it changes no request.
 
 A change to sign-in, input handling, fetching, stored secrets, what is sent to the AI, the architecture tests or CI gets
 a security review.
