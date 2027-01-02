@@ -159,7 +159,11 @@ internal static class DigestPageReviewData
             if (i == 0)
             {
                 unread.Evidence = [.. unread.Evidence, "households that applied last year have to apply again"];
-                unread.AlsoCovered = [new("Parent Desk", "t", "https://example.com/1"), new("The Daily Fix", "t", "https://example.com/2")];
+                unread.AlsoCovered =
+                [
+                    new("Parent Desk", "Grant rules change for households that applied last year", "https://example.com/1"),
+                    new("The Daily Fix", "Who has to apply for the grant again", "https://example.com/2"),
+                ];
 
                 // Its article is still there, so the row has its feed's icon.
                 var article = new Item
@@ -277,7 +281,23 @@ internal static class DigestPageReviewData
             + "The notice lists the model numbers and how to get a free replacement base.";
         first.Why = "You asked for recalls on things you might own, and one of these is the best-selling model. Check yours before tonight.";
         first.Evidence = ["stop using the charging base immediately and unplug it", "replacement bases ship free within two weeks"];
-        first.AlsoCovered = [new("Parent Desk", "t", "https://example.com/1"), new("The Daily Fix", "t", "https://example.com/2")];
+        first.AlsoCovered =
+        [
+            new("Parent Desk", "Two baby monitors recalled over charging bases that overheat", "https://example.com/1"),
+            new("The Daily Fix", "Baby monitor recall: check your model number", "https://example.com/2"),
+            new("Home Ledger", "Space heaters recalled after reports of melted plugs", "https://example.com/3"),
+        ];
+        picks[1].AlsoCovered = [new("Trail Notes", "Base building through the winter, week by week", "https://example.com/4")];
+        // Six, so that the card counts the rest, with names as long as feeds have them.
+        picks[2].AlsoCovered =
+        [
+            new("The Renovation and Energy Efficiency Quarterly", "Heat-pump grant: new rates from February", "https://example.com/5"),
+            new("Municipal Bulletin of Public Works and Housing", "What the February change means for your application", "https://example.com/6"),
+            new("Grant Watch", "Subsidy rules updated", "https://example.com/7"),
+            new("Ledger Post", "Heat pumps: who can apply again", "https://example.com/8"),
+            new("Kid Gear Weekly", "A warmer house for less", "https://example.com/9"),
+            new("Home Ledger", "The heat-pump subsidy, explained", "https://example.com/10"),
+        ];
         (string Rule, string Summary, string Why, string Quote)[] texts =
         [
             ("Marathon training", "A twelve-week plan that adds distance in small steps and keeps one week in four easy, with the signs that mean you should stop.",

@@ -40,6 +40,7 @@
 
   <ItemGroup>
     <None Update="Features/Digests/Fixtures/Golden/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Features/Digests/Fixtures/SameStory/*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Shared/Feeds/Fixtures/**" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Features/Feeds/Fixtures/*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Features/Saves/Fixtures/extension/*.json" CopyToOutputDirectory="PreserveNewest" />

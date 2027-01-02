@@ -84,7 +84,7 @@ public sealed class DigestPageSecurityTests(TestDb db) : IClassFixture<TestDb>
         });
         await reader.StateAsync(await reader.PickAsync(older, 2, "Read title", p => p.Url = address), read: true);
         var digest = await reader.DigestAsync(considered: 1);
-        await reader.SentAsync(digest, await reader.ItemAsync(feed, "Left out title", address));
+        await reader.SentAsync(digest, await reader.ItemAsync(feed, "Left out title", address + "#left-out")); // not the one the pick names
         await reader.PickAsync(digest, 1, "Pick title", p =>
         {
             p.Url = address;

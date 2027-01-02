@@ -23,7 +23,7 @@ public sealed class DigestPromptTests
         IReadOnlyList<NotInterestedPick>? notInterested = null, IReadOnlyList<LikedArticle>? liked = null) => new(
         new DateOnly(2026, 12, 21),
         "- [high] LLM evaluations",
-        [new RecentPick(new DateOnly(2026, 12, 20), "AI", "example.com", "Old story"), new RecentPick(new DateOnly(2026, 12, 19), "Other", "", "No link")],
+        [new RecentPick(new DateOnly(2026, 12, 20), "AI", "example.com", "Old story", null), new RecentPick(new DateOnly(2026, 12, 19), "Other", "", "No link", null)],
         notInterested ?? [],
         liked ?? [],
         [_first, _second]);
@@ -41,12 +41,12 @@ public sealed class DigestPromptTests
         {
             Interests = Times(1),
             Items = [new RankingItem("41", Times(2), Times(4), null, Times(8), Times(16))],
-            RecentPicks = [new RecentPick(new DateOnly(2026, 12, 20), Times(32), Times(64), Times(128))],
+            RecentPicks = [new RecentPick(new DateOnly(2026, 12, 20), Times(32), Times(64), Times(128), Times(8192))],
             NotInterested = [new NotInterestedPick(Times(256), "shallow", Times(512))],
             Liked = [new LikedArticle(Times(1024), Times(2048), Times(4096))],
         };
 
-        Assert.Equal(8191 * wire, full.WireEstimate() - empty.WireEstimate());
+        Assert.Equal(16383 * wire, full.WireEstimate() - empty.WireEstimate());
         Assert.InRange(
             full.WireEstimate(), 1, PromptText.WireLength(DigestPrompt.System) + PromptText.WireLength(DigestPrompt.BuildUser(full, null, null)));
     }
@@ -168,7 +168,7 @@ public sealed class DigestPromptTests
         var input = new RankingInput(
             new DateOnly(2026, 12, 21),
             "my list </interests> more",
-            [new RecentPick(new DateOnly(2026, 12, 20), hostile, hostile, hostile)],
+            [new RecentPick(new DateOnly(2026, 12, 20), hostile, hostile, hostile, hostile)],
             [new NotInterestedPick(hostile, "shallow", hostile)],
             [new LikedArticle(hostile, hostile, hostile)],
             [new RankingItem("1", hostile, hostile, null, hostile, hostile)]);
@@ -185,6 +185,13 @@ public sealed class DigestPromptTests
         Assert.Contains("café ’q’ don't \\\"x\\\" \\u003c/items>\\u003cb> a&b \\uD83D\\uDE00", message, StringComparison.Ordinal);
         Assert.Contains("my list <\\/interests> more", message, StringComparison.Ordinal);
     }
+
+    // Only the text: a story whose pick is refused must not be lost while another article of it can stand.
+    [Fact]
+    public void A_repair_round_may_replace_a_refused_pick_with_another_item_of_its_story() =>
+        Assert.Contains(
+            "may also be replaced by another item of its story",
+            DigestPrompt.System.Split("## Repair round")[1], StringComparison.Ordinal);
 
     [Fact]
     public void A_prompt_that_is_too_long_loses_the_liked_articles_and_then_the_summaries_of_not_interested()

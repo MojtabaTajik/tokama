@@ -439,7 +439,8 @@ public sealed class PickValidatorTests
         const string json = """
             {"headline":"\ud800","scores":{"\ud800":3},"picks":[{"id":"\ud800"},
             {"id":"b2","rule":"\ud800","evidence":["nearly two million prompts with canary tokens"]},
-            {"id":"a1","rule":"Urban beekeeping","evidence":["\ud800 a b c"],"also_covered":["\ud800"]}]}
+            {"id":"a1","rule":"Urban beekeeping","evidence":["\ud800 a b c"]}],
+            "stories":[{"event":"\ud800","ids":["\ud800","a1"]}]}
             """;
         var r = Run(JsonDocument.Parse(json));
 
@@ -486,43 +487,97 @@ public sealed class PickValidatorTests
         Assert.Empty(Run(Doc()).Scores);
     }
 
-    [Fact]
-    public void Also_covered_lists_other_known_items_that_were_not_picked()
-    {
-        var a1 = Good("a1");
-        a1["also_covered"] = new JsonArray("b2", "a1", "zz", "b2", 7, "d4", "c3");
-        var c3 = Pick("c3", "Urban beekeeping", _ev);
-        c3["also_covered"] = new JsonArray("a1", "b2");
-        var d4 = Good("d4");
-        d4["also_covered"] = "b2";
-        var items = Items(("a1", "t", _long), ("b2", "t", _long), ("c3", "t", _long), ("d4", "t", _long));
-        var r = Run(Doc(a1, c3, d4), items);
+    private static JsonObject Story(string? happened, params string[] ids) =>
+        new() { ["event"] = happened, ["ids"] = new JsonArray(ids.Select(i => (JsonNode?)JsonValue.Create(i)).ToArray()) };
 
-        Assert.Equal([["b2"], ["b2"], []], r.Picks.Select(p => p.AlsoCovered.ToArray()));
+    private static string[][] Stories(params JsonNode?[] stories) =>
+    [
+        .. Run(new JsonObject { ["stories"] = new JsonArray(stories), ["picks"] = new JsonArray() }.ToJsonString(), Copies(_long, "a", "b", "c", "d", "e", "f", "g", "h", "i"))
+            .Stories.Select(s => s.ToArray()),
+    ];
+
+    [Fact]
+    public void A_story_keeps_its_known_items_once_and_needs_two_of_them_and_a_name()
+    {
+        var stories = Stories(
+            Story("A release", "b", "a", "b", "zz"),
+            Story("Only one known", "c", "zz"),
+            Story("Only one, twice", "d", "d"),
+            Story(null, "e", "f"),
+            Story(" ", "g", "h"),
+            new JsonObject { ["event"] = "No ids" },
+            new JsonObject { ["event"] = "Not a list", ["ids"] = "a" },
+            7,
+            null);
+
+        Assert.Equal([["b", "a"]], stories);
     }
 
+    // A contradiction says that the model was unsure: neither group counts, also not for the items named once.
     [Fact]
-    public void Also_covered_keeps_the_first_five()
+    public void Groups_that_share_an_item_are_ignored()
     {
-        var ids = Enumerable.Range(0, 9).Select(i => $"i{i}").ToArray();
-        var i0 = Good("i0");
-        i0["also_covered"] = new JsonArray(ids.Skip(1).Select(i => (JsonNode?)JsonValue.Create(i)).ToArray());
-        var r = Run(Doc(i0), Copies(_long, ids));
+        var stories = Stories(
+            Story("One", "a", "b"), Story("Two", "b", "c"), Story("Three", "d", "e"),
+            Story("Four", "f", "g"), Story(null, "g"));
 
-        Assert.Equal(["i1", "i2", "i3", "i4", "i5"], r.Picks[0].AlsoCovered);
+        Assert.Equal([["d", "e"]], stories);
     }
 
-    [Fact]
-    public void Also_covered_may_list_a_rejected_pick()
+    // A model that puts everything into one group must not leave one pick.
+    [Theory]
+    [InlineData(20, 1)]
+    [InlineData(21, 0)]
+    public void A_group_of_more_than_20_items_is_ignored(int size, int stories)
     {
-        const string md = "- [high] Soil tests: lime\n";
-        var summary = string.Concat(Enumerable.Repeat("alpha beta gamma delta ", 5));
-        var a = Pick("a", "Soil tests", "alpha beta gamma delta");
-        a["also_covered"] = new JsonArray("b");
-        var r = Run(Doc(a, Pick("b", "Not a topic")), Items(("a", "t", summary), ("b", "t", summary)), md);
+        var ids = Enumerable.Range(1, size).Select(i => $"i{i}").ToArray();
 
-        Assert.Equal(["a"], Ids(r));
-        Assert.Equal(["b"], r.Picks[0].AlsoCovered);
+        var read = Run(new JsonObject { ["stories"] = new JsonArray(Story("One", ids)), ["picks"] = new JsonArray() }.ToJsonString(), Copies(_long, ids));
+
+        Assert.Equal(stories, read.Stories.Count);
+    }
+
+    // The prompt allows one pick of a group. A refused pick is not lost by the merge and does not count.
+    [Theory]
+    [InlineData(3, 1)]
+    [InlineData(4, 0)]
+    public void A_group_with_more_than_3_picks_is_ignored(int picks, int stories)
+    {
+        var ids = Enumerable.Range(1, 6).Select(i => $"i{i}").ToArray();
+        var answer = new JsonObject
+        {
+            ["stories"] = new JsonArray(Story("One", ids)),
+            ["picks"] = new JsonArray([.. ids.Take(picks).Select(Good), Pick("i6", "Not a topic")]),
+        };
+
+        var read = Run(answer.ToJsonString(), Copies(_long, ids));
+
+        Assert.Equal((picks, stories), (read.Picks.Count, read.Stories.Count));
+    }
+
+    [Theory]
+    [InlineData("{\"picks\":[]}")]
+    [InlineData("{\"picks\":[],\"stories\":{}}")]
+    public void Without_a_list_of_stories_there_are_none(string json) => Assert.Empty(Run(json).Stories);
+
+    [Fact]
+    public void The_highest_pick_of_a_story_stays_with_the_others_as_its_sources()
+    {
+        var urgent = Good("c");
+        urgent["urgent"] = true;
+        var answer = new JsonObject
+        {
+            // "d" was not picked, and the last group has no pick at all.
+            ["stories"] = new JsonArray(Story("One", "c", "d", "a"), Story("Two", "f", "g")),
+            ["picks"] = new JsonArray(Good("a"), Good("b"), urgent, Good("e")),
+        };
+
+        var merged = StoryMerge.Apply(Run(answer.ToJsonString(), Copies(_long, "a", "b", "c", "d", "e", "f", "g")));
+
+        Assert.Equal(["a", "b", "e"], merged.Picks.Select(p => p.Id));
+        Assert.Equal([1, 2, 3], merged.Picks.Select(p => p.Rank));
+        Assert.Equal([true, false, false], merged.Picks.Select(p => p.Urgent));
+        Assert.Equal([["c", "d"], [], []], merged.Picks.Select(p => p.AlsoCovered.ToArray()));
     }
 
     [Fact]
@@ -548,6 +603,8 @@ public sealed class PickValidatorTests
         Assert.Equal("", Run(json).Headline);
 
     private static ValidationResult Run(string json) => Run(JsonDocument.Parse(json));
+
+    private static ValidationResult Run(string json, Dictionary<string, WindowItem> items) => Run(JsonDocument.Parse(json), items);
 
     [Fact]
     public void Rejection_lines_name_the_pick_and_the_problem()

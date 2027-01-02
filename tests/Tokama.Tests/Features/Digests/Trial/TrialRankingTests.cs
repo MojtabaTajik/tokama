@@ -83,6 +83,19 @@ public sealed class TrialRankingTests(DatabaseFixture databases) : DigestTestBas
         Assert.True(sent.IndexOf("The alpha", StringComparison.Ordinal) < sent.IndexOf("The beta", StringComparison.Ordinal));
     }
 
+    // A trial is not saved, so nothing is merged: the reader sees what the model picked.
+    [Fact]
+    public async Task Two_picks_of_one_story_both_count()
+    {
+        await DigestWorld.CreateAsync(Db);
+        using var harness = DigestHarness.Create(
+            Db, [DigestHarness.Answer(DigestAnswers.WithStories([["1", "2"]], DigestAnswers.Pick("1"), DigestAnswers.Pick("2")))]);
+
+        var outcome = await RunAsync(harness, _request);
+
+        Assert.Equal(2, outcome.Picks!.Count);
+    }
+
     [Fact]
     public async Task A_pick_refused_for_its_form_counts_and_no_repair_is_asked_for()
     {

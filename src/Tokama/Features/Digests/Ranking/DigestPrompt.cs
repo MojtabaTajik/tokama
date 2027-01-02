@@ -44,7 +44,7 @@ internal static class DigestPrompt
             "<today>" + Day(input.Today) + "</today>",
             PromptText.InterestsBlock(input.Interests),
             Block("recent_picks", PromptText.Json(input.RecentPicks.Select(p =>
-                new RecentPickJson(Day(p.Date), p.Tab, p.Host.Length == 0 ? null : p.Host, p.Title)))),
+                new RecentPickJson(Day(p.Date), p.Tab, p.Host.Length == 0 ? null : p.Host, p.Title, p.Summary)))),
         };
         if (input.NotInterested.Count > 0)
         {
@@ -88,7 +88,8 @@ internal static class DigestPrompt
         [property: JsonPropertyName("date")] string Date,
         [property: JsonPropertyName("tab")] string Tab,
         [property: JsonPropertyName("host"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Host,
-        [property: JsonPropertyName("title")] string Title);
+        [property: JsonPropertyName("title")] string Title,
+        [property: JsonPropertyName("summary"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Summary);
 
     private sealed record NotInterestedJson(
         [property: JsonPropertyName("title")] string Title,

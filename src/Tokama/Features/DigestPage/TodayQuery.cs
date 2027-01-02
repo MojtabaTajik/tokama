@@ -247,6 +247,10 @@ internal static class TodayQuery
             })
             .ToListAsync(ct);
 
+        // An article that a pick names as another source is not one that was left out.
+        var picks = await db.Picks.AsNoTracking().Where(p => p.DigestId == digestId).ToListAsync(ct);
+        var named = picks.SelectMany(p => p.AlsoCovered).Select(a => a.Url).ToHashSet(StringComparer.Ordinal);
+        rows.RemoveAll(r => r.Url is not null && named.Contains(r.Url));
         if (rows.Count == 0)
         {
             return null;
@@ -476,10 +480,9 @@ internal static class TodayQuery
 
     private static AlsoLink? Also(AlsoCoveredLink link)
     {
-        var label = !string.IsNullOrWhiteSpace(link.Source) ? link.Source
-            : !string.IsNullOrWhiteSpace(link.Title) ? link.Title
-            : Host(link.Url);
-        return label is null ? null : new AlsoLink(label, WebLink.Href(link.Url));
+        var source = string.IsNullOrWhiteSpace(link.Source) ? null : link.Source;
+        var title = !string.IsNullOrWhiteSpace(link.Title) ? link.Title : Host(link.Url) ?? source;
+        return title is null ? null : new AlsoLink(source, title, WebLink.Href(link.Url));
     }
 
     /// <summary>The host of a web address. .NET drops some invisible characters, and what is left may not parse.</summary>

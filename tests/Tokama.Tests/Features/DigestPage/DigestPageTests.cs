@@ -79,7 +79,9 @@ public sealed class DigestPageTests(TestDb db) : IClassFixture<TestDb>
 
         var first = "#panel-all article:first-of-type";
         Assert.Equal(["Home", "Act now", "Update"], page.Texts($"{first} .digest-page-pick__tags .chip"));
-        Assert.EndsWith("The Warm House, 2 h ago", page.TextOf($"{first} .digest-page-pick__meta"), StringComparison.Ordinal);
+        Assert.Contains("The Warm House, 2 h ago", page.TextOf($"{first} .digest-page-pick__meta"), StringComparison.Ordinal);
+        // A source without a name goes by its host.
+        Assert.Equal("Also in Parent Desk, daily.example and host.example", page.TextOf($"{first} .digest-page-pick__also"));
         Assert.Equal(1, page.Count($"{first} .chip--topic-1"));
         Assert.Equal(1, page.Count("#panel-all article:nth-of-type(3) .chip--topic-2"));
 
@@ -91,8 +93,14 @@ public sealed class DigestPageTests(TestDb db) : IClassFixture<TestDb>
         Assert.Equal("From the article, word for word", page.TextOf($"{detail} .quote__label"));
         Assert.Equal(["“one”", "“two”", "“three”"], page.Texts($"{detail} .quote blockquote"));
         Assert.Equal(["Topic", "Source", "Interest", "Also in"], page.Texts($"{detail} dt"));
+        Assert.Equal("Home energy · high", page.Texts($"{detail} dd")[2]);
+        // Each other source with its article's title; what has no title is named by its host.
+        var others = $"{detail} .digest-page-detail__also";
+        Assert.Equal(["Parent Desk"], page.Texts($"{others} li span"));
+        Assert.Equal(["t", "Only a title", "host.example"], page.Texts($"{others} li a"));
         Assert.Equal(
-            ["Home energy · high", "Parent Desk, Only a title, host.example"], page.Texts($"{detail} dd").Skip(2));
+            ["https://parent.example/1", "https://daily.example/2", "https://host.example/3"],
+            page.Document.QuerySelectorAll($"{others} li a").Select(a => a.GetAttribute("href")));
         Assert.Equal("Home energy · med", page.TextOf(".digest-page-detail:nth-of-type(2) dd:last-of-type"));
 
         Assert.Contains(Wording.Checked, page.Text, StringComparison.Ordinal);
@@ -273,7 +281,7 @@ public sealed class DigestPageTests(TestDb db) : IClassFixture<TestDb>
             Assert.Equal(1, page.Count(detail));
             Assert.Equal(["What it says.", "You asked for it."], page.Texts($"{detail} .digest-page-detail__text"));
             Assert.Equal(["“first words”", "“second words”"], page.Texts($"{detail} blockquote"));
-            Assert.Equal(["Home energy · high", "Parent Desk"], page.Texts($"{detail} dd").Skip(2));
+            Assert.Equal(["Home energy · high", "Parent Desk t"], page.Texts($"{detail} dd").Skip(2));
         }
 
         await AssertAsync();
@@ -366,6 +374,48 @@ public sealed class DigestPageTests(TestDb db) : IClassFixture<TestDb>
         Assert.Equal(2, page.Count("#panel-not-picked ul:first-of-type .row"));
         Assert.All(page.Texts("#panel-not-picked .row__meta"), row => Assert.EndsWith("Gear Weekly", row, StringComparison.Ordinal));
         Assert.Equal(1, page.Count("#panel-all article"));
+    }
+
+    [Theory]
+    [InlineData("A", "Also in A")]
+    [InlineData("A,B", "Also in A and B")]
+    [InlineData("A,B,C", "Also in A, B and C")]
+    [InlineData("A,B,C,D", "Also in A, B and 2 more")]
+    [InlineData("A,B,C,D,E,F", "Also in A, B and 4 more")]
+    // A source is named once, and the pick's own not again.
+    [InlineData("A,The Warm House,A,B", "Also in A and B")]
+    [InlineData("The Warm House", null)]
+    [InlineData("", null)]
+    public async Task A_card_names_the_other_sources_of_its_story(string sources, string? line)
+    {
+        var reader = await DigestPageSeed.CreateAsync(db);
+        await reader.PickAsync(await reader.DigestAsync(), 1, "A pick", p => p.AlsoCovered =
+            [.. sources.Split(',', StringSplitOptions.RemoveEmptyEntries).Select((s, i) => new AlsoCoveredLink(s, "t", $"https://other.example/{i}"))]);
+
+        var page = await reader.GetAsync();
+
+        Assert.Equal(line is null ? [] : [line], page.Texts("#panel-all .digest-page-pick__also"));
+    }
+
+    [Fact]
+    public async Task What_a_pick_names_as_another_source_is_not_listed_as_left_out()
+    {
+        var reader = await DigestPageSeed.CreateAsync(db);
+        var feed = await reader.FeedAsync();
+        var digest = await reader.DigestAsync(considered: 3);
+        var picked = await reader.ItemAsync(feed, "Picked");
+        await reader.SentAsync(digest, picked);
+        await reader.SentAsync(digest, await reader.ItemAsync(feed, "Told again", "https://other.example/told"));
+        await reader.SentAsync(digest, await reader.ItemAsync(feed, "Another story", "https://other.example/else"));
+        await reader.PickAsync(digest, 1, "Picked", p =>
+        {
+            p.ItemId = picked;
+            p.AlsoCovered = [new("Parent Desk", "Told again", "https://other.example/told")];
+        });
+
+        var page = await reader.GetAsync();
+
+        Assert.Equal(["Another story"], page.Texts("#panel-not-picked .row__title"));
     }
 
     [Theory]

@@ -12,7 +12,7 @@ public sealed class WindowSelectorTests
 
     /// <summary>Item <paramref name="id"/> was first seen <paramref name="id"/> minutes ago: a lower id is newer.</summary>
     private static WindowCandidate Item(long id, long feed = 1, string? title = null, string? url = null, bool judgeable = true) =>
-        new(id, feed, title ?? $"Story number {id} of today", url, _now.AddMinutes(-id), judgeable);
+        new(id, feed, title ?? $"Story number {id} of today", url, _now.AddMinutes(-id), judgeable, _now.AddMinutes(-id));
 
     private static IEnumerable<WindowCandidate> Feed(long feed, int firstId, int count, bool judgeable = true) =>
         Enumerable.Range(firstId, count).Select(i => Item(i, feed, judgeable: judgeable));
@@ -48,6 +48,43 @@ public sealed class WindowSelectorTests
         // marks do not split a word into several.
         Assert.Equal([1L, 3, 4, 5, 7, 8, 9, 10], Ids(selection));
         Assert.Equal(8, selection.ItemsInWindow);
+    }
+
+    // An aggregator's bare entry that arrives after the original must not take its place: it can't be picked.
+    [Fact]
+    public void A_copy_with_text_stands_for_the_story_before_a_newer_one_without()
+    {
+        var selection = Select(
+        [
+            Item(1, feed: 2, url: "https://a.test/x", judgeable: false), Item(2, url: "https://a.test/x"),
+            Item(3, title: "Fresh story about Rust compilers", judgeable: false),
+            Item(4), Item(5, title: "Fresh story about Rust compilers"),
+        ]);
+
+        Assert.Equal([2L, 4, 5], Ids(selection));
+    }
+
+    // "Apple releases an emergency security update" can be another event a few days later.
+    [Fact]
+    public void One_title_is_one_story_only_for_articles_published_within_48_hours()
+    {
+        static WindowCandidate At(long id, string title, int? hoursAgo, string? url = null) =>
+            Item(id, title: $"{title} in a general title", url: url) with
+            {
+                PublishedAt = hoursAgo is { } hours ? _now.AddHours(-hours) : null,
+            };
+
+        var selection = Select(
+        [
+            At(1, "close", 0), At(2, "close", 48),
+            At(3, "far", 0), At(4, "far", 49),
+            At(5, "undated", null), At(6, "undated", 0), At(7, "undated", null),
+            At(8, "chain", 0), At(9, "chain", 40), At(10, "chain", 80),
+            At(11, "address", 0, "https://a.test/x"), At(12, "other words", 200, "https://a.test/x"),
+        ]);
+
+        Assert.Equal([1L, 3, 4, 5, 6, 7, 8, 10, 11], Ids(selection));
+        Assert.Equal([9L], selection.Copies[8]);
     }
 
     [Fact]

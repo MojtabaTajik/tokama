@@ -100,6 +100,7 @@ public sealed partial class BoardTests
             new(today, Reader(),
                 Plain("today", "A digest with picks", "/today"),
                 Pressed("today-why", "“Why this pick” open", "/today", "text=Why this pick", "dialog[open]"),
+                Pressed("today-why-six", "“Why this pick” with six other sources", "/today", "text=Why this pick >> nth=2", "dialog[open]"),
                 Pressed("today-earlier", "Earlier", "/today", "a[href='#earlier']:visible", "#panel-earlier:not([hidden])"),
                 Pressed("today-read", "Read", "/today", "a[href='#read']:visible", "#panel-read:not([hidden])"),
                 Pressed("today-not-picked", "Not picked", "/today", "a[href='#not-picked']:visible", "#panel-not-picked:not([hidden])"),

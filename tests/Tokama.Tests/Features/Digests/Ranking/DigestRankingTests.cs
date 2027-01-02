@@ -177,7 +177,7 @@ public sealed class DigestRankingTests
 
         _requests.Clear();
         var with = await RunAsync(
-            _input with { RecentPicks = [new RecentPick(new DateOnly(2026, 12, 20), "AI", "", "Earlier")] }, Reply(Json(pick)));
+            _input with { RecentPicks = [new RecentPick(new DateOnly(2026, 12, 20), "AI", "", "Earlier", null)] }, Reply(Json(pick)));
         Assert.True(Assert.Single(with.Final!.Picks).Update);
     }
 }

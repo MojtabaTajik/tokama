@@ -16,7 +16,12 @@ namespace Tokama.Features.Digests.Run;
 internal sealed record StartedRun(Digest Digest, Schedule Schedule);
 
 /// <summary>An item as it is sent, with what a pick of it keeps and the model never sees.</summary>
-internal sealed record SentItem(long Id, string? Url, DateTimeOffset PublishedAt, RankingItem Ranking);
+/// <param name="Copies">The other sources of the same story that code found and did not send.</param>
+internal sealed record SentItem(
+    long Id, string? Url, DateTimeOffset PublishedAt, RankingItem Ranking, IReadOnlyList<SourceLink> Copies);
+
+/// <summary>Another article on the story of a pick. <paramref name="Url"/> is null when the feed gave none.</summary>
+internal sealed record SourceLink(string Source, string Title, string? Url);
 
 /// <summary>The candidates of one digest.</summary>
 /// <param name="NotRead">Items of the window beyond a feed's limit: not read, but counted as in the window.</param>
@@ -26,7 +31,9 @@ internal sealed record WindowRead(List<WindowCandidate> Items, int NotRead);
 internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger<DigestStore> logger)
 {
     private const int _recentDays = 7;
-    private const int _recentPicks = 60;
+    private const int _namedDays = 14; // how long an address that a pick names stays out
+    private const int _recentPicks = 120;
+    private const int _recentSummaryChars = 120; // enough to tell two events with alike titles apart
     private const int _dislikedDays = 30;
     private const int _dislikedPicks = 30;
     private const int _feedbackTitleChars = 150;
@@ -125,9 +132,9 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
     public Task<bool> HasFeedsAsync(CancellationToken ct) => db.Subscriptions.AnyAsync(ct);
 
     /// <summary>
-    /// The items of the window to choose from: no backlog, nothing an earlier digest sent to the model,
-    /// and no other copy of an address it picked (an aggregator). Of each feed only the newest
-    /// <paramref name="perFeed"/>, so that a loud feed pushes out no other one and the read is bounded by
+    /// The items of the window to choose from: no backlog, nothing an earlier digest sent to the model, and no other
+    /// copy of an address it picked or lately named as a source of a pick (an aggregator), and no article under the title of a
+    /// recent pick from another feed, published within two days of it. Of each feed only the newest <paramref name="perFeed"/>, so that a loud feed pushes out no other one and the read is bounded by
     /// <c>Feeds:Max</c> x <paramref name="perFeed"/> rows (200 x 50). Only the start of each text is read.
     /// </summary>
     public async Task<WindowRead> CandidatesAsync(Digest digest, int minJudgeableChars, int perFeed, CancellationToken ct)
@@ -141,42 +148,93 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
             join item in db.Items on pick.ItemId equals (long?)item.Id
             where item.CanonicalUrl != null
             select item.CanonicalUrl;
+        // Stored as the feed wrote them, so each is brought to the form that items are compared by. Nothing limits how many
+        // there are, so they go to the database as one parameter and not one each.
+        var namedSince = digest.WindowEnd.AddDays(-_namedDays);
+        var named = await (
+            from pick in db.Picks
+            join earlier in db.Digests on pick.DigestId equals earlier.Id
+            where earlier.StartedAt >= namedSince
+            select pick.AlsoCovered)
+            .ToListAsync(ct);
+        var alsoPicked = named.SelectMany(links => links).Select(link => ItemUrl.CanonicalOf(link.Url)).OfType<string>()
+            .Distinct(StringComparer.Ordinal).ToList();
         var sent = db.DigestItems;
         var candidates = db.Items.FromSql($"SELECT * FROM items WHERE published_at >= first_seen_at - {_maxAgeWhenSeen}")
             .Where(i => i.FirstSeenAt >= start && i.FirstSeenAt < end
                 && !sent.Any(s => s.ItemId == i.Id)
-                && (i.CanonicalUrl == null || !picked.Contains(i.CanonicalUrl)));
+                && (i.CanonicalUrl == null || (!picked.Contains(i.CanonicalUrl) && !EF.Parameter(alsoPicked).Contains(i.CanonicalUrl))));
 
         // Feed by feed, through the index on its rows, so that only the newest of a loud one are read. Newest as
         // WindowSelector orders them.
         var feedIds = await db.Subscriptions.Select(s => s.FeedId).ToListAsync(ct);
         var prefix = 2 * minJudgeableChars;
-        var rows = new List<(long Id, long FeedId, string Title, string? CanonicalUrl, DateTimeOffset FirstSeenAt, string Prefix)>();
+        var rows = new List<(long Id, long FeedId, string Title, string? CanonicalUrl, DateTimeOffset PublishedAt, DateTimeOffset FirstSeenAt, string Prefix)>();
         var notRead = 0;
         foreach (var feedId in feedIds)
         {
             var ofFeed = candidates.Where(i => i.FeedId == feedId);
             var newest = await ofFeed.OrderByDescending(i => i.FirstSeenAt).ThenBy(i => i.Id).Take(perFeed)
-                .Select(i => new { i.Id, i.Title, i.CanonicalUrl, i.FirstSeenAt, Prefix = i.Text.Substring(0, prefix) })
+                .Select(i => new { i.Id, i.Title, i.CanonicalUrl, i.PublishedAt, i.FirstSeenAt, Prefix = i.Text.Substring(0, prefix) })
                 .ToListAsync(ct);
-            rows.AddRange(newest.Select(i => (i.Id, feedId, i.Title, i.CanonicalUrl, i.FirstSeenAt, i.Prefix)));
+            rows.AddRange(newest.Select(i => (i.Id, feedId, i.Title, i.CanonicalUrl, i.PublishedAt, i.FirstSeenAt, i.Prefix)));
 
             // Only a feed at its limit can have rows that were not read.
             notRead += newest.Count == perFeed ? Math.Max(0, await ofFeed.CountAsync(ct) - perFeed) : 0;
         }
 
+        var pickedTitles = await PickedTitlesAsync(digest, ct);
         return new WindowRead(
         [
-            .. rows.Select(r => new WindowCandidate(
+            .. rows.Where(r => !RepeatsPick(r.Title, r.FeedId, Published(r.PublishedAt, r.FirstSeenAt))).Select(r => new WindowCandidate(
                 r.Id, r.FeedId, r.Title, r.CanonicalUrl, r.FirstSeenAt,
-                PlainText.Length(HtmlText.CleanText(r.Prefix, int.MaxValue)) >= minJudgeableChars)),
+                PlainText.Length(HtmlText.CleanText(r.Prefix, int.MaxValue)) >= minJudgeableChars,
+                Published(r.PublishedAt, r.FirstSeenAt))),
         ], notRead);
+
+        // Another feed only, and published close to it. The model decides where this does not.
+        bool RepeatsPick(string title, long feedId, DateTimeOffset? published) =>
+            pickedTitles[TitleKey(title)].Any(picked =>
+                picked.FeedId != feedId && WindowSelector.PublishedClose(picked.Published, published));
     }
+
+    // A feed that gives no time gets the time of the fetch for both.
+    private static DateTimeOffset? Published(DateTimeOffset published, DateTimeOffset firstSeen) =>
+        published == firstSeen ? null : published;
+
+    /// <summary>
+    /// The feed and the published time of each recent pick, by the title of the pick. A pick whose item is gone has no
+    /// known feed and is left out, and a title too short to name a story is nobody's.
+    /// </summary>
+    private async Task<ILookup<string, (long FeedId, DateTimeOffset? Published)>> PickedTitlesAsync(Digest current, CancellationToken ct)
+    {
+        var since = current.WindowEnd.AddDays(-_recentDays);
+        var picks = await (
+            from pick in db.Picks
+            join digest in db.Digests on pick.DigestId equals digest.Id
+            join item in db.Items on pick.ItemId equals (long?)item.Id
+            where digest.Status == DigestStatus.Ok && digest.StartedAt >= since
+            select new { pick.Title, item.FeedId, item.PublishedAt, item.FirstSeenAt })
+            .ToListAsync(ct);
+        return picks.Select(p => (Key: TitleKey(p.Title), Pick: (p.FeedId, Published(p.PublishedAt, p.FirstSeenAt))))
+            .Where(p => p.Key.Length > 0)
+            .ToLookup(p => p.Key, p => p.Pick, StringComparer.Ordinal);
+    }
+
+    // As an item is sent, so that a long title and the pick made from it compare.
+    private static string TitleKey(string title) => WindowSelector.TitleKey(HtmlText.CleanText(title, _titleChars));
 
     /// <summary>The selected items in send order, cut to the strings that go into the prompt.</summary>
     public async Task<List<SentItem>> ItemsAsync(WindowSelection selection, CancellationToken ct)
     {
         var ids = selection.Items.Select(i => i.Id).ToList();
+        var copyIds = ids.SelectMany(id => selection.Copies.GetValueOrDefault(id, [])).ToList();
+        var copies = await (
+            from item in db.Items
+            join feed in db.Feeds on item.FeedId equals feed.Id
+            where copyIds.Contains(item.Id)
+            select new { item.Id, Source = feed.Title, item.Title, item.Url })
+            .ToDictionaryAsync(r => r.Id, ct);
         var prefix = Excerpt.Prefix(selection.ExcerptChars);
         var rows = await (
             from item in db.Items
@@ -208,7 +266,14 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
                 HtmlText.CleanText(row.Source, _titleChars),
                 row.PublishedAt,
                 Excerpt.Of(row.Prefix, selection.ExcerptChars),
-                author.Length == 0 ? null : author)));
+                author.Length == 0 ? null : author),
+            [
+                .. selection.Copies.GetValueOrDefault(id, [])
+                    .Where(copies.ContainsKey) // pruned since the first read
+                    .Select(copy => copies[copy])
+                    .Select(c => new SourceLink(
+                        HtmlText.CleanText(c.Source, _titleChars), HtmlText.CleanText(c.Title, _titleChars), c.Url)),
+            ]));
         }
 
         return sent;
@@ -225,7 +290,7 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
             where pick.DigestId != digestId
                 && digest.Status == DigestStatus.Ok && digest.StartedAt >= since
             orderby digest.StartedAt descending, pick.Rank
-            select new { pick.DigestId, pick.Tab, pick.Url, pick.Title })
+            select new { pick.DigestId, pick.Tab, pick.Url, pick.Title, pick.Summary })
             .Take(_recentPicks)
             .ToListAsync(ct);
 
@@ -240,7 +305,8 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
                     DateOnly.FromDateTime(ScheduleMath.ToLocal(timeZone, digest.StartedAt).DateTime),
                     digest.Tabs.FirstOrDefault(t => t.Key == r.Tab)?.Label ?? "Other",
                     Host(r.Url),
-                    r.Title);
+                    r.Title,
+                    HtmlText.CleanText(r.Summary, _recentSummaryChars) is { Length: > 0 } summary ? summary : null);
             }),
         ];
     }

@@ -189,26 +189,144 @@ public sealed class DigestWindowTests(DatabaseFixture databases) : DigestTestBas
     }
 
     [Fact]
-    public async Task Recent_picks_are_the_last_60_of_a_week_newest_first()
+    public async Task Recent_picks_are_the_last_120_of_a_week_newest_first()
     {
         var world = await DigestWorld.CreateAsync(Db);
         await world.FourItemsAsync();
         await world.EarlierDigestAsync(_now.AddDays(-8), picks: Earlier(title: "Too old"));
         await world.EarlierDigestAsync(
             _now.AddDays(-2),
-            picks: [.. Enumerable.Range(1, 65).Select(i => Earlier(title: $"Two days {i}", tab: "gone"))]);
-        await world.EarlierDigestAsync(_now.AddDays(-1), picks: Earlier(title: "Yesterday", url: "https://www.Example.com/x"));
+            picks: [.. Enumerable.Range(1, 125).Select(i => Earlier(title: $"Two days {i}", tab: "gone"))]);
+        var yesterday = Earlier(title: "Yesterday", url: "https://www.Example.com/x");
+        yesterday.Summary = string.Concat(Enumerable.Repeat("What was found. ", 20));
+        await world.EarlierDigestAsync(_now.AddDays(-1), picks: yesterday);
         await world.EarlierDigestAsync(_now.AddHours(-3), DigestStatus.Failed, "ai_error", Earlier(title: "Of a failed run"));
 
         using var harness = await RunAsync();
 
         var recent = Block(harness, "recent_picks");
-        Assert.Equal(60, recent.Count);
+        Assert.Equal(120, recent.Count);
         Assert.Equal(
-            """{"date":"2026-12-20","tab":"Machine learning","host":"example.com","title":"Yesterday"}""",
+            """{"date":"2026-12-20","tab":"Machine learning","host":"example.com","title":"Yesterday","summary":"What was found. What was found. What was found. What was found. What was found. What was found. What was found. What\u2026"}""",
             JsonSerializer.Serialize(recent[0]));
         Assert.Equal("""{"date":"2026-12-19","tab":"Other","title":"Two days 1"}""", JsonSerializer.Serialize(recent[1]));
-        Assert.Equal("Two days 59", recent[59].GetProperty("title").GetString());
+        Assert.Equal("Two days 119", recent[119].GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task The_address_of_another_source_of_an_earlier_pick_is_not_offered()
+    {
+        var world = await DigestWorld.CreateAsync(Db);
+        await world.ItemAsync(world.FeedA, "aggregated", hoursAgo: 1, canonicalUrl: "https://a.test/story");
+        await world.ItemAsync(world.FeedA, "fresh", hoursAgo: 2, canonicalUrl: "https://a.test/other");
+        var earlier = Earlier();
+        // As a feed writes it: the items are compared by the canonical form.
+        earlier.AlsoCovered = [new AlsoCoveredLink("Feed B", "Before", "HTTPS://A.test/story/?utm_source=b#top")];
+        await world.EarlierDigestAsync(_now.AddDays(-3), picks: earlier);
+
+        using var harness = await RunAsync();
+
+        Assert.Equal(["The fresh benchmark results"], Titles(harness));
+    }
+
+    [Fact]
+    public async Task An_article_under_the_title_of_a_recent_pick_is_not_offered_from_another_feed()
+    {
+        var world = await DigestWorld.CreateAsync(Db);
+        const string story = "A long story about one new benchmark";
+        const string column = "Our weekly column on new benchmarks";
+        const string old = "An old story about an older benchmark";
+        var picked = await world.ItemAsync(world.FeedA, "picked", hoursAgo: 60, title: story);
+        var lastColumn = await world.ItemAsync(world.FeedB, "column", hoursAgo: 61, title: column);
+        var oldPick = await world.ItemAsync(world.FeedA, "older", hoursAgo: 200, title: old, age: TimeSpan.FromHours(-198));
+        await world.EarlierDigestAsync(
+            _now.AddDays(-2), picks: [Earlier(picked, story), Earlier(lastColumn, column), Earlier(title: "Gone story of no known feed")]);
+        await world.EarlierDigestAsync(_now.AddDays(-8), picks: Earlier(oldPick, old));
+        await world.ItemAsync(world.FeedB, "echo", hoursAgo: 1, title: story.ToUpperInvariant() + "!", age: TimeSpan.FromHours(20));
+        await world.ItemAsync(world.FeedB, "next", hoursAgo: 2, title: column, age: TimeSpan.FromHours(20));
+        await world.ItemAsync(world.FeedB, "again", hoursAgo: 3, title: old);
+        await world.ItemAsync(world.FeedB, "unknown", hoursAgo: 4, title: "Gone story of no known feed");
+
+        using var harness = await RunAsync();
+
+        Assert.Equal([column, old, "Gone story of no known feed"], Titles(harness));
+    }
+
+    [Fact]
+    public async Task An_address_that_a_pick_named_is_offered_again_after_14_days()
+    {
+        var world = await DigestWorld.CreateAsync(Db);
+        await world.ItemAsync(world.FeedA, "old", hoursAgo: 1, canonicalUrl: "https://a.test/old");
+        await world.ItemAsync(world.FeedA, "recent", hoursAgo: 2, canonicalUrl: "https://a.test/recent");
+        foreach (var (days, address) in new[] { (15, "https://a.test/old"), (13, "https://a.test/recent") })
+        {
+            var earlier = Earlier();
+            earlier.AlsoCovered = [new AlsoCoveredLink("Feed B", "Before", address)];
+            await world.EarlierDigestAsync(_now.AddDays(-days), picks: earlier);
+        }
+
+        using var harness = await RunAsync();
+
+        Assert.Equal(["The old benchmark results"], Titles(harness));
+    }
+
+    // Published 2 hours before now at the latest, so a pick published 47 hours before that is still close.
+    [Theory]
+    [InlineData(47, 1, 1, false)]
+    [InlineData(49, 1, 1, true)]
+    [InlineData(47, 0, 1, true)]
+    [InlineData(47, 1, 0, true)]
+    public async Task The_title_of_a_pick_keeps_an_article_out_only_when_both_were_published_within_48_hours(
+        int apart, int pickDated, int articleDated, bool offered)
+    {
+        var world = await DigestWorld.CreateAsync(Db);
+        const string title = "A new emergency update for one system";
+        // An age of zero is an entry without a time.
+        var picked = await world.ItemAsync(
+            world.FeedA, "picked", hoursAgo: 1 + apart, title: title, age: TimeSpan.FromHours(pickDated));
+        await world.EarlierDigestAsync(_now.AddHours(-3), picks: Earlier(picked, title));
+        await world.ItemAsync(world.FeedB, "next", hoursAgo: 1, title: title, age: TimeSpan.FromHours(articleDated));
+        await world.ItemAsync(world.FeedB, "other", hoursAgo: 1); // something to rank in every case
+
+        using var harness = DigestHarness.Create(Db, [Answer(Json())]);
+        await harness.RunAsync();
+
+        Assert.Equal(offered, Titles(harness).Contains(title));
+    }
+
+    // The store must say when each was published, and that a feed gave no time.
+    [Fact]
+    public async Task Articles_under_one_title_are_both_offered_unless_both_were_published_close_together()
+    {
+        var world = await DigestWorld.CreateAsync(Db);
+        const string far = "One general title about a benchmark";
+        const string undated = "Another general title about a benchmark";
+        await world.ItemAsync(world.FeedA, "now", hoursAgo: 1, title: far);
+        await world.ItemAsync(world.FeedB, "before", hoursAgo: 2, title: far, age: TimeSpan.FromHours(60));
+        await world.ItemAsync(world.FeedA, "dated", hoursAgo: 3, title: undated);
+        await world.ItemAsync(world.FeedB, "undated", hoursAgo: 4, title: undated, age: TimeSpan.Zero);
+
+        using var harness = await RunAsync();
+
+        Assert.Equal([far, far, undated, undated], Titles(harness));
+    }
+
+    // Code leaves the copies out of the prompt; the pick still names where else the story stood.
+    [Fact]
+    public async Task A_pick_names_the_other_sources_of_its_copies()
+    {
+        var world = await DigestWorld.CreateAsync(Db);
+        const string title = "The same benchmark story of today";
+        await world.ItemAsync(world.FeedA, "kept", hoursAgo: 1, title: title);
+        await world.ItemAsync(world.FeedA, "again", hoursAgo: 2, title: title);
+        await world.ItemAsync(world.FeedB, "copy", hoursAgo: 3, title: title);
+        await world.ItemAsync(world.FeedB, "second", hoursAgo: 4, title: title);
+
+        using var harness = DigestHarness.Create(Db, [Answer(Json(Pick("1")))]);
+        await harness.RunAsync();
+
+        var also = Assert.Single((await world.PicksAsync((await world.DigestAsync()).Id))[0].AlsoCovered);
+        Assert.Equal(new AlsoCoveredLink("Feed B of reader", title, "https://site-copy.test/copy"), also);
     }
 
     [Fact]

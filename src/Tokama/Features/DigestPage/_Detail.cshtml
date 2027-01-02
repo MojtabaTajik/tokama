@@ -21,21 +21,27 @@
     @if (text.Also.Count > 0)
     {
       <dt>Also in</dt>
-      <dd><span>
-        @for (var i = 0; i < text.Also.Count; i++)
-        {
-          var also = text.Also[i];
-          var comma = i < text.Also.Count - 1 ? "," : "";
-          if (also.Href is not null)
+      <dd>
+        <ul class="digest-page-detail__also">
+          @foreach (var also in text.Also)
           {
-            <a href="@also.Href" target="_blank" rel="noopener noreferrer"><bdi>@also.Label</bdi></a>@comma
+            <li>
+              @if (also.Source is not null)
+              {
+                <span><bdi>@also.Source</bdi></span>
+              }
+              @if (also.Href is not null)
+              {
+                <a href="@also.Href" target="_blank" rel="noopener noreferrer" dir="auto">@also.Title</a>
+              }
+              else
+              {
+                <bdi>@also.Title</bdi>
+              }
+            </li>
           }
-          else
-          {
-            <bdi>@also.Label</bdi>@comma
-          }
-        }
-      </span></dd>
+        </ul>
+      </dd>
     }
   </dl>
   <p class="digest-page-detail__text" dir="auto">@text.Summary</p>

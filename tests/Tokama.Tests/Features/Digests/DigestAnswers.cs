@@ -31,6 +31,15 @@ internal static class DigestAnswers
         ["why"] = $"Why item {id} matters.",
     };
 
+    /// <summary><see cref="Json"/> with one story for each group of prompt ids.</summary>
+    public static string WithStories(string[][] groups, params Dictionary<string, object>[] picks) => JsonSerializer.Serialize(
+        new Dictionary<string, object>
+        {
+            ["stories"] = groups.Select(ids => new Dictionary<string, object> { ["event"] = "One thing happened", ["ids"] = ids }),
+            ["headline"] = "The headline",
+            ["picks"] = picks,
+        });
+
     public static string Json(params Dictionary<string, object>[] picks) =>
         JsonSerializer.Serialize(new Dictionary<string, object> { ["headline"] = "The headline", ["picks"] = picks });
 }

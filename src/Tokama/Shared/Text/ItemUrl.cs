@@ -44,6 +44,10 @@ internal static class ItemUrl
         return origin + path + kept;
     }
 
+    /// <summary>The same for an address as a feed wrote it; null when it can't be written back as a URL.</summary>
+    public static string? CanonicalOf(string? link) =>
+        CanonicalUrl.TryCreate(link, UriKind.Absolute, out var uri) && CanonicalUrl.CanWriteBack(uri) ? Canonical(uri) : null;
+
     private static bool IsTracking(string piece)
     {
         var equals = piece.IndexOf('=', StringComparison.Ordinal);

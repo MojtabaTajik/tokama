@@ -472,7 +472,7 @@ public sealed class TryRunTests(DatabaseFixture databases) : DigestTestBase(data
         using var harness = DigestHarness.Create(Db, [Picks()]);
         await using var scope = harness.Services.CreateAsyncScope();
         var digest = await scope.ServiceProvider.GetRequiredService<DigestStore>().ItemsAsync(
-            new WindowSelection([new WindowCandidate(item, 0, "", null, Now, true)], 1, 0, Excerpt.MaxChars), Ct);
+            new WindowSelection([new WindowCandidate(item, 0, "", null, Now, true, Now)], 1, 0, Excerpt.MaxChars, new Dictionary<long, List<long>>()), Ct);
 
         await StartAsync(harness, _changed);
         await DrainAsync(harness);

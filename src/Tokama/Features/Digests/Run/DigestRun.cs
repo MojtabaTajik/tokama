@@ -248,10 +248,11 @@ internal sealed class DigestRun(
     {
         var byKey = sent.ToDictionary(i => i.Ranking.Key, StringComparer.Ordinal);
         SentItem Item(string promptId) => byKey[input.Find(promptId)!.Key];
+        var merged = StoryMerge.Apply(final);
 
         List<Pick> picks =
         [
-            .. final.Picks.Select(pick =>
+            .. merged.Picks.Select(pick =>
             {
                 var item = Item(pick.Id);
                 return new Pick
@@ -268,12 +269,7 @@ internal sealed class DigestRun(
                     Summary = pick.Summary,
                     Why = pick.Why,
                     Evidence = [.. pick.Evidence],
-                    AlsoCovered =
-                    [
-                        .. pick.AlsoCovered.Select(Item)
-                            .Where(other => other.Url is not null) // a link without an address is left out
-                            .Select(other => new AlsoCoveredLink(other.Ranking.Source, other.Ranking.Title, other.Url!)),
-                    ],
+                    AlsoCovered = OtherSources(item, [.. pick.AlsoCovered.Select(Item)]),
                     Title = item.Ranking.Title,
                     SourceTitle = item.Ranking.Source,
                     Url = item.Url,
@@ -314,6 +310,28 @@ internal sealed class DigestRun(
         }
 
         return new Built(DigestStatus.Ok, null, picks, items, rejections, rounds.Count);
+    }
+
+    /// <summary>
+    /// The copies of the picked article, then each other article of its story with its own copies. Every article of the
+    /// story is kept; of the copies that code found, one for each source that is not named yet. An article without an
+    /// address can't be linked.
+    /// </summary>
+    private static List<AlsoCoveredLink> OtherSources(SentItem pick, IReadOnlyList<SentItem> others)
+    {
+        var named = others.Where(o => o.Url is not null).Select(o => o.Ranking.Source).Append(pick.Ranking.Source)
+            .ToHashSet(StringComparer.Ordinal);
+        IEnumerable<SourceLink> New(IReadOnlyList<SourceLink> copies) =>
+            copies.Where(c => c.Url is not null && named.Add(c.Source));
+
+        return
+        [
+            .. New(pick.Copies)
+                .Concat(others.SelectMany(o =>
+                    New(o.Copies).Prepend(new SourceLink(o.Ranking.Source, o.Ranking.Title, o.Url))))
+                .Where(link => link.Url is not null)
+                .Select(link => new AlsoCoveredLink(link.Source, link.Title, link.Url!)),
+        ];
     }
 
     private static PickWeight Weight(string weight) => weight switch

@@ -212,6 +212,49 @@ public sealed class DigestRunTests(DatabaseFixture databases) : DigestTestBase(d
         Assert.Equal(((short)0, RejectionKinds.QuoteNotFound, 1), (rejection.Round, rejection.Kind, rejection.Count));
     }
 
+    // Merging before the repair rounds would make a good repaired answer look like one with fewer picks.
+    [Fact]
+    public async Task Picks_of_one_story_are_saved_as_one_after_the_repair_rounds()
+    {
+        var (world, items) = await WorldAsync();
+        using var harness = DigestHarness.Create(Db,
+        [
+            Answer(Json(Pick("1"), Pick("2"), Pick("3", Unsupported))),
+            Answer(WithStories([["1", "2", "3", "4"]], Pick("1"), Pick("2"), Pick("3"))),
+        ]);
+
+        await harness.RunAsync();
+
+        var picks = await world.PicksAsync((await world.DigestAsync()).Id);
+        var pick = Assert.Single(picks);
+        Assert.Equal((items[0], (short)1), (pick.ItemId!.Value, pick.Rank));
+        // Also "gamma", of the pick's own source, and "delta", a second one of a source: a wrong group stays visible.
+        Assert.Equal(
+            ["https://site-beta.test/beta", "https://site-gamma.test/gamma", "https://site-delta.test/delta"],
+            pick.AlsoCovered.Select(l => l.Url));
+        Assert.Equal(4, (await world.ItemsAsync(pick.DigestId)).Count);
+    }
+
+    // Of the copies that code found for an article of the group, only a source that the group does not name is added.
+    [Fact]
+    public async Task The_copies_of_another_article_of_a_story_add_only_new_sources()
+    {
+        var world = await DigestWorld.CreateAsync(Db);
+        var third = await world.FeedAsync("Feed C of reader", "https://c.test/rss");
+        const string other = "Another report on the same benchmark";
+        await world.ItemAsync(world.FeedA, "lead", hoursAgo: 1);
+        await world.ItemAsync(world.FeedB, "member", hoursAgo: 2, title: other);
+        await world.ItemAsync(world.FeedA, "ofA", hoursAgo: 3, title: other);
+        await world.ItemAsync(world.FeedB, "ofB", hoursAgo: 4, title: other);
+        await world.ItemAsync(third, "ofC", hoursAgo: 5, title: other);
+        using var harness = DigestHarness.Create(Db, [Answer(WithStories([["1", "2"]], Pick("1")))]);
+
+        await harness.RunAsync();
+
+        var pick = Assert.Single(await world.PicksAsync((await world.DigestAsync()).Id));
+        Assert.Equal(["https://site-member.test/member", "https://site-ofC.test/ofC"], pick.AlsoCovered.Select(l => l.Url));
+    }
+
     [Fact]
     public async Task After_two_failing_repair_rounds_only_the_checked_picks_are_saved()
     {
@@ -741,8 +784,7 @@ public sealed class DigestRunTests(DatabaseFixture databases) : DigestTestBase(d
         await world.ItemAsync(world.FeedB, "gamma", hoursAgo: 3, noUrl: true);
         var pick = Pick("1", rule: PickValidator.Exceptional);
         pick["exceptional_reason"] = "It changes how every model is measured.";
-        pick["also_covered"] = new[] { "2", "3" };
-        using var harness = DigestHarness.Create(Db, [Answer(Json(pick))]);
+        using var harness = DigestHarness.Create(Db, [Answer(WithStories([["1", "2", "3"]], pick))]);
 
         await harness.RunAsync();
         await world.InterestsAsync("## Research\n- [high] LLM evaluations: renamed", DigestHarness.Now.AddMinutes(1));
