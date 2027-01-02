@@ -86,10 +86,10 @@ addEventListener('load', () => {
 </section>
 
 
-<div class="page__section">
+<div class="page__section" id="email">
   <h2>Email</h2>
 </div>
-  <form method="get" class="page__section">
+  <form method="get" action="/settings/notifications#email" class="page__section">
   <h2>Which mail account?</h2>
   <div class="choices">
     <button class="choice" type="submit" name="with" value="icloud" aria-pressed="false"><span class="choice__title">iCloud Mail</span><span class="choice__text">An Apple mail address</span></button>
@@ -98,7 +98,7 @@ addEventListener('load', () => {
   </div>
 </form>
 
-  <form method="post" novalidate="" class="u-stack" action="/settings/notifications?handler=Connect">
+  <form method="post" novalidate="" class="u-stack" action="/settings/notifications?handler=Connect#email">
   <input type="hidden" name="kind" value="other">
     <div class="notifications__pair notifications__pair--server">
       <div class="field">
@@ -152,7 +152,7 @@ addEventListener('load', () => {
 
   <div class="u-cluster">
     <button class="button button--primary" type="submit">Save and send a test email</button>
-      <a class="button button--quiet" href="/settings/notifications">Cancel</a>
+      <a class="button button--quiet" href="/settings/notifications#email">Cancel</a>
   </div>
   <p class="page__note">The test goes to your own address. Tokama stores the password encrypted and never shows it again.</p>
 </form>

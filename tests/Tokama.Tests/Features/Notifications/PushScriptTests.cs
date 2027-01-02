@@ -197,6 +197,20 @@ public sealed class PushScriptTests(TestDb db, BrowserFixture browser) : IClassF
         Assert.Equal(["GET"], posts);
     }
 
+    [Fact]
+    public async Task Choosing_a_mail_account_lands_on_the_email_part_below_the_card()
+    {
+        await using var session = await OpenAsync(new PushStub(Permission: "default"));
+        var page = session.Page;
+        await page.SetViewportSizeAsync(375, 500);
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Gmail" }).ClickAsync();
+
+        await page.Locator("[data-push]:not([hidden])").WaitForAsync();
+        Assert.EndsWith("?with=gmail#email", page.Url, StringComparison.Ordinal);
+        Assert.InRange(await page.EvaluateAsync<double>("() => document.getElementById('email').getBoundingClientRect().top"), -1, 20);
+    }
+
     [Theory]
     [InlineData("delete window.PushManager", "This browser can’t show notifications from Tokama.")]
     [InlineData("Object.defineProperty(navigator, 'standalone', { value: false }); Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 })", "add Tokama to your Home Screen first")]

@@ -100,7 +100,7 @@ addEventListener('load', () => {
 </section>
 
 
-<div class="page__section">
+<div class="page__section" id="email">
   <h2>Email</h2>
 </div>
     <section class="card">
@@ -116,14 +116,14 @@ addEventListener('load', () => {
       <li>Last email sent yesterday at 13:00.</li>
       <li>Links in emails open <span class="u-break">https://tokama.example</span>.</li>
   </ul>
-  <form method="post" class="card__foot" action="/settings/notifications?handler=Test">
+  <form method="post" class="card__foot" action="/settings/notifications?handler=Test#email">
     <button class="button" type="submit">Send a test email</button>
-    <a class="button" href="/settings/notifications?change=1">Change</a>
-    <button class="button button--danger" type="submit" formaction="/settings/notifications?handler=Disconnect">Disconnect</button>
+    <a class="button" href="/settings/notifications?change=1#email">Change</a>
+    <button class="button button--danger" type="submit" formaction="/settings/notifications?handler=Disconnect#email">Disconnect</button>
   </form>
 </section>
 
-  <form method="post" action="/settings/notifications" class="page__section">
+  <form method="post" action="/settings/notifications#email" class="page__section">
     <h2>What Tokama sends</h2>
     <label class="check"><input class="check__input" type="checkbox" name="digestReady" value="true" checked="checked"><span class="check__text"><span>Email me when a digest is ready</span><span class="check__help">A short email with the headline and the top three picks.</span></span></label>
       <p class="page__note">Whatever you choose here, Tokama still emails you if your API key stops working or your digests keep failing.</p>

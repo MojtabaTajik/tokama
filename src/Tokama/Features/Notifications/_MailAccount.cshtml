@@ -26,11 +26,11 @@
   </ul>
   @if (local)
   {
-    <tk-notice kind="warn">Links in emails open <span class="u-break">@account.SiteAddress</span>, which works only on the machine that runs Tokama. <a href="/settings/notifications?change=1">Change the address</a></tk-notice>
+    <tk-notice kind="warn">Links in emails open <span class="u-break">@account.SiteAddress</span>, which works only on the machine that runs Tokama. <a href="/settings/notifications?change=1#email">Change the address</a></tk-notice>
   }
-  <form method="post" asp-page-handler="Test" class="card__foot">
+  <form method="post" asp-page-handler="Test" asp-fragment="email" class="card__foot">
     <button class="button" type="submit">Send a test email</button>
-    <a class="button" href="/settings/notifications?change=1">Change</a>
-    <button class="button button--danger" type="submit" asp-page-handler="Disconnect">Disconnect</button>
+    <a class="button" href="/settings/notifications?change=1#email">Change</a>
+    <button class="button button--danger" type="submit" asp-page-handler="Disconnect" asp-fragment="email">Disconnect</button>
   </form>
 </section>

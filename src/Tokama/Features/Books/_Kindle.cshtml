@@ -17,7 +17,7 @@
     @if (card.Sender is null)
     {
       <p>You don’t need a Kindle: every book is under <a href="/saved/books">Saved, Books</a> to download. If you have one, Tokama can also email each book to it, through your own mail account.</p>
-      <div><a class="button" href="/settings/notifications">Set up email first</a></div>
+      <div><a class="button" href="/settings/notifications#email">Set up email first</a></div>
       @if (card.Address is not null)
       {
         <partial name="/Features/Books/_KindleKept.cshtml" model="card.Address" view-data='new ViewDataDictionary(ViewData) { ["AfterSetup"] = true }' />

@@ -86,11 +86,11 @@ addEventListener('load', () => {
 </section>
 
 
-<div class="page__section">
+<div class="page__section" id="email">
   <h2>Email</h2>
     <p class="page__note">Tokama can email you when a digest or your weekly book is ready, through a mail account of your own. It’s optional: everything is in the app too.</p>
 </div>
-  <form method="get" class="page__section">
+  <form method="get" action="/settings/notifications#email" class="page__section">
   <h2>Which mail account?</h2>
   <div class="choices">
     <button class="choice" type="submit" name="with" value="icloud" aria-pressed="false"><span class="choice__title">iCloud Mail</span><span class="choice__text">An Apple mail address</span></button>
@@ -99,7 +99,7 @@ addEventListener('load', () => {
   </div>
 </form>
 
-  <form method="post" action="/settings/notifications" class="page__section">
+  <form method="post" action="/settings/notifications#email" class="page__section">
     <h2>What Tokama sends</h2>
     <label class="check"><input class="check__input" type="checkbox" name="digestReady" value="true" disabled="disabled"><span class="check__text"><span>Email me when a digest is ready</span><span class="check__help">Choose a mail account first.</span></span></label>
   </form>

@@ -561,7 +561,7 @@ public sealed class KindleTests(TestDb db) : IClassFixture<TestDb>
     private static void AssertOnlyTheWayToEmail(TodayPage page)
     {
         Assert.Contains("through your own mail account.", page.TextOf("#kindle"), StringComparison.Ordinal);
-        Assert.Equal("/settings/notifications", page.Document.QuerySelector("#kindle a.button")!.GetAttribute("href"));
+        Assert.Equal("/settings/notifications#email", page.Document.QuerySelector("#kindle a.button")!.GetAttribute("href"));
         Assert.Equal(["Set up email first"], page.Texts("#kindle .button"));
         Assert.Equal(0, page.Count("#kindle form"));
         Assert.DoesNotContain("kindle.com", page.Text, StringComparison.Ordinal);

@@ -8,6 +8,14 @@
   <h1>Notifications</h1>
   <p class="page__lead">Tokama tells you when a digest is ready: on this device, by email, or both.</p>
 </div>
+<partial name="_PushCard" model="Model.Push" />
+<div class="page__section" id="email">
+  <h2>Email</h2>
+  @if (Model.Account is null)
+  {
+    <p class="page__note">Tokama can email you when a digest or your weekly book is ready, through a mail account of your own. It’s optional: everything is in the app too.</p>
+  }
+</div>
 @if (Model.NoticeText is not null)
 {
   <tk-notice kind="ok" block="true">@Model.NoticeText</tk-notice>
@@ -20,14 +28,6 @@
 {
   <tk-notice kind="ok" block="true">Disconnected. Tokama removed the mail password and sends no email.@(Model.BooksStopped ? " Your books no longer go to your Kindle either." : "")</tk-notice>
 }
-<partial name="_PushCard" model="Model.Push" />
-<div class="page__section">
-  <h2>Email</h2>
-  @if (Model.Account is null)
-  {
-    <p class="page__note">Tokama can email you when a digest or your weekly book is ready, through a mail account of your own. It’s optional: everything is in the app too.</p>
-  }
-</div>
 @if (Model.Form is not null || Model.Account is null)
 {
   <partial name="_Choices" model="Model" />
@@ -51,7 +51,7 @@ else
     <partial name="_MailAccount" model="Model" />
   }
   @* An explicit target: after a failed test the address of the page names the test handler. *@
-  <form method="post" action="/settings/notifications" asp-antiforgery="true" class="page__section">
+  <form method="post" action="/settings/notifications#email" asp-antiforgery="true" class="page__section">
     <h2>What Tokama sends</h2>
     <label class="check"><input class="check__input" type="checkbox" name="digestReady" value="true" checked="@(Model.Account is not null && Model.DigestReady)" disabled="@(Model.Account is null)"><span class="check__text"><span>@Model.Words.Label</span><span class="check__help">@(Model.Account is null ? "Choose a mail account first." : Model.Words.Help)</span></span></label>
     @if (Model.Account is not null)

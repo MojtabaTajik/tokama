@@ -22,6 +22,9 @@ public sealed class IndexModel(
     TokamaDbContext db) : PageModel
 {
     private const string _route = "/settings/notifications";
+
+    // The card for this device comes first: what is about email lands on the email part.
+    private const string _email = _route + "#email";
     private const string _sentFlag = "email.sent";
     private const string _disconnectedFlag = "email.disconnected";
     private const string _booksStoppedFlag = "email.books-stopped";
@@ -99,7 +102,7 @@ public sealed class IndexModel(
         }
 
         await store.SaveAsync(DigestReady, ct);
-        return LocalRedirect($"{_route}?saved=1");
+        return LocalRedirect($"{_route}?saved=1#email");
     }
 
     /// <summary>"Save and send a test email": nothing is written unless the test went out.</summary>
@@ -129,7 +132,7 @@ public sealed class IndexModel(
         if (save == MailSave.Overtaken)
         {
             // The page shows the account that won.
-            return LocalRedirect(_route);
+            return LocalRedirect(_email);
         }
 
         if (save != MailSave.Saved)
@@ -154,7 +157,7 @@ public sealed class IndexModel(
         }
 
         TempData[_sentFlag] = true;
-        return LocalRedirect(_route);
+        return LocalRedirect(_email);
     }
 
     public async Task<IActionResult> OnPostTestAsync(CancellationToken ct)
@@ -162,14 +165,14 @@ public sealed class IndexModel(
         await LoadAsync(ct);
         if (Account is not { } account)
         {
-            return LocalRedirect(_route);
+            return LocalRedirect(_email);
         }
 
         var result = await sender.SendAsync(TestMessage(account.ToAddress, new Uri(account.SiteAddress)), ct);
         if (result.Outcome == EmailOutcome.Sent)
         {
             TempData[_sentFlag] = true;
-            return LocalRedirect(_route);
+            return LocalRedirect(_email);
         }
 
         TestError = MailWords.TestFailed(
@@ -188,7 +191,7 @@ public sealed class IndexModel(
             TempData[_booksStoppedFlag] = true;
         }
 
-        return LocalRedirect(_route);
+        return LocalRedirect(_email);
     }
 
     /// <summary>"today at 07:00", in the zone of the reader's schedule.</summary>
