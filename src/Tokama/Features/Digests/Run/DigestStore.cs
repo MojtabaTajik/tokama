@@ -31,7 +31,8 @@ internal sealed record WindowRead(List<WindowCandidate> Items, int NotRead);
 internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger<DigestStore> logger)
 {
     private const int _recentDays = 7;
-    private const int _recentPicks = 60;
+    private const int _recentPicks = 120;
+    private const int _recentSummaryChars = 120; // enough to tell two events with alike titles apart
     private const int _dislikedDays = 30;
     private const int _dislikedPicks = 30;
     private const int _feedbackTitleChars = 150;
@@ -274,7 +275,7 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
             where pick.DigestId != digestId
                 && digest.Status == DigestStatus.Ok && digest.StartedAt >= since
             orderby digest.StartedAt descending, pick.Rank
-            select new { pick.DigestId, pick.Tab, pick.Url, pick.Title })
+            select new { pick.DigestId, pick.Tab, pick.Url, pick.Title, pick.Summary })
             .Take(_recentPicks)
             .ToListAsync(ct);
 
@@ -289,7 +290,8 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
                     DateOnly.FromDateTime(ScheduleMath.ToLocal(timeZone, digest.StartedAt).DateTime),
                     digest.Tabs.FirstOrDefault(t => t.Key == r.Tab)?.Label ?? "Other",
                     Host(r.Url),
-                    r.Title);
+                    r.Title,
+                    HtmlText.CleanText(r.Summary, _recentSummaryChars) is { Length: > 0 } summary ? summary : null);
             }),
         ];
     }

@@ -189,26 +189,28 @@ public sealed class DigestWindowTests(DatabaseFixture databases) : DigestTestBas
     }
 
     [Fact]
-    public async Task Recent_picks_are_the_last_60_of_a_week_newest_first()
+    public async Task Recent_picks_are_the_last_120_of_a_week_newest_first()
     {
         var world = await DigestWorld.CreateAsync(Db);
         await world.FourItemsAsync();
         await world.EarlierDigestAsync(_now.AddDays(-8), picks: Earlier(title: "Too old"));
         await world.EarlierDigestAsync(
             _now.AddDays(-2),
-            picks: [.. Enumerable.Range(1, 65).Select(i => Earlier(title: $"Two days {i}", tab: "gone"))]);
-        await world.EarlierDigestAsync(_now.AddDays(-1), picks: Earlier(title: "Yesterday", url: "https://www.Example.com/x"));
+            picks: [.. Enumerable.Range(1, 125).Select(i => Earlier(title: $"Two days {i}", tab: "gone"))]);
+        var yesterday = Earlier(title: "Yesterday", url: "https://www.Example.com/x");
+        yesterday.Summary = string.Concat(Enumerable.Repeat("What was found. ", 20));
+        await world.EarlierDigestAsync(_now.AddDays(-1), picks: yesterday);
         await world.EarlierDigestAsync(_now.AddHours(-3), DigestStatus.Failed, "ai_error", Earlier(title: "Of a failed run"));
 
         using var harness = await RunAsync();
 
         var recent = Block(harness, "recent_picks");
-        Assert.Equal(60, recent.Count);
+        Assert.Equal(120, recent.Count);
         Assert.Equal(
-            """{"date":"2026-12-20","tab":"Machine learning","host":"example.com","title":"Yesterday"}""",
+            """{"date":"2026-12-20","tab":"Machine learning","host":"example.com","title":"Yesterday","summary":"What was found. What was found. What was found. What was found. What was found. What was found. What was found. What\u2026"}""",
             JsonSerializer.Serialize(recent[0]));
         Assert.Equal("""{"date":"2026-12-19","tab":"Other","title":"Two days 1"}""", JsonSerializer.Serialize(recent[1]));
-        Assert.Equal("Two days 59", recent[59].GetProperty("title").GetString());
+        Assert.Equal("Two days 119", recent[119].GetProperty("title").GetString());
     }
 
     [Fact]
