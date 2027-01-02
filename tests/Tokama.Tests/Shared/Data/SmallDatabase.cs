@@ -29,7 +29,8 @@ internal sealed class SmallContext(DbContextOptions<SmallContext> options) : DbC
             """
             CREATE TABLE feeds (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
             CREATE TABLE picks (id INTEGER PRIMARY KEY, feed_id INTEGER NOT NULL REFERENCES feeds (id));
-            CREATE TABLE updates (id INTEGER PRIMARY KEY, running_version TEXT, previous_version TEXT);
+            CREATE TABLE updates (id INTEGER PRIMARY KEY, running_version TEXT, previous_version TEXT, asked_at INTEGER);
+            CREATE TABLE releases (version TEXT PRIMARY KEY);
             INSERT INTO updates (id) VALUES (1);
             INSERT INTO feeds (name) VALUES ('a'), ('b');
             DELETE FROM feeds WHERE id = 2;
