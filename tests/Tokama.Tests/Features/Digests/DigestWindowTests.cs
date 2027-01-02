@@ -238,12 +238,12 @@ public sealed class DigestWindowTests(DatabaseFixture databases) : DigestTestBas
         const string old = "An old story about an older benchmark";
         var picked = await world.ItemAsync(world.FeedA, "picked", hoursAgo: 60, title: story);
         var lastColumn = await world.ItemAsync(world.FeedB, "column", hoursAgo: 61, title: column);
-        var oldPick = await world.ItemAsync(world.FeedA, "older", hoursAgo: 200, title: old);
+        var oldPick = await world.ItemAsync(world.FeedA, "older", hoursAgo: 200, title: old, age: TimeSpan.FromHours(-198));
         await world.EarlierDigestAsync(
             _now.AddDays(-2), picks: [Earlier(picked, story), Earlier(lastColumn, column), Earlier(title: "Gone story of no known feed")]);
         await world.EarlierDigestAsync(_now.AddDays(-8), picks: Earlier(oldPick, old));
-        await world.ItemAsync(world.FeedB, "echo", hoursAgo: 1, title: story.ToUpperInvariant() + "!");
-        await world.ItemAsync(world.FeedB, "next", hoursAgo: 2, title: column);
+        await world.ItemAsync(world.FeedB, "echo", hoursAgo: 1, title: story.ToUpperInvariant() + "!", age: TimeSpan.FromHours(20));
+        await world.ItemAsync(world.FeedB, "next", hoursAgo: 2, title: column, age: TimeSpan.FromHours(20));
         await world.ItemAsync(world.FeedB, "again", hoursAgo: 3, title: old);
         await world.ItemAsync(world.FeedB, "unknown", hoursAgo: 4, title: "Gone story of no known feed");
 
@@ -268,6 +268,30 @@ public sealed class DigestWindowTests(DatabaseFixture databases) : DigestTestBas
         using var harness = await RunAsync();
 
         Assert.Equal(["The old benchmark results"], Titles(harness));
+    }
+
+    // Published 2 hours before now at the latest, so a pick published 47 hours before that is still close.
+    [Theory]
+    [InlineData(47, 1, 1, false)]
+    [InlineData(49, 1, 1, true)]
+    [InlineData(47, 0, 1, true)]
+    [InlineData(47, 1, 0, true)]
+    public async Task The_title_of_a_pick_keeps_an_article_out_only_when_both_were_published_within_48_hours(
+        int apart, int pickDated, int articleDated, bool offered)
+    {
+        var world = await DigestWorld.CreateAsync(Db);
+        const string title = "A new emergency update for one system";
+        // An age of zero is an entry without a time.
+        var picked = await world.ItemAsync(
+            world.FeedA, "picked", hoursAgo: 1 + apart, title: title, age: TimeSpan.FromHours(pickDated));
+        await world.EarlierDigestAsync(_now.AddHours(-3), picks: Earlier(picked, title));
+        await world.ItemAsync(world.FeedB, "next", hoursAgo: 1, title: title, age: TimeSpan.FromHours(articleDated));
+        await world.ItemAsync(world.FeedB, "other", hoursAgo: 1); // something to rank in every case
+
+        using var harness = DigestHarness.Create(Db, [Answer(Json())]);
+        await harness.RunAsync();
+
+        Assert.Equal(offered, Titles(harness).Contains(title));
     }
 
     // Code leaves the copies out of the prompt; the pick still names where else the story stood.
