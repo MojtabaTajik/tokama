@@ -47,6 +47,12 @@ public static class PickValidator
         var rejections = new List<Rejection>();
         var warnings = new List<ValidationWarning>();
         var exceptionalUsed = 0;
+        // For the stack check, before any pick is accepted: a group is counted by every pick that the answer lists.
+        var listed = picks.EnumerateArray()
+            .Select(p => JsonText.TryGetString(p, "id", out var pickId) ? pickId : null)
+            .OfType<string>()
+            .ToHashSet(StringComparer.Ordinal);
+        var told = Stories(root, items, listed);
 
         var n = -1;
         foreach (var pick in picks.EnumerateArray())
@@ -76,7 +82,8 @@ public static class PickValidator
                 break;
             }
 
-            var check = Check(pick, item, interests, exceptionalUsed);
+            var story = told.FirstOrDefault(group => group.Contains(id))?.Select(other => items[other]) ?? [item];
+            var check = Check(pick, item, story, interests, exceptionalUsed);
             if (check.Problem is { } problem)
             {
                 rejections.Add(new Rejection(n, id, problem.Kind, problem.Message, problem.Topic, problem.UsesPlace));
@@ -103,7 +110,9 @@ public static class PickValidator
     private static Checked Fail(string kind, string message, string? topic = null, bool usesPlace = false) =>
         new(new Problem(kind, message, topic, usesPlace), "", "", "", "", usesPlace);
 
-    private static Checked Check(JsonElement pick, WindowItem item, ParsedInterests interests, int exceptionalUsed)
+    /// <param name="story">Every article of the pick's story, its own included.</param>
+    private static Checked Check(
+        JsonElement pick, WindowItem item, IEnumerable<WindowItem> story, ParsedInterests interests, int exceptionalUsed)
     {
         if (PlainText.Length(PlainText.Trim(item.Summary)) < Excerpt.MinSourceChars)
         {
@@ -141,14 +150,15 @@ public static class PickValidator
             weight = topic.Weight;
             tab = topic.GroupKey ?? OtherTab;
             if (InterestsParser.IsVulnerabilityTopic(topic.Name)
-                && !interests.StackTerms.Any(term => StackMatcher.NamesTerm(item.Title + " " + item.Summary, term)))
+                && !story.Any(told => interests.StackTerms.Any(
+                    term => StackMatcher.NamesTerm(told.Title + " " + told.Summary, term))))
             {
                 // The words are no proof either way ("kernel" for Linux), so a few such picks pass.
                 usesPlace = true;
                 if (exceptionalUsed >= MaxExceptional)
                 {
                     return Fail(RejectionKinds.NoStackMatch,
-                        "filed under the vulnerability rule but the source names nothing from your stack ("
+                        "filed under the vulnerability rule but no article of the story names anything from your stack ("
                         + string.Join(", ", interests.StackTerms) + "), and both places for such picks are taken");
                 }
             }

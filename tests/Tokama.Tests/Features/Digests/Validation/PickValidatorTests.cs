@@ -181,6 +181,35 @@ public sealed class PickValidatorTests
         Assert.Equal(["2:i3:no_stack_match"], Rej(r));
     }
 
+    // Recorded: a kernel flaw that never says "Linux", in one story with a report that does, listed after two picks
+    // that took both places. Only a group that counts for the merge can speak for it.
+    [Theory]
+    [InlineData("i3 i4", true)]
+    [InlineData("", false)]
+    [InlineData("i3 i4;i4 i5", false)] // an item in two groups
+    [InlineData("i1 i2 i3 i4", false)] // more than 3 picks
+    public void Another_article_of_a_picks_story_can_name_the_stack(string groups, bool accepted)
+    {
+        const string md = "- [high] Exploited vulnerabilities in Linux\nProduction stack: Linux.\n";
+        const string rule = "Exploited vulnerabilities in Linux";
+        var items = Items(
+            ("i1", "A flaw in a mail server", _long), ("i2", "A flaw in a chat server", _long),
+            ("i3", "Local root through the ring-buffer file system", _long), ("i4", "New Linux root bug", _long),
+            ("i5", "Another report", _long));
+        var answer = new JsonObject
+        {
+            ["stories"] = new JsonArray([.. groups.Split(';', StringSplitOptions.RemoveEmptyEntries)
+                .Select(g => (JsonNode?)Story("One", g.Split(' ')))]),
+            ["picks"] = groups == "i1 i2 i3 i4"
+                ? new JsonArray(Pick("i1", rule, _ev), Pick("i2", rule, _ev), Pick("i3", rule, _ev), Pick("i4", rule, _ev))
+                : new JsonArray(Pick("i1", rule, _ev), Pick("i2", rule, _ev), Pick("i3", rule, _ev)),
+        };
+
+        var r = Run(JsonDocument.Parse(answer.ToJsonString()), items, md);
+
+        Assert.Equal(accepted, Ids(r).Contains("i3"));
+    }
+
     // "x" and "y" are Exchange flaws, outside the stack; "z" is the model's own exceptional pick.
     [Theory]
     [InlineData(new[] { "x", "y", "z" }, "2:z:too_many_exceptional")]

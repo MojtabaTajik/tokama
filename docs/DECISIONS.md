@@ -43,7 +43,8 @@ wrong, and feed text can try to steer it.
 ## A security pick that names none of your software
 
 Your vulnerability interest is for what touches the software in your "Production stack" line. Code checks that by words,
-and words miss: an article about "the kernel" concerns a Linux user and may never say Linux. So up to two picks of a
+and words miss: an article about "the kernel" concerns a Linux user and may never say Linux. A word in another article on
+the same story counts too. Beyond that, up to two picks of a
 digest may name none of the words. They share these two places with the "exceptional" picks, so no more unchecked picks
 get in than those two. Any further one is refused, and the model is not asked again for it alone, because each further
 call costs money. Every other kind of refused pick is still sent back.
