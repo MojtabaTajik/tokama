@@ -294,6 +294,23 @@ public sealed class DigestWindowTests(DatabaseFixture databases) : DigestTestBas
         Assert.Equal(offered, Titles(harness).Contains(title));
     }
 
+    // The store must say when each was published, and that a feed gave no time.
+    [Fact]
+    public async Task Articles_under_one_title_are_both_offered_unless_both_were_published_close_together()
+    {
+        var world = await DigestWorld.CreateAsync(Db);
+        const string far = "One general title about a benchmark";
+        const string undated = "Another general title about a benchmark";
+        await world.ItemAsync(world.FeedA, "now", hoursAgo: 1, title: far);
+        await world.ItemAsync(world.FeedB, "before", hoursAgo: 2, title: far, age: TimeSpan.FromHours(60));
+        await world.ItemAsync(world.FeedA, "dated", hoursAgo: 3, title: undated);
+        await world.ItemAsync(world.FeedB, "undated", hoursAgo: 4, title: undated, age: TimeSpan.Zero);
+
+        using var harness = await RunAsync();
+
+        Assert.Equal([far, far, undated, undated], Titles(harness));
+    }
+
     // Code leaves the copies out of the prompt; the pick still names where else the story stood.
     [Fact]
     public async Task A_pick_names_the_other_sources_of_its_copies()

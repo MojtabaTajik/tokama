@@ -32,7 +32,6 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
 {
     private const int _recentDays = 7;
     private const int _namedDays = 14; // how long an address that a pick names stays out
-    private static readonly TimeSpan _sameTitle = TimeSpan.FromHours(48); // publications this close can be one event
     private const int _recentPicks = 120;
     private const int _recentSummaryChars = 120; // enough to tell two events with alike titles apart
     private const int _dislikedDays = 30;
@@ -189,14 +188,14 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
         [
             .. rows.Where(r => !RepeatsPick(r.Title, r.FeedId, Published(r.PublishedAt, r.FirstSeenAt))).Select(r => new WindowCandidate(
                 r.Id, r.FeedId, r.Title, r.CanonicalUrl, r.FirstSeenAt,
-                PlainText.Length(HtmlText.CleanText(r.Prefix, int.MaxValue)) >= minJudgeableChars)),
+                PlainText.Length(HtmlText.CleanText(r.Prefix, int.MaxValue)) >= minJudgeableChars,
+                Published(r.PublishedAt, r.FirstSeenAt))),
         ], notRead);
 
-        // Another feed only, and published close to it: a column has the same title every week, and a general title
-        // can name another event a few days later. The model decides where this does not.
+        // Another feed only, and published close to it. The model decides where this does not.
         bool RepeatsPick(string title, long feedId, DateTimeOffset? published) =>
             pickedTitles[TitleKey(title)].Any(picked =>
-                picked.FeedId != feedId && (picked.Published - published)?.Duration() <= _sameTitle);
+                picked.FeedId != feedId && WindowSelector.PublishedClose(picked.Published, published));
     }
 
     // A feed that gives no time gets the time of the fetch for both.
