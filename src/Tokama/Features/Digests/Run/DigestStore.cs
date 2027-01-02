@@ -31,6 +31,7 @@ internal sealed record WindowRead(List<WindowCandidate> Items, int NotRead);
 internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger<DigestStore> logger)
 {
     private const int _recentDays = 7;
+    private const int _namedDays = 14; // how long an address that a pick names stays out
     private const int _recentPicks = 120;
     private const int _recentSummaryChars = 120; // enough to tell two events with alike titles apart
     private const int _dislikedDays = 30;
@@ -132,7 +133,7 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
 
     /// <summary>
     /// The items of the window to choose from: no backlog, nothing an earlier digest sent to the model, and no other
-    /// copy of an address it picked or named as a source of a pick (an aggregator), and no article under the title of a
+    /// copy of an address it picked or lately named as a source of a pick (an aggregator), and no article under the title of a
     /// recent pick from another feed. Of each feed only the newest <paramref name="perFeed"/>, so that a loud feed pushes out no other one and the read is bounded by
     /// <c>Feeds:Max</c> x <paramref name="perFeed"/> rows (200 x 50). Only the start of each text is read.
     /// </summary>
@@ -147,9 +148,15 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
             join item in db.Items on pick.ItemId equals (long?)item.Id
             where item.CanonicalUrl != null
             select item.CanonicalUrl;
-        // Stored as the feed wrote them, so each is brought to the form that items are compared by. They are only ever
-        // more, so they go to the database as one parameter and not one each.
-        var named = await db.Picks.AsNoTracking().Select(p => p.AlsoCovered).ToListAsync(ct);
+        // Stored as the feed wrote them, so each is brought to the form that items are compared by. Nothing limits how many
+        // there are, so they go to the database as one parameter and not one each.
+        var namedSince = digest.WindowEnd.AddDays(-_namedDays);
+        var named = await (
+            from pick in db.Picks
+            join earlier in db.Digests on pick.DigestId equals earlier.Id
+            where earlier.StartedAt >= namedSince
+            select pick.AlsoCovered)
+            .ToListAsync(ct);
         var alsoPicked = named.SelectMany(links => links).Select(link => ItemUrl.CanonicalOf(link.Url)).OfType<string>()
             .Distinct(StringComparer.Ordinal).ToList();
         var sent = db.DigestItems;

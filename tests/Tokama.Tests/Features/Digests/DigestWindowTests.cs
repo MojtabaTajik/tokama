@@ -252,6 +252,24 @@ public sealed class DigestWindowTests(DatabaseFixture databases) : DigestTestBas
         Assert.Equal([column, old, "Gone story of no known feed"], Titles(harness));
     }
 
+    [Fact]
+    public async Task An_address_that_a_pick_named_is_offered_again_after_14_days()
+    {
+        var world = await DigestWorld.CreateAsync(Db);
+        await world.ItemAsync(world.FeedA, "old", hoursAgo: 1, canonicalUrl: "https://a.test/old");
+        await world.ItemAsync(world.FeedA, "recent", hoursAgo: 2, canonicalUrl: "https://a.test/recent");
+        foreach (var (days, address) in new[] { (15, "https://a.test/old"), (13, "https://a.test/recent") })
+        {
+            var earlier = Earlier();
+            earlier.AlsoCovered = [new AlsoCoveredLink("Feed B", "Before", address)];
+            await world.EarlierDigestAsync(_now.AddDays(-days), picks: earlier);
+        }
+
+        using var harness = await RunAsync();
+
+        Assert.Equal(["The old benchmark results"], Titles(harness));
+    }
+
     // Code leaves the copies out of the prompt; the pick still names where else the story stood.
     [Fact]
     public async Task A_pick_names_the_other_sources_of_its_copies()
