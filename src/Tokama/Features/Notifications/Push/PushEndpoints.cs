@@ -17,7 +17,8 @@ namespace Tokama.Features.Notifications.Push;
 /// <param name="Standalone">The page was opened from the home screen.</param>
 internal sealed record PushDeviceRequest(string? Endpoint, string? P256dh, string? Auth, bool Standalone = false);
 
-internal sealed record PushDeviceReply(long Id);
+/// <param name="Test">How the test of a device that was turned on went: sent, failed, or stopped. Null when none was due.</param>
+internal sealed record PushDeviceReply(long Id, string? Test);
 
 /// <summary><c>/api/push/devices</c>, called by the script of the notifications page.</summary>
 internal static class PushEndpoints
@@ -63,12 +64,18 @@ internal static class PushEndpoints
         }
 
         // The device is saved whatever the test does: "Send a test" tries again.
+        string? test = null;
         if (saved.TurnedOn && await store.FindAsync(saved.Id, ct) is { } device)
         {
-            await TestAsync(device, store, sender, ct);
+            test = await TestAsync(device, store, sender, ct) switch
+            {
+                PushOutcome.Sent => "sent",
+                PushOutcome.Gone => "stopped",
+                _ => "failed",
+            };
         }
 
-        return Results.Ok(new PushDeviceReply(saved.Id));
+        return Results.Ok(new PushDeviceReply(saved.Id, test));
     }
 
     private static async Task<IResult> Test(long id, PushDeviceStore store, PushSender sender, CancellationToken ct)

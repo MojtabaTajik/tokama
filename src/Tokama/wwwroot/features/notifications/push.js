@@ -74,7 +74,8 @@
 
   // The state in which this browser can't have push at all, or nothing.
   const blocker = () => {
-    if (!window.isSecureContext) {
+    // Not isSecureContext alone: it holds for http on localhost too, and Tokama turns push on over https only.
+    if (!window.isSecureContext || location.protocol !== 'https:') {
       return 'no-https';
     }
     const ios = navigator.userAgent.match(/(?:iPhone OS|CPU OS) (\d+)_(\d+)/);
@@ -146,20 +147,22 @@
       userVisibleOnly: true,
       applicationServerKey: bytes(card.dataset.key),
     });
-    let id;
+    // An earlier subscription of this browser gets nothing more, and its row can hold the last free place.
+    if (mine && mine.dataset.hash !== await hash(subscription.endpoint)) {
+      await call('DELETE', `/${mine.dataset.pushDevice}`).catch(() => {});
+    }
+    let reply;
     try {
-      ({ id } = await register(subscription));
+      reply = await register(subscription);
     } catch (error) {
       if (made) {
         await subscription.unsubscribe();
       }
       throw error;
     }
-    localStorage.setItem(KEPT, id);
-    if (mine && mine.dataset.pushDevice !== String(id)) {
-      await call('DELETE', `/${mine.dataset.pushDevice}`).catch(() => {});
-    }
-    again('turned-on');
+    localStorage.setItem(KEPT, reply.id);
+    // A device that stopped meanwhile says so by itself.
+    again({ sent: 'turned-on', failed: 'not-sent' }[reply.test]);
   };
 
   const turnOff = async () => {

@@ -1,4 +1,5 @@
 using System.Buffers.Text;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -53,11 +54,8 @@ public sealed class PushScriptTests(TestDb db, BrowserFixture browser) : IClassF
     {
         using var service = new FakePushService();
         using var phone = new FakeBrowser();
-        await using var session = await browser.OpenAsync(db.ConnectionString, service.Register);
+        await using var session = await OpenRealAsync(service, new PushStub(Permission: "default"), phone: phone);
         var page = session.Page;
-        var stub = new PushStub(Permission: "default") { P256dh = Base64Url.EncodeToString(phone.P256dh), Auth = Base64Url.EncodeToString(phone.Auth) };
-        await page.AddInitScriptAsync(stub.Script());
-        await page.GotoAsync("/settings/notifications");
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Turn on" }).ClickAsync();
         await SeesAsync(page, "On. A test notification is on its way to this device.");
@@ -73,6 +71,65 @@ public sealed class PushScriptTests(TestDb db, BrowserFixture browser) : IClassF
         await SeesAsync(page, "Turn on");
         await using var context = db.NewContext();
         Assert.Empty(await context.PushDevices.ToListAsync(Ct));
+    }
+
+    // A real page on plain http: localhost is a secure context there, so only the address says that push can't be.
+    [Fact]
+    public async Task Plain_http_on_localhost_says_that_https_is_needed()
+    {
+        await using var session = await browser.OpenPlainHttpAsync(db.ConnectionString, "localhost", "Europe/Berlin", signedIn: true);
+        var page = session.Page;
+
+        await page.GotoAsync("/settings/notifications");
+
+        Assert.True(await page.EvaluateAsync<bool>("() => window.isSecureContext"));
+        await SeesAsync(page, "Notifications need https");
+        Assert.False(await page.GetByRole(AriaRole.Button, new() { Name = "Turn on" }).IsVisibleAsync());
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError, "On. The test could not be sent. Try again later.")]
+    [InlineData(HttpStatusCode.Gone, "This device stopped getting notifications.")]
+    public async Task A_first_test_that_did_not_go_out_is_not_said_to_be_on_its_way(HttpStatusCode answer, string says)
+    {
+        using var service = new FakePushService { Answer = _ => FakePushService.Status(answer) };
+        await using var session = await OpenRealAsync(service, new PushStub(Permission: "default"));
+        var page = session.Page;
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Turn on" }).ClickAsync();
+
+        await SeesAsync(page, says);
+        Assert.False(await page.GetByText("A test notification is on its way").First.IsVisibleAsync());
+        Assert.Equal(answer == HttpStatusCode.Gone, await page.GetByText("The test could not be sent").IsHiddenAsync());
+    }
+
+    // The tenth place is taken by this browser's own row, which no longer gets anything.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task With_every_place_taken_turning_on_again_replaces_this_browsers_dead_row(bool stopped)
+    {
+        for (var i = 0; i < 9; i++)
+        {
+            await AddAsync($"https://push.example.com/other-{i}", "Firefox on Linux");
+        }
+
+        // Stopped: Tokama knows it. Not stopped: the browser dropped the subscription, and only the kept id names it.
+        var old = await AddAsync(_mine, "Chrome on macOS", stopped);
+        using var service = new FakePushService();
+        await using var session = await OpenRealAsync(
+            service,
+            new PushStub(Endpoint: stopped ? _mine : null),
+            stopped ? "" : $"localStorage.setItem('tokama.push-device', '{old}');");
+        var page = session.Page;
+
+        await SeesAsync(page, "This device stopped getting notifications.");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Turn on" }).ClickAsync();
+
+        await SeesAsync(page, "On. A test notification is on its way to this device.");
+        await using var context = db.NewContext();
+        Assert.Equal(10, await context.PushDevices.CountAsync(Ct));
+        Assert.False(await context.PushDevices.AnyAsync(d => d.Id == old, Ct));
     }
 
     [Fact]
@@ -206,21 +263,34 @@ public sealed class PushScriptTests(TestDb db, BrowserFixture browser) : IClassF
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Gmail" }).ClickAsync();
 
+        // The address first: the card of the page before this one is visible too.
+        await page.WaitForURLAsync("**/settings/notifications?with=gmail#email");
         await page.Locator("[data-push]:not([hidden])").WaitForAsync();
-        Assert.EndsWith("?with=gmail#email", page.Url, StringComparison.Ordinal);
         Assert.InRange(await page.EvaluateAsync<double>("() => document.getElementById('email').getBoundingClientRect().top"), -1, 20);
     }
 
     [Theory]
     [InlineData("delete window.PushManager", "This browser can’t show notifications from Tokama.")]
     [InlineData("Object.defineProperty(navigator, 'standalone', { value: false }); Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 })", "add Tokama to your Home Screen first")]
-    [InlineData("Object.defineProperty(window, 'isSecureContext', { value: false })", "Notifications need https")]
     public async Task A_browser_that_can_not_have_it_says_why(string without, string says)
     {
         await using var session = await OpenAsync(new PushStub(), without: without);
 
         await SeesAsync(session.Page, says);
         Assert.False(await session.Page.GetByRole(AriaRole.Button, new() { Name = "Turn on" }).IsVisibleAsync());
+    }
+
+    /// <summary>The page against Tokama's own routes, with a stand-in for the push service.</summary>
+    private async Task<BrowserSession> OpenRealAsync(
+        FakePushService service, PushStub stub, string also = "", FakeBrowser? phone = null)
+    {
+        using var made = phone is null ? new FakeBrowser() : null;
+        var keys = phone ?? made!;
+        var session = await browser.OpenAsync(db.ConnectionString, service.Register);
+        await session.Page.AddInitScriptAsync(
+            (stub with { P256dh = Base64Url.EncodeToString(keys.P256dh), Auth = Base64Url.EncodeToString(keys.Auth) }).Script() + also);
+        await session.Page.GotoAsync("/settings/notifications");
+        return session;
     }
 
     private static Task SeesAsync(IPage page, string text) =>
@@ -273,7 +343,7 @@ public sealed class PushScriptTests(TestDb db, BrowserFixture browser) : IClassF
             var endpoint = body.RootElement.GetProperty("endpoint").GetString()!;
             await using var rows = db.NewContext();
             var known = await rows.PushDevices.Where(d => d.Endpoint == endpoint).Select(d => (long?)d.Id).SingleOrDefaultAsync(Ct);
-            await route.FulfillAsync(new() { ContentType = "application/json", Body = JsonSerializer.Serialize(new { id = known ?? await AddAsync(endpoint, "Chrome on macOS") }) });
+            await route.FulfillAsync(new() { ContentType = "application/json", Body = JsonSerializer.Serialize(new { id = known ?? await AddAsync(endpoint, "Chrome on macOS"), test = known is null ? "sent" : null }) });
         });
         await page.GotoAsync("/settings/notifications");
         return session;

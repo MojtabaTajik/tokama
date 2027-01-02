@@ -557,6 +557,8 @@ public sealed partial class BoardTests
                 Card("push-on", "Notifications: on", new(Endpoint: _thisBrowser)),
                 Card("push-just-on", "Notifications: just turned on", new(Endpoint: _thisBrowser),
                     "[data-push-said=turned-on]:not([hidden])", also: "sessionStorage.setItem('tokama.push-said', 'turned-on');"),
+                Card("push-test-not-sent", "Notifications: on, the first test did not go out", new(Endpoint: _thisBrowser),
+                    "[data-push-said=not-sent]:not([hidden])", also: "sessionStorage.setItem('tokama.push-said', 'not-sent');"),
                 Card("push-dropped", "Notifications: the browser dropped this device", off, "[data-push] .notice--warn:not([hidden])",
                     also: "localStorage.setItem('tokama.push-device', '1');")),
             new(settings, Devices(Mail(), ("Chrome on macOS", _thisBrowser, false), ("Tokama on iPhone", _thePhone, false)),

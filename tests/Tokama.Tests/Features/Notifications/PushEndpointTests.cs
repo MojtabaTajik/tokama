@@ -77,6 +77,15 @@ public sealed class PushEndpointTests(TestDb db) : IClassFixture<TestDb>, IDispo
         }
     }
 
+    private static async Task<string?> TestSaidAsync(HttpResponseMessage response)
+    {
+        using (response)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync(Ct)).GetProperty("test").GetString();
+        }
+    }
+
     private static async Task<string> DetailAsync(HttpResponseMessage response, HttpStatusCode status)
     {
         using (response)
@@ -187,10 +196,20 @@ public sealed class PushEndpointTests(TestDb db) : IClassFixture<TestDb>, IDispo
         var id = await IdAsync(await AddAsync(client, Body(_browser)));
 
         await StatusAsync(await TestAsync(client, id), HttpStatusCode.NoContent);
+        // The reply to turning on says how its own test went; a refresh sends none.
+        Assert.Null(await TestSaidAsync(await AddAsync(client, Body(_browser))));
+        using var other = new FakeBrowser("two");
+        Assert.Equal("sent", await TestSaidAsync(await AddAsync(client, Body(other))));
+        _service.Answer = _ => FakePushService.Status(HttpStatusCode.InternalServerError);
+        using var third = new FakeBrowser("three");
+        Assert.Equal("failed", await TestSaidAsync(await AddAsync(client, Body(third))));
+        _service.Answer = _ => FakePushService.Status(HttpStatusCode.Gone);
+        using var fourth = new FakeBrowser("four");
+        Assert.Equal("stopped", await TestSaidAsync(await AddAsync(client, Body(fourth))));
         _service.Answer = _ => FakePushService.Status(HttpStatusCode.InternalServerError);
         await DetailAsync(await TestAsync(client, id), HttpStatusCode.BadGateway);
-        await DetailAsync(await TestAsync(client, id + 1), HttpStatusCode.NotFound);
-        Assert.Null(Assert.Single(await DevicesAsync()).EndedAt);
+        await DetailAsync(await TestAsync(client, id + 100), HttpStatusCode.NotFound);
+        Assert.Null((await DevicesAsync()).Single(d => d.Id == id).EndedAt);
     }
 
     [Fact]

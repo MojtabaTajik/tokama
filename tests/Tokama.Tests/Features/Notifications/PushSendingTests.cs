@@ -271,6 +271,52 @@ public sealed class PushSendingTests(TestDb db) : IClassFixture<TestDb>, IDispos
     }
 
     [Fact]
+    public async Task A_send_that_lost_its_lease_writes_nothing()
+    {
+        using var host = Host();
+        using var browser = new FakeBrowser();
+        var id = await TurnOnAsync(host, browser);
+        await DigestAsync(_now);
+        var taken = _now.AddMinutes(5);
+        _service.Answer = async _ =>
+        {
+            // Another worker has the row now.
+            await using var context = db.NewContext();
+            await context.PushDevices.ExecuteUpdateAsync(d => d.SetProperty(x => x.LockedUntil, taken), Ct);
+            return await FakePushService.Status(HttpStatusCode.Gone);
+        };
+
+        await RunAsync(host);
+
+        var device = await DeviceAsync(id);
+        Assert.Equal(taken, device.LockedUntil);
+        Assert.Null(device.EndedAt);
+        Assert.Equal(0, device.Attempts);
+    }
+
+    [Fact]
+    public async Task A_late_answer_that_it_is_gone_does_not_stop_a_device_that_was_turned_on_again()
+    {
+        using var host = Host();
+        using var browser = new FakeBrowser();
+        var id = await TurnOnAsync(host, browser);
+        var before = await DeviceAsync(id);
+        Task Stop(PushDevice device) => InScopeAsync(host, async s =>
+        {
+            await s.GetRequiredService<PushDeviceStore>().StopAsync(device, "http_410", Ct);
+            return true;
+        });
+        await Stop(before);
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        await InScopeAsync(host, s => s.GetRequiredService<PushDeviceStore>().SaveAsync(
+            new PushSubscription(browser.Endpoint, browser.P256dh, browser.Auth, before.Name, before.SiteAddress), Ct));
+
+        await Stop(before);
+
+        Assert.Null((await DeviceAsync(id)).EndedAt);
+    }
+
+    [Fact]
     public async Task Nothing_is_sent_for_what_is_not_news()
     {
         using var host = Host();
