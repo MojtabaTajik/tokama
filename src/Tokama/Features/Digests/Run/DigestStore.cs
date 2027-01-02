@@ -131,8 +131,8 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
 
     /// <summary>
     /// The items of the window to choose from: no backlog, nothing an earlier digest sent to the model, and no other
-    /// copy of an address it picked or named as a source of a pick (an aggregator). Of each feed only the newest
-    /// <paramref name="perFeed"/>, so that a loud feed pushes out no other one and the read is bounded by
+    /// copy of an address it picked or named as a source of a pick (an aggregator), and no article under the title of a
+    /// recent pick from another feed. Of each feed only the newest <paramref name="perFeed"/>, so that a loud feed pushes out no other one and the read is bounded by
     /// <c>Feeds:Max</c> x <paramref name="perFeed"/> rows (200 x 50). Only the start of each text is read.
     /// </summary>
     public async Task<WindowRead> CandidatesAsync(Digest digest, int minJudgeableChars, int perFeed, CancellationToken ct)
@@ -174,13 +174,39 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
             notRead += newest.Count == perFeed ? Math.Max(0, await ofFeed.CountAsync(ct) - perFeed) : 0;
         }
 
+        var pickedTitles = await PickedTitlesAsync(digest, ct);
         return new WindowRead(
         [
-            .. rows.Select(r => new WindowCandidate(
+            .. rows.Where(r => !RepeatsPick(r.Title, r.FeedId)).Select(r => new WindowCandidate(
                 r.Id, r.FeedId, r.Title, r.CanonicalUrl, r.FirstSeenAt,
                 PlainText.Length(HtmlText.CleanText(r.Prefix, int.MaxValue)) >= minJudgeableChars)),
         ], notRead);
+
+        // Another feed only: a column that has the same title every week must not vanish.
+        bool RepeatsPick(string title, long feedId) =>
+            pickedTitles[TitleKey(title)].Any(picked => picked != feedId);
     }
+
+    /// <summary>
+    /// The feed of each recent pick, by the title of the pick. A pick whose item is gone has no known feed and is left
+    /// out, and a title too short to name a story is nobody's.
+    /// </summary>
+    private async Task<ILookup<string, long>> PickedTitlesAsync(Digest current, CancellationToken ct)
+    {
+        var since = current.WindowEnd.AddDays(-_recentDays);
+        var picks = await (
+            from pick in db.Picks
+            join digest in db.Digests on pick.DigestId equals digest.Id
+            join item in db.Items on pick.ItemId equals (long?)item.Id
+            where digest.Status == DigestStatus.Ok && digest.StartedAt >= since
+            select new { pick.Title, item.FeedId })
+            .ToListAsync(ct);
+        return picks.Select(p => (Key: TitleKey(p.Title), p.FeedId)).Where(p => p.Key.Length > 0)
+            .ToLookup(p => p.Key, p => p.FeedId, StringComparer.Ordinal);
+    }
+
+    // As an item is sent, so that a long title and the pick made from it compare.
+    private static string TitleKey(string title) => WindowSelector.TitleKey(HtmlText.CleanText(title, _titleChars));
 
     /// <summary>The selected items in send order, cut to the strings that go into the prompt.</summary>
     public async Task<List<SentItem>> ItemsAsync(WindowSelection selection, CancellationToken ct)

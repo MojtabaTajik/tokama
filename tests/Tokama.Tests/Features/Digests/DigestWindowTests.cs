@@ -227,6 +227,29 @@ public sealed class DigestWindowTests(DatabaseFixture databases) : DigestTestBas
         Assert.Equal(["The fresh benchmark results"], Titles(harness));
     }
 
+    [Fact]
+    public async Task An_article_under_the_title_of_a_recent_pick_is_not_offered_from_another_feed()
+    {
+        var world = await DigestWorld.CreateAsync(Db);
+        const string story = "A long story about one new benchmark";
+        const string column = "Our weekly column on new benchmarks";
+        const string old = "An old story about an older benchmark";
+        var picked = await world.ItemAsync(world.FeedA, "picked", hoursAgo: 60, title: story);
+        var lastColumn = await world.ItemAsync(world.FeedB, "column", hoursAgo: 61, title: column);
+        var oldPick = await world.ItemAsync(world.FeedA, "older", hoursAgo: 200, title: old);
+        await world.EarlierDigestAsync(
+            _now.AddDays(-2), picks: [Earlier(picked, story), Earlier(lastColumn, column), Earlier(title: "Gone story of no known feed")]);
+        await world.EarlierDigestAsync(_now.AddDays(-8), picks: Earlier(oldPick, old));
+        await world.ItemAsync(world.FeedB, "echo", hoursAgo: 1, title: story.ToUpperInvariant() + "!");
+        await world.ItemAsync(world.FeedB, "next", hoursAgo: 2, title: column);
+        await world.ItemAsync(world.FeedB, "again", hoursAgo: 3, title: old);
+        await world.ItemAsync(world.FeedB, "unknown", hoursAgo: 4, title: "Gone story of no known feed");
+
+        using var harness = await RunAsync();
+
+        Assert.Equal([column, old, "Gone story of no known feed"], Titles(harness));
+    }
+
     // Code leaves the copies out of the prompt; the pick still names where else the story stood.
     [Fact]
     public async Task A_pick_names_the_other_sources_of_its_copies()

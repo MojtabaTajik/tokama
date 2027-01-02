@@ -123,7 +123,7 @@ public static class WindowSelector
     /// Lower case, without punctuation, single spaces. Empty for a title of fewer than 4 words ("Weekly update"): such
     /// a title is too generic to name a story. Combining marks stay, or a Hindi or Thai word would fall apart.
     /// </summary>
-    private static string TitleKey(string title)
+    internal static string TitleKey(string title)
     {
         var sb = new StringBuilder(title.Length);
         foreach (var rune in title.ToLowerInvariant().EnumerateRunes())
