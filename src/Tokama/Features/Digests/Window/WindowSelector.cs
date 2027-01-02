@@ -82,7 +82,9 @@ public static class WindowSelector
         var urls = new HashSet<string>(StringComparer.Ordinal);
         var titles = new HashSet<string>(StringComparer.Ordinal);
         var kept = new List<WindowCandidate>();
-        foreach (var item in newestFirst)
+
+        // A copy with enough text to judge stands for the story, also when a bare one arrived later. The sort is stable.
+        foreach (var item in newestFirst.OrderByDescending(c => c.Judgeable))
         {
             var title = TitleKey(item.Title);
             if ((item.CanonicalUrl is not null && urls.Contains(item.CanonicalUrl)) || titles.Contains(title))
@@ -103,7 +105,7 @@ public static class WindowSelector
             kept.Add(item);
         }
 
-        return kept;
+        return Newest(kept);
     }
 
     /// <summary>

@@ -50,6 +50,20 @@ public sealed class WindowSelectorTests
         Assert.Equal(8, selection.ItemsInWindow);
     }
 
+    // An aggregator's bare entry that arrives after the original must not take its place: it can't be picked.
+    [Fact]
+    public void A_copy_with_text_stands_for_the_story_before_a_newer_one_without()
+    {
+        var selection = Select(
+        [
+            Item(1, feed: 2, url: "https://a.test/x", judgeable: false), Item(2, url: "https://a.test/x"),
+            Item(3, title: "Fresh story about Rust compilers", judgeable: false),
+            Item(4), Item(5, title: "Fresh story about Rust compilers"),
+        ]);
+
+        Assert.Equal([2L, 4, 5], Ids(selection));
+    }
+
     [Fact]
     public void Each_feed_keeps_only_its_newest_items()
     {
