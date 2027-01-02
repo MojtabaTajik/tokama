@@ -212,6 +212,26 @@ public sealed class DigestRunTests(DatabaseFixture databases) : DigestTestBase(d
         Assert.Equal(((short)0, RejectionKinds.QuoteNotFound, 1), (rejection.Round, rejection.Kind, rejection.Count));
     }
 
+    // Merging before the repair rounds would make a good repaired answer look like one with fewer picks.
+    [Fact]
+    public async Task Picks_of_one_story_are_saved_as_one_after_the_repair_rounds()
+    {
+        var (world, items) = await WorldAsync();
+        string[][] stories = [["1", "2"]];
+        using var harness = DigestHarness.Create(Db,
+        [
+            Answer(WithStories(stories, Pick("1"), Pick("2"), Pick("3", Unsupported))),
+            Answer(WithStories(stories, Pick("1"), Pick("2"), Pick("3"))),
+        ]);
+
+        await harness.RunAsync();
+
+        var picks = await world.PicksAsync((await world.DigestAsync()).Id);
+        Assert.Equal([(items[0], (short)1), (items[2], (short)2)], picks.Select(p => (p.ItemId!.Value, p.Rank)));
+        Assert.Equal("https://site-beta.test/beta", Assert.Single(picks[0].AlsoCovered).Url);
+        Assert.Equal(4, (await world.ItemsAsync(picks[0].DigestId)).Count);
+    }
+
     [Fact]
     public async Task After_two_failing_repair_rounds_only_the_checked_picks_are_saved()
     {
@@ -741,8 +761,7 @@ public sealed class DigestRunTests(DatabaseFixture databases) : DigestTestBase(d
         await world.ItemAsync(world.FeedB, "gamma", hoursAgo: 3, noUrl: true);
         var pick = Pick("1", rule: PickValidator.Exceptional);
         pick["exceptional_reason"] = "It changes how every model is measured.";
-        pick["also_covered"] = new[] { "2", "3" };
-        using var harness = DigestHarness.Create(Db, [Answer(Json(pick))]);
+        using var harness = DigestHarness.Create(Db, [Answer(WithStories([["1", "2", "3"]], pick))]);
 
         await harness.RunAsync();
         await world.InterestsAsync("## Research\n- [high] LLM evaluations: renamed", DigestHarness.Now.AddMinutes(1));

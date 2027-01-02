@@ -248,10 +248,11 @@ internal sealed class DigestRun(
     {
         var byKey = sent.ToDictionary(i => i.Ranking.Key, StringComparer.Ordinal);
         SentItem Item(string promptId) => byKey[input.Find(promptId)!.Key];
+        var merged = StoryMerge.Apply(final);
 
         List<Pick> picks =
         [
-            .. final.Picks.Select(pick =>
+            .. merged.Picks.Select(pick =>
             {
                 var item = Item(pick.Id);
                 return new Pick

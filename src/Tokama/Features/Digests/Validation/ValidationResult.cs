@@ -9,12 +9,14 @@ public sealed record ValidationResult(
     IReadOnlyDictionary<string, int> Scores,
     IReadOnlyList<Rejection> Rejections,
     IReadOnlyList<ValidationWarning> Warnings,
-    string Headline);
+    string Headline,
+    IReadOnlyList<IReadOnlyList<string>> Stories);
 
 /// <param name="Evidence">
 /// The model's quotes after <c>CleanText</c>. A quote that ends in an ellipsis was cut at 300 code points; the
 /// validator matched the full quote.
 /// </param>
+/// <param name="AlsoCovered">The other items of the pick's story, set by <see cref="StoryMerge"/>.</param>
 public sealed record AcceptedPick(
     string Id,
     int Rank,

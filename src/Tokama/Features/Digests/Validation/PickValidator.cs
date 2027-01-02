@@ -16,7 +16,6 @@ public static class PickValidator
     public const int MaxExceptional = 2;
     public const int MinReasonChars = 20;
     public const int MaxQuotes = 3;
-    public const int MaxAlsoCovered = 5;
     public const int WhyChars = 200;
     public const int SummaryChars = 400;
     public const int HeadlineChars = 200;
@@ -24,8 +23,6 @@ public static class PickValidator
     public const int EvidenceChars = 300;
     public const string Exceptional = "exceptional";
     public const string OtherTab = "other";
-
-    private sealed record Accepted(AcceptedPick Pick, JsonElement Raw);
 
     /// <exception cref="BadModelAnswerException">The root is not an object with a <c>picks</c> array.</exception>
     public static ValidationResult Validate(
@@ -38,7 +35,7 @@ public static class PickValidator
             throw new BadModelAnswerException();
         }
 
-        var accepted = new List<Accepted>();
+        var accepted = new List<AcceptedPick>();
         var acceptedIds = new HashSet<string>(StringComparer.Ordinal);
         var rejections = new List<Rejection>();
         var warnings = new List<ValidationWarning>();
@@ -84,16 +81,12 @@ public static class PickValidator
                 exceptionalUsed++;
             }
 
-            accepted.Add(new Accepted(Build(pick, id, accepted.Count + 1, check), pick));
+            accepted.Add(Build(pick, id, accepted.Count + 1, check));
             acceptedIds.Add(id);
         }
 
-        var finished = accepted
-            .Select(a => a.Pick with { AlsoCovered = AlsoCovered(a, acceptedIds, items) })
-            .ToList();
-
         var headline = JsonText.TryGetString(root, "headline", out var h) ? HtmlText.CleanText(h, HeadlineChars) : "";
-        return new ValidationResult(finished, Scores(root, items), rejections, warnings, headline);
+        return new ValidationResult(accepted, Scores(root, items), rejections, warnings, headline, Stories(root, items));
     }
 
     private sealed record Problem(string Kind, string Message, string? Topic = null);
@@ -223,28 +216,38 @@ public static class PickValidator
     private static string TextField(JsonElement pick, string name, int limit) =>
         JsonText.TryGetString(pick, name, out var value) ? HtmlText.CleanText(value, limit) : "";
 
-    private static List<string> AlsoCovered(
-        Accepted pick, HashSet<string> acceptedIds, IReadOnlyDictionary<string, WindowItem> items)
+    /// <summary>
+    /// The groups of <c>stories</c> that can be trusted: a sentence that names the event, and at least two known items.
+    /// An item in two groups says that the model was unsure, so neither group counts. The sentence is not kept.
+    /// </summary>
+    private static List<IReadOnlyList<string>> Stories(JsonElement root, IReadOnlyDictionary<string, WindowItem> items)
     {
-        var kept = new List<string>();
-        if (JsonText.GetProperty(pick.Raw, "also_covered") is not { ValueKind: JsonValueKind.Array } list)
+        if (JsonText.GetProperty(root, "stories") is not { ValueKind: JsonValueKind.Array } stories)
         {
-            return kept;
+            return [];
         }
 
-        foreach (var value in list.EnumerateArray())
+        var groups = new List<(bool Named, List<string> Ids)>();
+        foreach (var story in stories.EnumerateArray())
         {
-            if (JsonText.TryGetString(value, out var other)
-                && items.ContainsKey(other)
-                && other != pick.Pick.Id
-                && !acceptedIds.Contains(other)
-                && !kept.Contains(other, StringComparer.Ordinal))
+            if (JsonText.GetProperty(story, "ids") is { ValueKind: JsonValueKind.Array } ids)
             {
-                kept.Add(other);
+                var known = new List<string>();
+                foreach (var value in ids.EnumerateArray())
+                {
+                    if (JsonText.TryGetString(value, out var id) && items.ContainsKey(id) && !known.Contains(id))
+                    {
+                        known.Add(id);
+                    }
+                }
+
+                groups.Add((JsonText.TryGetString(story, "event", out var named) && !string.IsNullOrWhiteSpace(named), known));
             }
         }
 
-        return kept.Take(MaxAlsoCovered).ToList();
+        var twice = groups.SelectMany(g => g.Ids).GroupBy(id => id).Where(g => g.Count() > 1).Select(g => g.Key)
+            .ToHashSet(StringComparer.Ordinal);
+        return [.. groups.Where(g => g.Named && g.Ids.Count > 1 && !g.Ids.Any(twice.Contains)).Select(g => g.Ids)];
     }
 
     private static Dictionary<string, int> Scores(JsonElement root, IReadOnlyDictionary<string, WindowItem> items)
