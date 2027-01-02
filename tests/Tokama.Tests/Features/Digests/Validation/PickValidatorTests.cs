@@ -537,6 +537,24 @@ public sealed class PickValidatorTests
         Assert.Equal(stories, read.Stories.Count);
     }
 
+    // The prompt allows one pick of a group. A refused pick is not lost by the merge and does not count.
+    [Theory]
+    [InlineData(3, 1)]
+    [InlineData(4, 0)]
+    public void A_group_with_more_than_3_picks_is_ignored(int picks, int stories)
+    {
+        var ids = Enumerable.Range(1, 6).Select(i => $"i{i}").ToArray();
+        var answer = new JsonObject
+        {
+            ["stories"] = new JsonArray(Story("One", ids)),
+            ["picks"] = new JsonArray([.. ids.Take(picks).Select(Good), Pick("i6", "Not a topic")]),
+        };
+
+        var read = Run(answer.ToJsonString(), Copies(_long, ids));
+
+        Assert.Equal((picks, stories), (read.Picks.Count, read.Stories.Count));
+    }
+
     [Theory]
     [InlineData("{\"picks\":[]}")]
     [InlineData("{\"picks\":[],\"stories\":{}}")]

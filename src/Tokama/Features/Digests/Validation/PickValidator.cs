@@ -17,6 +17,7 @@ public static class PickValidator
     public const int MinReasonChars = 20;
     public const int MaxQuotes = 3;
     public const int MaxStoryItems = 20;
+    public const int MaxStoryPicks = 3;
     public const int WhyChars = 200;
     public const int SummaryChars = 400;
     public const int HeadlineChars = 200;
@@ -87,7 +88,7 @@ public static class PickValidator
         }
 
         var headline = JsonText.TryGetString(root, "headline", out var h) ? HtmlText.CleanText(h, HeadlineChars) : "";
-        return new ValidationResult(accepted, Scores(root, items), rejections, warnings, headline, Stories(root, items));
+        return new ValidationResult(accepted, Scores(root, items), rejections, warnings, headline, Stories(root, items, acceptedIds));
     }
 
     private sealed record Problem(string Kind, string Message, string? Topic = null);
@@ -219,10 +220,12 @@ public static class PickValidator
 
     /// <summary>
     /// The groups of <c>stories</c> that can be trusted: a sentence that names the event, and 2 to
-    /// <see cref="MaxStoryItems"/> known items. An item in two groups says that the model was unsure, so neither group
-    /// counts, and a larger group would leave one pick of everything. The sentence is not kept.
+    /// <see cref="MaxStoryItems"/> known items, at most <see cref="MaxStoryPicks"/> of them picked. An item in two groups
+    /// says that the model was unsure, so neither group counts. The prompt allows one pick of a group, and a large group
+    /// would leave one pick of everything. The sentence is not kept.
     /// </summary>
-    private static List<IReadOnlyList<string>> Stories(JsonElement root, IReadOnlyDictionary<string, WindowItem> items)
+    private static List<IReadOnlyList<string>> Stories(
+        JsonElement root, IReadOnlyDictionary<string, WindowItem> items, HashSet<string> picked)
     {
         if (JsonText.GetProperty(root, "stories") is not { ValueKind: JsonValueKind.Array } stories)
         {
@@ -249,7 +252,8 @@ public static class PickValidator
 
         var twice = groups.SelectMany(g => g.Ids).GroupBy(id => id).Where(g => g.Count() > 1).Select(g => g.Key)
             .ToHashSet(StringComparer.Ordinal);
-        return [.. groups.Where(g => g.Named && g.Ids.Count is > 1 and <= MaxStoryItems && !g.Ids.Any(twice.Contains)).Select(g => g.Ids)];
+        return [.. groups.Where(g => g.Named && g.Ids.Count is > 1 and <= MaxStoryItems && g.Ids.Count(picked.Contains) <= MaxStoryPicks
+            && !g.Ids.Any(twice.Contains)).Select(g => g.Ids)];
     }
 
     private static Dictionary<string, int> Scores(JsonElement root, IReadOnlyDictionary<string, WindowItem> items)
