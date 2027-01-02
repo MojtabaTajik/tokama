@@ -40,7 +40,7 @@ public sealed partial class AboutPageTests(TestDb db) : IClassFixture<TestDb>, I
     [InlineData("never answered", "Couldn’t check for a new version. Tokama tries again tomorrow.", false)]
     [InlineData("up to date", "Checked yesterday at 12:00 UTC.", false)]
     [InlineData("running ahead of the newest", "You have the newest version", false)]
-    [InlineData("never asked", "Tokama hasn’t looked for a new version yet. It looks once a day.", false)]
+    [InlineData("never asked", "Tokama hasn’t looked for a new version yet. It looks once a day, and after an update.", false)]
     public async Task The_card_and_the_chip_say_what_is_known(string state, string text, bool chip)
     {
         var yesterday = _now.AddDays(-1);
@@ -89,7 +89,7 @@ public sealed partial class AboutPageTests(TestDb db) : IClassFixture<TestDb>, I
         // No number to show in the bar.
         Assert.DoesNotContain("nav__version", html, StringComparison.Ordinal);
         Assert.Contains("built from the source without a version number, so it doesn’t look for new versions.", card, StringComparison.Ordinal);
-        Assert.DoesNotContain("It looks once a day.", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("It looks once a day, and after an update.", card, StringComparison.Ordinal);
         var top = Top().Match(html).Value;
         Assert.Contains("<p class=\"card__title\">Tokama</p>", top, StringComparison.Ordinal);
         Assert.DoesNotContain("What’s new", top, StringComparison.Ordinal);

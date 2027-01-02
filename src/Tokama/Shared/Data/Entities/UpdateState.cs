@@ -18,7 +18,7 @@ public sealed class UpdateState
 
     public bool CheckEnabled { get; set; }
 
-    /// <summary>When the last request was started. It is what holds the check to one a day.</summary>
+    /// <summary>When the last request was started. It is what holds the check to one a day, and one after an update.</summary>
     public DateTimeOffset? AskedAt { get; set; }
 
     public DateTimeOffset? AnsweredAt { get; set; }

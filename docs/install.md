@@ -273,7 +273,7 @@ A start that fails says why, in one of these sentences. Docker then tries again 
   transcript that a feed names.
 - Texts to the AI provider that you choose, with your key. The [README](../README.md) says what they are.
 - Emails, through your own mail server, when you set one up.
-- One question a day to GitHub, whether there is a newer version. You can switch it off under Settings, About.
+- A question to GitHub, once a day and after an update, whether there is a newer version. You can switch it off under Settings, About.
 
 ## Remove Tokama
 
