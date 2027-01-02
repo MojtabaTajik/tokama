@@ -16,6 +16,7 @@ public static class PickValidator
     public const int MaxExceptional = 2;
     public const int MinReasonChars = 20;
     public const int MaxQuotes = 3;
+    public const int MaxStoryItems = 20;
     public const int WhyChars = 200;
     public const int SummaryChars = 400;
     public const int HeadlineChars = 200;
@@ -217,8 +218,9 @@ public static class PickValidator
         JsonText.TryGetString(pick, name, out var value) ? HtmlText.CleanText(value, limit) : "";
 
     /// <summary>
-    /// The groups of <c>stories</c> that can be trusted: a sentence that names the event, and at least two known items.
-    /// An item in two groups says that the model was unsure, so neither group counts. The sentence is not kept.
+    /// The groups of <c>stories</c> that can be trusted: a sentence that names the event, and 2 to
+    /// <see cref="MaxStoryItems"/> known items. An item in two groups says that the model was unsure, so neither group
+    /// counts, and a larger group would leave one pick of everything. The sentence is not kept.
     /// </summary>
     private static List<IReadOnlyList<string>> Stories(JsonElement root, IReadOnlyDictionary<string, WindowItem> items)
     {
@@ -247,7 +249,7 @@ public static class PickValidator
 
         var twice = groups.SelectMany(g => g.Ids).GroupBy(id => id).Where(g => g.Count() > 1).Select(g => g.Key)
             .ToHashSet(StringComparer.Ordinal);
-        return [.. groups.Where(g => g.Named && g.Ids.Count > 1 && !g.Ids.Any(twice.Contains)).Select(g => g.Ids)];
+        return [.. groups.Where(g => g.Named && g.Ids.Count is > 1 and <= MaxStoryItems && !g.Ids.Any(twice.Contains)).Select(g => g.Ids)];
     }
 
     private static Dictionary<string, int> Scores(JsonElement root, IReadOnlyDictionary<string, WindowItem> items)

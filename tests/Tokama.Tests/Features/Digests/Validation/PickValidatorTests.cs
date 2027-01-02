@@ -524,6 +524,19 @@ public sealed class PickValidatorTests
         Assert.Equal([["d", "e"]], stories);
     }
 
+    // A model that puts everything into one group must not leave one pick.
+    [Theory]
+    [InlineData(20, 1)]
+    [InlineData(21, 0)]
+    public void A_group_of_more_than_20_items_is_ignored(int size, int stories)
+    {
+        var ids = Enumerable.Range(1, size).Select(i => $"i{i}").ToArray();
+
+        var read = Run(new JsonObject { ["stories"] = new JsonArray(Story("One", ids)), ["picks"] = new JsonArray() }.ToJsonString(), Copies(_long, ids));
+
+        Assert.Equal(stories, read.Stories.Count);
+    }
+
     [Theory]
     [InlineData("{\"picks\":[]}")]
     [InlineData("{\"picks\":[],\"stories\":{}}")]
