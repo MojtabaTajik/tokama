@@ -1,5 +1,7 @@
 # Tokama
 
+**Your personal reading curator.**
+
 Tokama reads your feeds and ranks what is new against a plain-text list of what you care about. On your schedule it
 puts the picks on one page. Every pick says why it was chosen and quotes the item, and code checks that the quote is
 really there.
