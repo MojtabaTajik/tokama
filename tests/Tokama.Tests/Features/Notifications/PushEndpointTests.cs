@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -125,16 +126,35 @@ public sealed class PushEndpointTests(TestDb db) : IClassFixture<TestDb>, IDispo
         Assert.Equal(new PushDeviceRow(id, "Chrome on macOS", false, hash), Assert.Single((await PageAsync()).Devices));
     }
 
-    // The proxy ends https and speaks http to the app under its own name: the browser's address is in Origin only.
-    [Fact]
-    public async Task The_notification_opens_the_address_the_browser_is_on()
+    // The proxy ends https and speaks http to the app under its own name, and may not say so: the browser's address
+    // is in Origin.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("https")]
+    public async Task Behind_a_proxy_the_notification_opens_the_address_the_browser_is_on(string? forwardedProto)
     {
-        var client = await ClientAsync();
-        client.DefaultRequestHeaders.Host = "tokama:8080";
+        // Cookies by hand: the client's own jar would keep a Secure cookie from its http requests.
+        var client = Factory.CreateClient(
+            new WebApplicationFactoryClientOptions { BaseAddress = new Uri("http://tokama:8080"), HandleCookies = false });
+        client.DefaultRequestHeaders.Add(TestAuthHandler.HeaderName, "1");
+        if (forwardedProto is not null)
+        {
+            client.DefaultRequestHeaders.Add("X-Forwarded-Proto", forwardedProto);
+        }
 
+        using (var page = await client.GetAsync("/today", Ct))
+        {
+            client.DefaultRequestHeaders.Add("Cookie", page.Headers.GetValues("Set-Cookie").Select(c => c.Split(';')[0]));
+            client.DefaultRequestHeaders.Add("RequestVerificationToken", SignInTestClient.Token(await page.Content.ReadAsStringAsync(Ct)));
+        }
+
+        client.DefaultRequestHeaders.Add("X-Requested-With", "tokama");
+        client.DefaultRequestHeaders.Add("Origin", _site);
         await IdAsync(await AddAsync(client, Body(_browser)));
 
         Assert.Equal(_site, Assert.Single(await DevicesAsync()).SiteAddress);
+        var notification = _browser.Read(Assert.Single(_service.Requests).Body).GetProperty("notification");
+        Assert.Equal(_site + "/today", notification.GetProperty("navigate").GetString());
     }
 
     [Fact]

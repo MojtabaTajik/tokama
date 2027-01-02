@@ -53,9 +53,15 @@ public sealed class PushSendingTests(TestDb db) : IClassFixture<TestDb>, IDispos
     /// <summary>Passes until nothing is due, as the worker does.</summary>
     private static async Task RunAsync(IHost host)
     {
-        while (await InScopeAsync(host, s => s.GetRequiredService<PushRunner>().RunAsync(Ct)))
+        for (var pass = 0; pass < 20; pass++)
         {
+            if (!await InScopeAsync(host, s => s.GetRequiredService<PushRunner>().RunAsync(Ct)))
+            {
+                return;
+            }
         }
+
+        Assert.Fail("A device stays due after it was sent to.");
     }
 
     private static Task<PushPage> PageAsync(IHost host) =>
@@ -318,6 +324,7 @@ public sealed class PushSendingTests(TestDb db) : IClassFixture<TestDb>, IDispos
 
         var page = await PageAsync(host);
         Assert.NotEqual(old, page.PublicKey);
+        Assert.Empty(_service.Requests);
         Assert.True(Assert.Single(page.Devices).Stopped);
         Assert.Null((await DeviceAsync(id)).NextAttemptAt);
     }

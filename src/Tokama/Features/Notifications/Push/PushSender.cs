@@ -35,6 +35,12 @@ internal sealed class PushSender(PushKeys keys, VapidTokens tokens, SafeHttpClie
         var publicKey = await keys.PublicKeyAsync(ct);
         var authorization = await tokens.HeaderAsync(url.GetLeftPart(UriPartial.Authority), publicKey, keys.SigningKeyAsync, ct);
 
+        // Signing replaces a key that can't be read, and every device stops with it: nothing to send.
+        if (!(await keys.PublicKeyAsync(ct)).SequenceEqual(publicKey))
+        {
+            return new(PushOutcome.Gone, "key_replaced");
+        }
+
         // Apple's declarative form: Safari shows it itself, and other browsers' service workers read the same members.
         var json = JsonSerializer.SerializeToUtf8Bytes(new
         {
