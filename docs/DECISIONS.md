@@ -192,3 +192,16 @@ from several long episodes or in a script outside ASCII, is cut.
 Rejected: turning sound into text on the server, which would have to download the sound and work on it for minutes; that
 belongs in the extension, on the reader's computer. And a match by title alone, which picks the wrong episode of a show
 that repeats its names.
+
+## One story is one pick, and the model finds it
+
+Feeds report one event under different titles. The model that ranks the articles sees them all, so it first lists which
+ones report the same event, and Tokama keeps one pick for each and names the other sources. Code only checks that list:
+a doubtful group is ignored, because two stories shown as one is worse than one story shown twice. Every article of a
+group stays one click away with its title, so a wrong group can be noticed.
+
+Measured on two days of made-up articles, two runs each: before, 9 pairs of different stories were put together; after,
+none, and 95 of 98 pairs that belong together were found.
+
+Rejected: embeddings. They measure how alike two texts are, and two flaws in one product read very much alike. They
+would also need a second model or a second provider.
