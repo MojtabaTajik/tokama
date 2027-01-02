@@ -147,7 +147,8 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
             join item in db.Items on pick.ItemId equals (long?)item.Id
             where item.CanonicalUrl != null
             select item.CanonicalUrl;
-        // Stored as the feed wrote them, so each is brought to the form that items are compared by.
+        // Stored as the feed wrote them, so each is brought to the form that items are compared by. They are only ever
+        // more, so they go to the database as one parameter and not one each.
         var named = await db.Picks.AsNoTracking().Select(p => p.AlsoCovered).ToListAsync(ct);
         var alsoPicked = named.SelectMany(links => links).Select(link => ItemUrl.CanonicalOf(link.Url)).OfType<string>()
             .Distinct(StringComparer.Ordinal).ToList();
@@ -155,7 +156,7 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
         var candidates = db.Items.FromSql($"SELECT * FROM items WHERE published_at >= first_seen_at - {_maxAgeWhenSeen}")
             .Where(i => i.FirstSeenAt >= start && i.FirstSeenAt < end
                 && !sent.Any(s => s.ItemId == i.Id)
-                && (i.CanonicalUrl == null || (!picked.Contains(i.CanonicalUrl) && !alsoPicked.Contains(i.CanonicalUrl))));
+                && (i.CanonicalUrl == null || (!picked.Contains(i.CanonicalUrl) && !EF.Parameter(alsoPicked).Contains(i.CanonicalUrl))));
 
         // Feed by feed, through the index on its rows, so that only the newest of a loud one are read. Newest as
         // WindowSelector orders them.

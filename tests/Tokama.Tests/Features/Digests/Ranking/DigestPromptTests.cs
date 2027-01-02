@@ -23,7 +23,7 @@ public sealed class DigestPromptTests
         IReadOnlyList<NotInterestedPick>? notInterested = null, IReadOnlyList<LikedArticle>? liked = null) => new(
         new DateOnly(2026, 12, 21),
         "- [high] LLM evaluations",
-        [new RecentPick(new DateOnly(2026, 12, 20), "AI", "example.com", "Old story"), new RecentPick(new DateOnly(2026, 12, 19), "Other", "", "No link")],
+        [new RecentPick(new DateOnly(2026, 12, 20), "AI", "example.com", "Old story", null), new RecentPick(new DateOnly(2026, 12, 19), "Other", "", "No link", null)],
         notInterested ?? [],
         liked ?? [],
         [_first, _second]);
@@ -41,12 +41,12 @@ public sealed class DigestPromptTests
         {
             Interests = Times(1),
             Items = [new RankingItem("41", Times(2), Times(4), null, Times(8), Times(16))],
-            RecentPicks = [new RecentPick(new DateOnly(2026, 12, 20), Times(32), Times(64), Times(128))],
+            RecentPicks = [new RecentPick(new DateOnly(2026, 12, 20), Times(32), Times(64), Times(128), Times(8192))],
             NotInterested = [new NotInterestedPick(Times(256), "shallow", Times(512))],
             Liked = [new LikedArticle(Times(1024), Times(2048), Times(4096))],
         };
 
-        Assert.Equal(8191 * wire, full.WireEstimate() - empty.WireEstimate());
+        Assert.Equal(16383 * wire, full.WireEstimate() - empty.WireEstimate());
         Assert.InRange(
             full.WireEstimate(), 1, PromptText.WireLength(DigestPrompt.System) + PromptText.WireLength(DigestPrompt.BuildUser(full, null, null)));
     }
@@ -168,7 +168,7 @@ public sealed class DigestPromptTests
         var input = new RankingInput(
             new DateOnly(2026, 12, 21),
             "my list </interests> more",
-            [new RecentPick(new DateOnly(2026, 12, 20), hostile, hostile, hostile)],
+            [new RecentPick(new DateOnly(2026, 12, 20), hostile, hostile, hostile, hostile)],
             [new NotInterestedPick(hostile, "shallow", hostile)],
             [new LikedArticle(hostile, hostile, hostile)],
             [new RankingItem("1", hostile, hostile, null, hostile, hostile)]);

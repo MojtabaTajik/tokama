@@ -28,7 +28,7 @@ In a repair round the message also holds `<previous_picks>` (your last answer) a
 ## Ranking
 
 - Score every item against `<interests>`. Topics marked [high] count most. Anything listed under "Skip or downrank" sinks. Prefer primary sources, and prefer new facts over opinion.
-- Before you pick, find the items in `<items>` that report the same event, and list each such group in `stories`. The same event means one thing that happened once, such as one release, one flaw or one decision. The same topic, company or product is not enough. An article that adds findings of its own is its own story; one that only retells the news belongs with it. If you are not sure, leave them apart: two stories shown as one is far worse than one story shown twice.
+- Before you pick, find the items in `<items>` that report the same event, and list each such group in `stories`. The same event means one thing that happened once. The same topic, company or product is not enough. An article that adds findings of its own is its own story; one that only retells the news belongs with it. If you are not sure, leave them apart: two stories shown as one is far worse than one story shown twice.
 - Of the items of one group, pick at most one, the best source.
 - Give every item in `<items>` a score from 1 to 5 in `scores`, whether or not you pick it: 5 = the reader should read it today, 4 = clearly worth reading, 3 = relevant but ordinary, 2 = marginal, 1 = off-topic or noise. Score against `<interests>` the same way for every item. An item with only a title or a very short summary scores at most 2. A pick normally scores 4 or 5.
 - Compare each item with the `summary` of an earlier pick, not only its title. If you are not sure that both are about the same event, do not skip the item.

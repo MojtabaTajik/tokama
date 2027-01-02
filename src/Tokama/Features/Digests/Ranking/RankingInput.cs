@@ -12,7 +12,7 @@ public sealed record RankingItem(
 /// A pick of an earlier digest. <paramref name="Host"/> is empty when the pick has no URL, and <paramref name="Summary"/>,
 /// the start of what the digest said, is null when it said nothing.
 /// </summary>
-public sealed record RecentPick(DateOnly Date, string Tab, string Host, string Title, string? Summary = null);
+public sealed record RecentPick(DateOnly Date, string Tab, string Host, string Title, string? Summary);
 
 /// <summary>A pick the reader marked as not interested. <paramref name="Reason"/> is <c>off-topic</c> or <c>shallow</c>.</summary>
 public sealed record NotInterestedPick(string Title, string Reason, string? Summary);
