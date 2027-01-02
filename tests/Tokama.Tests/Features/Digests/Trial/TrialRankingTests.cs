@@ -118,17 +118,36 @@ public sealed class TrialRankingTests(DatabaseFixture databases) : DigestTestBas
 
         var outcome = await RunAsync(harness, _request);
 
-        // 7 names nothing from the stack and 8 has too little text: a digest would leave them out too. 2 is listed
-        // once, as the pick that passed.
+        // 7 names nothing from the stack and takes one of the two places, so 4 takes the other. 8 has too little text: a
+        // digest would leave it out too. 2 is listed once, as the pick that passed.
         Assert.Equal(
             [
                 new TrialPick(1, DigestAnswers.Topic), new TrialPick(2, DigestAnswers.Topic), new TrialPick(3, null),
                 new TrialPick(4, null), new TrialPick(5, DigestAnswers.Topic), new TrialPick(6, DigestAnswers.Topic),
+                new TrialPick(7, "Exploited vulnerabilities that affect Kubernetes"),
             ],
             outcome.Picks!);
         Assert.Single(harness.Handler.Requests);
         Assert.Null(outcome.ErrorKind);
         Assert.True(outcome.CostUsd > 0);
+    }
+
+    // A pick refused for its form must not get a third place next to two picks from outside the stack.
+    [Fact]
+    public async Task Picks_outside_the_stack_leave_no_place_for_an_exceptional_one_refused_for_its_form()
+    {
+        await DigestWorld.CreateAsync(Db);
+        const string stack = "Exploited vulnerabilities that affect Kubernetes";
+        var withoutReason = DigestAnswers.Pick("3", rule: "exceptional");
+        using var harness = DigestHarness.Create(Db,
+        [
+            DigestHarness.Answer(DigestAnswers.Json(
+                DigestAnswers.Pick("1", rule: stack), DigestAnswers.Pick("2", rule: stack), withoutReason)),
+        ]);
+
+        var outcome = await RunAsync(harness, _request);
+
+        Assert.Equal([new TrialPick(1, stack), new TrialPick(2, stack)], outcome.Picks!);
     }
 
     // Whether each exceptional pick, in turn, gives the reason it needs.
