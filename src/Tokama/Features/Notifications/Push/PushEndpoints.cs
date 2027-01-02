@@ -27,19 +27,21 @@ internal static class PushEndpoints
 
     public static void Map(IEndpointRouteBuilder endpoints)
     {
-        var devices = endpoints.MapGroup("/api/push/devices")
-            .AddEndpointFilter(async (context, next) =>
-            {
-                var request = context.HttpContext.Request;
-                return request.Headers["X-Requested-With"] != "tokama" || CrossSite.FromAnotherSite(request)
-                    ? Results.BadRequest()
-                    : await next(context);
-            })
-            .WithMetadata(new RequestSizeLimitAttribute(_maxBodyBytes));
-        devices.MapPost("", Add).RequireAntiforgery();
-        devices.MapPost("/{id:long}/test", Test).RequireAntiforgery();
-        devices.MapDelete("/{id:long}", Remove).RequireAntiforgery();
+        var devices = endpoints.MapGroup("/api/push/devices").WithMetadata(new RequestSizeLimitAttribute(_maxBodyBytes));
+        OwnPageOnly(devices.MapPost("", Add));
+        OwnPageOnly(devices.MapPost("/{id:long}/test", Test));
+        OwnPageOnly(devices.MapDelete("/{id:long}", Remove));
     }
+
+    // The token first: filters run in the order they are added.
+    private static void OwnPageOnly(RouteHandlerBuilder route) =>
+        route.RequireAntiforgery().AddEndpointFilter(async (context, next) =>
+        {
+            var request = context.HttpContext.Request;
+            return request.Headers["X-Requested-With"] != "tokama" || CrossSite.FromAnotherSite(request)
+                ? Results.BadRequest()
+                : await next(context);
+        });
 
     private static async Task<IResult> Add(
         PushDeviceRequest body, HttpContext context, PushDeviceStore store, PushSender sender, CancellationToken ct)
