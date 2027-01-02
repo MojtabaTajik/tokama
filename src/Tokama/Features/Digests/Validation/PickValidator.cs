@@ -122,10 +122,7 @@ public static class PickValidator
         }
         else
         {
-            var want = hasRule ? TextNorm.Norm(rule).TrimEnd('.', ' ') : null;
-            var topic = want is null
-                ? null
-                : interests.Topics.FirstOrDefault(t => TextNorm.Norm(t.Name).TrimEnd('.', ' ') == want);
+            var topic = hasRule ? Named(rule, interests.Topics) : null;
             if (topic is null)
             {
                 return Fail(RejectionKinds.UnknownRule,
@@ -180,6 +177,28 @@ public static class PickValidator
         }
 
         return new Checked(null, weight, ruleName, tab, reason);
+    }
+
+    /// <summary>
+    /// The topic a pick means by its rule: the one of that name, or else the only one it fits as the whole interest
+    /// line ("name: what it covers") or as the start of a name up to a comma. Null when none or several fit.
+    /// </summary>
+    private static InterestTopic? Named(string rule, IReadOnlyList<InterestTopic> topics)
+    {
+        static string Key(string text) => TextNorm.Norm(text).TrimEnd('.', ' ');
+
+        var want = Key(rule);
+        if (topics.FirstOrDefault(t => Key(t.Name) == want) is { } exact)
+        {
+            return exact;
+        }
+
+        var beforeColon = Key(rule.Split(':')[0]);
+        var fits = topics
+            .Where(t => Key(t.Name) == beforeColon || Key(t.Name).StartsWith(want + ",", StringComparison.Ordinal))
+            .Take(2)
+            .ToList();
+        return fits.Count == 1 ? fits[0] : null;
     }
 
     private static AcceptedPick Build(JsonElement pick, string id, int rank, Checked check)

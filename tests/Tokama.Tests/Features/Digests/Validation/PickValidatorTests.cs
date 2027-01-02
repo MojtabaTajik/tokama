@@ -135,6 +135,32 @@ public sealed class PickValidatorTests
         Assert.Equal(["0:b2:unknown_rule"], Rej(r));
     }
 
+    private const string _linesMd =
+        "- [high] Software supply chain: malicious packages and stolen signing keys\n"
+        + "- [high] Outages and natural disasters, above all those that take down cloud regions or data centres\n"
+        + "- [med] Business of technology companies: layoffs, acquisitions, fines and court rulings\n"
+        + "- [med] Databases, the relational ones\n"
+        + "- [med] Databases, the other ones\n";
+
+    // The wording of recorded answers: the whole line for a name before a colon, and the start of a name before a comma.
+    [Theory]
+    [InlineData("Software supply chain: malicious packages and stolen signing keys", "Software supply chain")]
+    [InlineData("Business of technology companies: layoffs, acquisitions, fines and court rulings", "Business of technology companies")]
+    [InlineData("Outages and natural disasters", "Outages and natural disasters, above all those that take down cloud regions or data centres")]
+    [InlineData("software supply chain.", "Software supply chain")]
+    [InlineData("Outages and natural", null)] // not up to a comma
+    [InlineData("Software supply chain of chips", null)]
+    [InlineData("Databases", null)] // fits two
+    [InlineData(": malicious packages", null)]
+    [InlineData("", null)]
+    public void A_rule_written_longer_or_shorter_counts_when_it_fits_exactly_one_topic(string written, string? topic)
+    {
+        var r = RunOne(Pick("b2", written, _ev), _linesMd);
+
+        Assert.Equal(topic is null ? [] : [topic], r.Picks.Select(p => p.Rule));
+        Assert.Equal(topic is null ? 1 : 0, r.Rejections.Count(x => x.Kind == RejectionKinds.UnknownRule));
+    }
+
     [Fact]
     public void The_vulnerability_rule_needs_a_term_from_the_stack_in_the_source()
     {
