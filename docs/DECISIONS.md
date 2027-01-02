@@ -46,8 +46,8 @@ Your vulnerability interest is for what touches the software in your "Production
 and words miss: an article about "the kernel" concerns a Linux user and may never say Linux. A word in another article on
 the same story counts too. Beyond that, up to two picks of a
 digest may name none of the words. They share these two places with the "exceptional" picks, so no more unchecked picks
-get in than those two. Any further one is refused, and the model is not asked again for it alone, because each further
-call costs money. Every other kind of refused pick is still sent back.
+get in than those two. A pick of either kind that finds both places taken is refused, and the model is not asked again
+only for such picks, because each further call costs money. A pick refused for any other reason is still sent back.
 
 ## The model has no tools
 
