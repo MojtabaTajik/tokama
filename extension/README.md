@@ -43,7 +43,7 @@ Two other places are asked for something, and get nothing about the reader beyon
 
 - **The sound's own site**, for the sound, as when the reader plays it: no cookies, no referrer. Where the site does not
   let the extension read it, Chrome asks the reader first, once for each site.
-- **Hugging Face**, once, for the listening model (see below).
+- **Hugging Face**, for the listening model, once for each group of languages (see below).
 
 A normal opening of the popup sends nothing. It does read the page in the tab, to find the sounds on it.
 
@@ -60,19 +60,20 @@ finished text that Tokama doesn't take stays until **Try again** succeeds or the
 ## The speech recognizer
 
 `recognizer/tinyasr.wasm` is [TinyASR](https://github.com/dkaraush/tinyasr) (Apache-2.0), built from commit
-`82df8aaa266baacd80f54f80459028dd24e55b31` by `.github/scripts/build-recognizer.sh` with Rust 1.101.0. The script gives
+`1aeee83863b9fd795a8b994965d379735dfdab67` by `.github/scripts/build-recognizer.sh` with Rust 1.101.0. The script gives
 the same bytes from an empty folder, SHA-256:
 
-    66b4493c642d3ef57a96c83342592c3ddc464982d30dac5cf690646c5bdfc64a
+    b3771dea8ef92f42b11128c82bcc7b5ac24fb479bd389dccaf34a27d293d9496
 
 It computes and nothing else: it cannot reach the network, the page or a file, and `engine.js` gives it one function,
 the clock. A test fails when the file is not the one named here. The policy in `manifest.json` allows WebAssembly from
 the extension's own files (`wasm-unsafe-eval`), and no script from anywhere else.
 
-Its **model** is data, not code: files that TinyASR's authors publish on Hugging Face, fetched on the first episode
-(about 38 MB, and about 32 MB more for French and German), each checked against the size and SHA-256 in
-`recognizer/models.js` and kept in the extension's storage. Chrome may delete it when the disk is full; it is then
-fetched again.
+Its **model** is data, not code: files that TinyASR's authors publish on Hugging Face, fetched when an
+episode first needs them: about 6 MB for every language, and one file for each group of languages, about 35 MB for
+English, 32 MB for Spanish, Italian and Portuguese, and 32 MB for French and German. Each is checked against the size
+and SHA-256 in `recognizer/models.js` and kept in the extension's storage. Chrome may delete it when the disk is full; it
+is then fetched again.
 
 ## Files
 

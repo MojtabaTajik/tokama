@@ -96,7 +96,7 @@ public sealed class ExtensionEpisodePopupTests(BrowserFixture browser) : IClassF
     {
         { "looking", "{}", "Looking for a transcript…", "" },
         { "running", """{"phase":"sound"}""", "Getting ready", "Keep the browser open." },
-        { "running", """{"phase":"model","done":14000000,"total":38016698}""", "Getting ready: 14 of 38 MB", "Only the first time. Keep the browser open." },
+        { "running", """{"phase":"model","done":14000000,"total":41185316}""", "Getting ready: 14 of 41 MB", "Only the first time. Keep the browser open." },
         { "running", """{"phase":"text","done":750,"total":3100}""", "Transcribing: 12 of 52 min", "You can close this window. Keep the browser open until it is done." },
         { "sending", "{}", "Saving…", "Keep the browser open." },
         { "saved", """{"ready":true}""", "Saved", "The podcast had a transcript ready." },

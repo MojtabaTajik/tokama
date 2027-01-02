@@ -55,7 +55,8 @@ async function prepare() {
   // The size of what is still to fetch, as far as it is known before the language: the helpers and one language file.
   const missing = [];
   for (const name of HELPERS) if (!(await kept(name))) missing.push(name);
-  if (!(await kept(PACK.en)) && !(await kept(PACK.fr))) missing.push(PACK.en);
+  const packs = await Promise.all([...new Set(Object.values(PACK))].map(kept));
+  if (!packs.includes(true)) missing.push(PACK.en);
   fetched = { done: 0, total: missing.reduce((sum, name) => sum + FILES[name][0], 0) };
   helpers = { vad: await fetchModel(HELPERS[0]), tinylid: await fetchModel(HELPERS[1]) };
 }

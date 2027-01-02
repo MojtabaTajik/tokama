@@ -21,11 +21,15 @@ public sealed class ExtensionRecognizerTests
     }
 
     [Fact]
-    public async Task Each_model_file_has_its_size_and_hash_and_one_commit()
+    public async Task Each_model_file_has_its_size_hash_and_commit()
     {
         var models = await File.ReadAllTextAsync(ExtensionFiles.Path("recognizer/models.js"), Ct);
 
-        Assert.Equal(4, Regex.Count(models, @"'[a-z0-9_.-]+\.gz': \[[0-9]+, '[0-9a-f]{64}'\]"));
-        Assert.Matches("https://huggingface.co/TelegramMessenger/TinyASR/resolve/[0-9a-f]{40}/models/", models);
+        // A commit, never a branch: what is fetched does not change under the extension.
+        var commits = Regex.Matches(models, "const ([A-Z]+) = '[0-9a-f]{40}';").Select(match => match.Groups[1].Value);
+        var files = Regex.Matches(models, @"'[a-z0-9_.-]+\.gz': \[[0-9]+, '[0-9a-f]{64}', ([A-Z]+)\]");
+        Assert.Equal(5, files.Count);
+        Assert.All(files, file => Assert.Contains(file.Groups[1].Value, commits));
+        Assert.Contains("https://huggingface.co/TelegramMessenger/TinyASR/resolve/${FILES[name][2]}/models/", models, StringComparison.Ordinal);
     }
 }

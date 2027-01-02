@@ -1,0 +1,203 @@
+{
+  "level": 1,
+  "steps": [
+    {
+      "name": "connect",
+      "method": "POST",
+      "path": "/api/saves/connection",
+      "headers": {
+        "Authorization": "Bearer {text}",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "browser": "Google Chrome",
+        "system": "macOS"
+      },
+      "status": 200,
+      "answer": {
+        "code": "{code}"
+      }
+    },
+    {
+      "name": "save a page",
+      "method": "POST",
+      "path": "/api/saves",
+      "headers": {
+        "Authorization": "Bearer {code}",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "url": "https://example.org/article",
+        "title": "An article",
+        "text": "The team measured tail latency for a week and the median fell by half after the change. The team measured tail latency for a week and the median fell by half after the change. The team measured tail latency for a week and the median fell by half after the change. ",
+        "kind": "page"
+      },
+      "status": 201,
+      "answer": {
+        "id": "{id}",
+        "state": "saved"
+      }
+    },
+    {
+      "name": "save the page again",
+      "method": "POST",
+      "path": "/api/saves",
+      "headers": {
+        "Authorization": "Bearer {code}",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "url": "https://example.org/article",
+        "title": "An article",
+        "text": "The team measured tail latency for a week and the median fell by half after the change. The team measured tail latency for a week and the median fell by half after the change. The team measured tail latency for a week and the median fell by half after the change. ",
+        "kind": "page"
+      },
+      "status": 200,
+      "answer": {
+        "state": "already_saved"
+      }
+    },
+    {
+      "name": "save a video",
+      "method": "POST",
+      "path": "/api/saves",
+      "headers": {
+        "Authorization": "Bearer {code}",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "url": "https://www.youtube.com/watch?v=abcdefghijk",
+        "title": "A video",
+        "segments": [
+          {
+            "t": 0,
+            "text": "The team measured tail latency for a week and the median fell by half after the change. "
+          },
+          {
+            "t": 30,
+            "text": "The team measured tail latency for a week and the median fell by half after the change. The team measured tail latency for a week and the median fell by half after the change. "
+          }
+        ],
+        "kind": "video"
+      },
+      "status": 201,
+      "answer": {
+        "id": "{id}",
+        "state": "saved"
+      }
+    },
+    {
+      "name": "ask about an episode",
+      "method": "POST",
+      "path": "/api/saves/episodes",
+      "headers": {
+        "Authorization": "Bearer {code}",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "url": "https://show.example/p/easy-miles",
+        "sound": "http://sound.example/200.mp3",
+        "title": "Why easy miles make you faster"
+      },
+      "status": 200,
+      "answer": {
+        "state": "no_transcript"
+      }
+    },
+    {
+      "name": "save an episode",
+      "method": "POST",
+      "path": "/api/saves/episodes",
+      "headers": {
+        "Authorization": "Bearer {code}",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "url": "https://show.example/p/easy-miles",
+        "sound": "http://sound.example/200.mp3",
+        "title": "Why easy miles make you faster",
+        "duration": 5,
+        "segments": [
+          {
+            "t": 0,
+            "text": "made up words made up words made up words made up words made up words made up words made up words made up words made up words made up words made up words made up words made up words made up words made up words made up words made up words made up words made up words made up words"
+          }
+        ]
+      },
+      "status": 201,
+      "answer": {
+        "id": "{id}",
+        "state": "saved"
+      }
+    },
+    {
+      "name": "save a link",
+      "method": "POST",
+      "path": "/api/saves",
+      "headers": {
+        "Authorization": "Bearer {code}",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "url": "https://example.org/link",
+        "title": "A link",
+        "kind": "page",
+        "text": ""
+      },
+      "status": 201,
+      "answer": {
+        "id": "{id}",
+        "state": "saved"
+      }
+    },
+    {
+      "name": "undo",
+      "method": "DELETE",
+      "path": "/api/saves/{id}",
+      "headers": {
+        "Authorization": "Bearer {code}"
+      },
+      "status": 204
+    },
+    {
+      "name": "reconnect",
+      "method": "POST",
+      "path": "/api/saves/connection",
+      "headers": {
+        "Authorization": "Bearer {code}",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "browser": "Google Chrome",
+        "system": "macOS"
+      },
+      "status": 204
+    },
+    {
+      "name": "connect again",
+      "method": "POST",
+      "path": "/api/saves/connection",
+      "headers": {
+        "Authorization": "Bearer {text2}",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "browser": "Google Chrome",
+        "system": "macOS"
+      },
+      "status": 200,
+      "answer": {
+        "code": "{second}"
+      }
+    },
+    {
+      "name": "disconnect",
+      "method": "DELETE",
+      "path": "/api/saves/connection",
+      "headers": {
+        "Authorization": "Bearer {code}"
+      },
+      "status": 204
+    }
+  ]
+}
