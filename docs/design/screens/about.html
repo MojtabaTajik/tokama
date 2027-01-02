@@ -55,8 +55,25 @@ addEventListener('load', () => {
       <div class="page">
   <div class="page__head">
   <h1>About</h1>
-  <p class="page__lead">This is Tokama 1.4.0, running on your own machine.</p>
 </div>
+<section class="page__section">
+  <div class="u-cluster">
+    <img alt="" class="mascot updates__mascot" height="129" src="../../../src/Tokama/wwwroot/shared/mascot.svg" width="128">
+    <div>
+      <p class="card__title">Tokama 1.4.0</p>
+      <p class="u-muted">Your personal reading curator</p>
+    </div>
+  </div>
+    <details class="disclosure">
+      <summary class="disclosure__summary"><span>What’s new in 1.4.0</span><svg aria-hidden="true" class="icon disclosure__icon" focusable="false" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></summary>
+      <div class="disclosure__body"><div class="updates__notes"><p class="updates__notes-text">You can now save podcast episodes, and read them.</p><h3 class="updates__notes-title">Also new</h3><ul class="updates__notes-list"><li>Lengths from an hour on now read in hours.</li></ul></div></div>
+    </details>
+  <div class="u-cluster">
+    <a class="button button--quiet button--sm" href="https://tokama.ai" rel="noopener noreferrer"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>tokama.ai</a>
+    <a class="button button--quiet button--sm" href="https://tokama.example/source" rel="noopener noreferrer"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>Code on GitHub</a>
+    <a class="button button--quiet button--sm" href="https://tokama.example/source/issues" rel="noopener noreferrer"><svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 24 24"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>Report a problem</a>
+  </div>
+</section>
 <section class="card">
       <div class="u-cluster">
         <h2 class="card__title">You have the newest version</h2>
@@ -127,7 +144,6 @@ addEventListener('load', () => {
     <button class="button button--primary" type="submit">Save</button>
   </div>
 </form>
-<p class="page__note">Tokama is open source. <a href="https://tokama.example/source" rel="noopener noreferrer">The code and every release are on GitHub</a>.</p>
 
 
 </div>

@@ -440,6 +440,21 @@ public sealed class UpdateCheckTests(TestDb db) : IClassFixture<TestDb>, IAsyncL
     }
 
     [Fact]
+    public async Task An_update_asks_again_at_once_only_when_its_version_was_not_listed()
+    {
+        // The answer lists 1.5.0 and no other. The clock stands still: no request is due by the day.
+        (string Runs, int Requests)[] starts = [("1.4.2", 1), ("1.5.0", 1), ("1.6.0", 2), ("1.6.0", 2)];
+
+        foreach (var (runs, requests) in starts)
+        {
+            await using var factory = App(version: runs);
+            await RunAsync(factory);
+
+            Assert.Equal(requests, _server.Requests);
+        }
+    }
+
+    [Fact]
     public async Task The_worker_checks_when_the_app_starts()
     {
         using var host = TestHosts.BuildDigest(db.ConnectionString, configure: builder =>

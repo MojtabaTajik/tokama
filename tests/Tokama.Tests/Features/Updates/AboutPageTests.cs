@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Tokama.Features.Updates;
 using Tokama.Shared.Data.Entities;
 using Tokama.Shared.Versioning;
 using Tokama.Tests.Infrastructure;
@@ -89,6 +90,47 @@ public sealed partial class AboutPageTests(TestDb db) : IClassFixture<TestDb>, I
         Assert.DoesNotContain("nav__version", html, StringComparison.Ordinal);
         Assert.Contains("built from the source without a version number, so it doesn’t look for new versions.", card, StringComparison.Ordinal);
         Assert.DoesNotContain("It looks once a day.", card, StringComparison.Ordinal);
+        var top = Top().Match(html).Value;
+        Assert.Contains("<p class=\"card__title\">Tokama</p>", top, StringComparison.Ordinal);
+        Assert.DoesNotContain("What’s new", top, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    // Known: folded on the page. Unknown: a link to the release, also with the check off. A newer one out: neither.
+    [InlineData("known", true, false)]
+    [InlineData("the last check failed", true, false)]
+    [InlineData("a release without a text", false, true)]
+    [InlineData("never answered", false, true)]
+    [InlineData("off", false, true)]
+    [InlineData("a newer one out", false, false)]
+    public async Task The_top_says_what_is_new_in_the_version_that_runs(string state, bool folded, bool linked)
+    {
+        if (state != "never answered")
+        {
+            var mine = ("1.4.2", state == "a release without a text" ? "" : "Mine.");
+            await ReleasedAsync(state == "a newer one out" ? [mine, ("1.5.0", "Theirs.")] : [mine]);
+        }
+
+        await ChangeRowAsync(row =>
+        {
+            row.CheckEnabled = state != "off";
+            row.AnsweredAt = state == "never answered" ? null : _now;
+            row.FailedAt = state is "never answered" or "the last check failed" ? _now : null;
+        });
+        await using var factory = App();
+        using var client = await ClientAsync(factory);
+
+        var top = Top().Match(await GetAsync(client, _page)).Value;
+
+        Assert.Contains("<p class=\"card__title\">Tokama 1.4.2</p>", top, StringComparison.Ordinal);
+        Assert.Equal(folded, top.Contains("<details class=\"disclosure\">", StringComparison.Ordinal));
+        Assert.Equal(folded, top.Contains("Mine.", StringComparison.Ordinal));
+        Assert.DoesNotContain("Theirs.", top, StringComparison.Ordinal);
+        Assert.Equal(folded || linked, top.Contains("What’s new in 1.4.2", StringComparison.Ordinal));
+        string[] links = [ReleaseNotes.SiteUrl, SourceRepo.Url, SourceRepo.IssuesUrl];
+        Assert.Equal(
+            linked ? [SourceRepo.ReleaseUrl(AppVersion.Parse("1.4.2")!), .. links] : links,
+            Regex.Matches(top, "href=\"([^\"]+)\"").Select(m => m.Groups[1].Value));
     }
 
     [Theory]
@@ -473,6 +515,9 @@ public sealed partial class AboutPageTests(TestDb db) : IClassFixture<TestDb>, I
         change(await context.UpdateStates.SingleAsync(Ct));
         await context.SaveChangesAsync(Ct);
     }
+
+    [GeneratedRegex("<section class=\"page__section\">.*?</section>", RegexOptions.Singleline, 5000)]
+    private static partial Regex Top();
 
     [GeneratedRegex("<section class=\"card\">.*?</section>", RegexOptions.Singleline, 5000)]
     private static partial Regex Card();

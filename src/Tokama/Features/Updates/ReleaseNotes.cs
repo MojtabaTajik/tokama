@@ -30,6 +30,11 @@ internal sealed record NotesCodeBlock(string Code) : NotesBlock;
 /// </summary>
 internal static class ReleaseNotes
 {
+    /// <summary>The project's own site. The only place in the code that names it.</summary>
+    internal const string SiteHost = "tokama.ai";
+
+    internal const string SiteUrl = "https://" + SiteHost;
+
     private static readonly Uri _repo = new(SourceRepo.Url);
 
     public static IReadOnlyList<NotesBlock> Parse(string notes)
@@ -129,7 +134,7 @@ internal static class ReleaseNotes
     }
 
     /// <summary>
-    /// An https address of our repository (<see cref="SourceRepo"/>) or on tokama.ai, written in its plain form. Anything that
+    /// An https address of our repository (<see cref="SourceRepo"/>) or on <see cref="SiteHost"/>, written in its plain form. Anything that
     /// <see cref="Uri"/> would rewrite (upper case in the host, "..", a default port) is not one.
     /// </summary>
     public static bool IsOurs(string address) =>
@@ -141,7 +146,7 @@ internal static class ReleaseNotes
         // Uri sees no user in "https://@host", so the host also has to come straight after the slashes.
         && address.StartsWith("https://" + uri.Host, StringComparison.Ordinal)
         && uri.IsDefaultPort
-        && (uri.Host == "tokama.ai"
+        && (uri.Host == SiteHost
             || (uri.Host == _repo.Host
                 && (uri.AbsolutePath == _repo.AbsolutePath
                     || uri.AbsolutePath.StartsWith(_repo.AbsolutePath + "/", StringComparison.Ordinal))));

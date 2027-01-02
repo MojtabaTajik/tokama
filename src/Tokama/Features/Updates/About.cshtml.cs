@@ -49,6 +49,12 @@ public sealed class AboutModel(TokamaDbContext db, AppVersion running, TimeProvi
     public AppVersion? Newer { get; private set; }
 
     /// <summary>
+    /// What the release says about the version that runs. Null when that is not known, with the check off, and with a
+    /// newer version out, whose releases stand here instead.
+    /// </summary>
+    public string? RunningNotes { get; private set; }
+
+    /// <summary>
     /// On <see cref="UpdateCard.Newer"/>, the releases since the version that runs, the newest first. Empty while the
     /// newer version is known from before the releases were kept.
     /// </summary>
@@ -109,6 +115,12 @@ public sealed class AboutModel(TokamaDbContext db, AppVersion running, TimeProvi
                         r.Release.Notes)),
             ];
             MoreOnGitHub = State.MoreReleases && Releases.Count > 0 && Releases.Count == stored.Count;
+        }
+        else if (Card != UpdateCard.Off)
+        {
+            var version = running.ToString();
+            var notes = await db.Releases.Where(r => r.Version == version).Select(r => r.Notes).SingleOrDefaultAsync(ct);
+            RunningNotes = string.IsNullOrWhiteSpace(notes) ? null : notes;
         }
     }
 
