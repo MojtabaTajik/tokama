@@ -39,6 +39,7 @@ public sealed class SecretUseTests
                 "Tokama.Features.ApiKeys.ApiKeySource",
                 "Tokama.Features.ApiKeys.IndexModel",
                 "Tokama.Features.Notifications.MailAccountStore",
+                "Tokama.Features.Notifications.Push.PushKeys",
                 "Tokama.Shared.Email.SmtpEmailSender",
                 "Tokama.Shared.Hosting.TokamaHost",
                 "Tokama.Shared.Secrets.SecretProtector",
@@ -49,9 +50,9 @@ public sealed class SecretUseTests
                 .Order(StringComparer.Ordinal));
 
     [global::Xunit.Fact]
-    public void Only_the_API_key_source_and_the_mail_sender_read_a_stored_secret() =>
+    public void Only_the_API_key_source_the_mail_sender_and_the_push_keys_read_a_stored_secret() =>
         global::Xunit.Assert.Equal(
-            ["Tokama.Features.ApiKeys.ApiKeySource", "Tokama.Shared.Email.SmtpEmailSender"],
+            ["Tokama.Features.ApiKeys.ApiKeySource", "Tokama.Features.Notifications.Push.PushKeys", "Tokama.Shared.Email.SmtpEmailSender"],
             Callers(method => method.Name == nameof(ISecretProtector.Unprotect)
                 && typeof(ISecretProtector).IsAssignableFrom(method.DeclaringType)));
 

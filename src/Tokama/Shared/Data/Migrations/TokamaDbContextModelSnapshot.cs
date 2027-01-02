@@ -1016,7 +1016,8 @@ namespace Tokama.Shared.Data.Migrations
                                 .IsRequired()
                                 .HasJsonPropertyName("details");
 
-                            b1.Property<int>("Kind")
+                            b1.Property<string>("Kind")
+                                .IsRequired()
                                 .HasJsonPropertyName("kind");
 
                             b1.Property<string>("NewDetails")
@@ -1642,6 +1643,116 @@ namespace Tokama.Shared.Data.Migrations
                     b.ToTable("pick_states", (string)null);
                 });
 
+            modelBuilder.Entity("Tokama.Shared.Data.Entities.PushDevice", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("attempts");
+
+                    b.Property<byte[]>("Auth")
+                        .IsRequired()
+                        .HasColumnType("BLOB")
+                        .HasColumnName("auth");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("DigestId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("digest_id");
+
+                    b.Property<long?>("EndedAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("ended_at");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("endpoint");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("last_error");
+
+                    b.Property<long?>("LastSentAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("last_sent_at");
+
+                    b.Property<long?>("LockedUntil")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("locked_until");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.Property<long?>("NextAttemptAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("next_attempt_at");
+
+                    b.Property<byte[]>("P256dh")
+                        .IsRequired()
+                        .HasColumnType("BLOB")
+                        .HasColumnName("p256dh");
+
+                    b.Property<string>("SiteAddress")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("site_address");
+
+                    b.Property<long>("TurnedOnAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("turned_on_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_push_devices");
+
+                    b.HasIndex("DigestId")
+                        .HasDatabaseName("ix_push_devices_digest_id");
+
+                    b.HasIndex("Endpoint")
+                        .IsUnique()
+                        .HasDatabaseName("ix_push_devices_endpoint");
+
+                    b.ToTable("push_devices", (string)null);
+                });
+
+            modelBuilder.Entity("Tokama.Shared.Data.Entities.PushKey", b =>
+                {
+                    b.Property<short>("Id")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("created_at");
+
+                    b.Property<byte[]>("PrivateKey")
+                        .IsRequired()
+                        .HasColumnType("BLOB")
+                        .HasColumnName("private_key");
+
+                    b.Property<byte[]>("PublicKey")
+                        .IsRequired()
+                        .HasColumnType("BLOB")
+                        .HasColumnName("public_key");
+
+                    b.HasKey("Id")
+                        .HasName("pk_push_key");
+
+                    b.ToTable("push_key", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_push_key_one_row", "id = 1");
+                        });
+                });
+
             modelBuilder.Entity("Tokama.Shared.Data.Entities.Quiz", b =>
                 {
                     b.Property<long>("Id")
@@ -2212,6 +2323,15 @@ namespace Tokama.Shared.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_pick_states_picks_pick_id");
+                });
+
+            modelBuilder.Entity("Tokama.Shared.Data.Entities.PushDevice", b =>
+                {
+                    b.HasOne("Tokama.Shared.Data.Entities.Digest", null)
+                        .WithMany()
+                        .HasForeignKey("DigestId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_push_devices_digests_digest_id");
                 });
 
             modelBuilder.Entity("Tokama.Shared.Data.Entities.QuizArticle", b =>

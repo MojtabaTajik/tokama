@@ -66,6 +66,10 @@ public sealed class TokamaDbContext(DbContextOptions<TokamaDbContext> options)
 
     public DbSet<MailAccount> MailAccounts => Set<MailAccount>();
 
+    public DbSet<PushKey> PushKeys => Set<PushKey>();
+
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
+
     public DbSet<Save> Saves => Set<Save>();
 
     public DbSet<SaveText> SaveTexts => Set<SaveText>();

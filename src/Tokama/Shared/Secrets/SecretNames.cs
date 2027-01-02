@@ -6,4 +6,6 @@ public static class SecretNames
     public const string ApiKey = "api-key";
 
     public const string MailPassword = "mail-password";
+
+    public const string PushKey = "push-key";
 }
