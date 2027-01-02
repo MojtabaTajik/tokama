@@ -16,7 +16,12 @@ namespace Tokama.Features.Digests.Run;
 internal sealed record StartedRun(Digest Digest, Schedule Schedule);
 
 /// <summary>An item as it is sent, with what a pick of it keeps and the model never sees.</summary>
-internal sealed record SentItem(long Id, string? Url, DateTimeOffset PublishedAt, RankingItem Ranking);
+/// <param name="Copies">The other sources of the same story that code found and did not send.</param>
+internal sealed record SentItem(
+    long Id, string? Url, DateTimeOffset PublishedAt, RankingItem Ranking, IReadOnlyList<SourceLink> Copies);
+
+/// <summary>Another article on the story of a pick. <paramref name="Url"/> is null when the feed gave none.</summary>
+internal sealed record SourceLink(string Source, string Title, string? Url);
 
 /// <summary>The candidates of one digest.</summary>
 /// <param name="NotRead">Items of the window beyond a feed's limit: not read, but counted as in the window.</param>
@@ -177,6 +182,13 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
     public async Task<List<SentItem>> ItemsAsync(WindowSelection selection, CancellationToken ct)
     {
         var ids = selection.Items.Select(i => i.Id).ToList();
+        var copyIds = ids.SelectMany(id => selection.Copies.GetValueOrDefault(id, [])).ToList();
+        var copies = await (
+            from item in db.Items
+            join feed in db.Feeds on item.FeedId equals feed.Id
+            where copyIds.Contains(item.Id)
+            select new { item.Id, Source = feed.Title, item.Title, item.Url })
+            .ToDictionaryAsync(r => r.Id, ct);
         var prefix = Excerpt.Prefix(selection.ExcerptChars);
         var rows = await (
             from item in db.Items
@@ -208,7 +220,14 @@ internal sealed class DigestStore(TokamaDbContext db, TimeProvider time, ILogger
                 HtmlText.CleanText(row.Source, _titleChars),
                 row.PublishedAt,
                 Excerpt.Of(row.Prefix, selection.ExcerptChars),
-                author.Length == 0 ? null : author)));
+                author.Length == 0 ? null : author),
+            [
+                .. selection.Copies.GetValueOrDefault(id, [])
+                    .Where(copies.ContainsKey) // pruned since the first read
+                    .Select(copy => copies[copy])
+                    .Select(c => new SourceLink(
+                        HtmlText.CleanText(c.Source, _titleChars), HtmlText.CleanText(c.Title, _titleChars), c.Url)),
+            ]));
         }
 
         return sent;

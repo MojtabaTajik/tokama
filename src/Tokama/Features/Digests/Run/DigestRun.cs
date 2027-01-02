@@ -268,12 +268,7 @@ internal sealed class DigestRun(
                     Summary = pick.Summary,
                     Why = pick.Why,
                     Evidence = [.. pick.Evidence],
-                    AlsoCovered =
-                    [
-                        .. pick.AlsoCovered.Select(Item)
-                            .Where(other => other.Url is not null) // a link without an address is left out
-                            .Select(other => new AlsoCoveredLink(other.Ranking.Source, other.Ranking.Title, other.Url!)),
-                    ],
+                    AlsoCovered = OtherSources(item, [.. pick.AlsoCovered.Select(Item)]),
                     Title = item.Ranking.Title,
                     SourceTitle = item.Ranking.Source,
                     Url = item.Url,
@@ -315,6 +310,19 @@ internal sealed class DigestRun(
 
         return new Built(DigestStatus.Ok, null, picks, items, rejections, rounds.Count);
     }
+
+    /// <summary>
+    /// The copies of the picked article, then each other article on its story with its own copies. Each source is
+    /// named once and the pick's own source not at all; an article without an address can't be linked.
+    /// </summary>
+    private static List<AlsoCoveredLink> OtherSources(SentItem pick, IReadOnlyList<SentItem> others) =>
+    [
+        .. pick.Copies
+            .Concat(others.SelectMany(o => o.Copies.Prepend(new SourceLink(o.Ranking.Source, o.Ranking.Title, o.Url))))
+            .Where(link => link.Url is not null && link.Source != pick.Ranking.Source)
+            .DistinctBy(link => link.Source)
+            .Select(link => new AlsoCoveredLink(link.Source, link.Title, link.Url!)),
+    ];
 
     private static PickWeight Weight(string weight) => weight switch
     {

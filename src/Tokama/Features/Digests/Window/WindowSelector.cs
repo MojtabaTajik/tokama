@@ -29,8 +29,10 @@ public sealed record WindowCaps
 /// <param name="Items">The items to send, in send order.</param>
 /// <param name="ItemsInWindow">After de-duplication, before the caps.</param>
 /// <param name="ExcerptChars">The most characters of text each item gets.</param>
+/// <param name="Copies">The ids of the items left out as copies, by the id of the item that stands for them.</param>
 public sealed record WindowSelection(
-    IReadOnlyList<WindowCandidate> Items, int ItemsInWindow, int ItemsDropped, int ExcerptChars);
+    IReadOnlyList<WindowCandidate> Items, int ItemsInWindow, int ItemsDropped, int ExcerptChars,
+    IReadOnlyDictionary<long, List<long>> Copies);
 
 /// <summary>
 /// Picks the items one digest sends to the model and how much of each. Pure: the same candidates in any order give the
@@ -53,7 +55,7 @@ public static class WindowSelector
         ArgumentNullException.ThrowIfNull(caps);
         ArgumentNullException.ThrowIfNull(model);
 
-        var unique = Deduplicate(Newest(candidates));
+        var (unique, copies) = Deduplicate(Newest(candidates));
         var capped = Newest(unique.GroupBy(c => c.FeedId).SelectMany(feed => feed.Take(caps.MaxPerFeed)));
 
         var budget = (int)Math.Clamp(
@@ -69,7 +71,7 @@ public static class WindowSelector
             ? 0
             : Math.Max(caps.ExcerptMinChars, Math.Min(caps.ExcerptChars, budget / selected.Count));
         return new WindowSelection(
-            selected, unique.Count, unique.Count - selected.Count, Math.Min(excerpt, excerptCap ?? excerpt));
+            selected, unique.Count, unique.Count - selected.Count, Math.Min(excerpt, excerptCap ?? excerpt), copies);
     }
 
     // The id ascends on purpose: the items of one fetch share first_seen_at and are inserted newest first, so the lowest
@@ -77,35 +79,44 @@ public static class WindowSelector
     private static List<WindowCandidate> Newest(IEnumerable<WindowCandidate> items) =>
         [.. items.OrderByDescending(c => c.FirstSeenAt).ThenBy(c => c.Id)];
 
-    private static List<WindowCandidate> Deduplicate(List<WindowCandidate> newestFirst)
+    private static (List<WindowCandidate> Kept, Dictionary<long, List<long>> Copies) Deduplicate(
+        List<WindowCandidate> newestFirst)
     {
-        var urls = new HashSet<string>(StringComparer.Ordinal);
-        var titles = new HashSet<string>(StringComparer.Ordinal);
+        var urls = new Dictionary<string, long>(StringComparer.Ordinal);
+        var titles = new Dictionary<string, long>(StringComparer.Ordinal);
         var kept = new List<WindowCandidate>();
+        var copies = new Dictionary<long, List<long>>();
 
         // A copy with enough text to judge stands for the story, also when a bare one arrived later. The sort is stable.
         foreach (var item in newestFirst.OrderByDescending(c => c.Judgeable))
         {
             var title = TitleKey(item.Title);
-            if ((item.CanonicalUrl is not null && urls.Contains(item.CanonicalUrl)) || titles.Contains(title))
+            if ((item.CanonicalUrl is not null && urls.TryGetValue(item.CanonicalUrl, out var first))
+                || titles.TryGetValue(title, out first))
             {
+                if (!copies.TryGetValue(first, out var of))
+                {
+                    copies.Add(first, of = []);
+                }
+
+                of.Add(item.Id);
                 continue;
             }
 
             if (item.CanonicalUrl is not null)
             {
-                urls.Add(item.CanonicalUrl);
+                urls.Add(item.CanonicalUrl, item.Id);
             }
 
             if (title.Length > 0)
             {
-                titles.Add(title);
+                titles.Add(title, item.Id);
             }
 
             kept.Add(item);
         }
 
-        return Newest(kept);
+        return (Newest(kept), copies);
     }
 
     /// <summary>

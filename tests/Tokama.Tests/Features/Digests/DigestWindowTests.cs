@@ -211,6 +211,24 @@ public sealed class DigestWindowTests(DatabaseFixture databases) : DigestTestBas
         Assert.Equal("Two days 59", recent[59].GetProperty("title").GetString());
     }
 
+    // Code leaves the copies out of the prompt; the pick still names where else the story stood.
+    [Fact]
+    public async Task A_pick_names_the_other_sources_of_its_copies()
+    {
+        var world = await DigestWorld.CreateAsync(Db);
+        const string title = "The same benchmark story of today";
+        await world.ItemAsync(world.FeedA, "kept", hoursAgo: 1, title: title);
+        await world.ItemAsync(world.FeedA, "again", hoursAgo: 2, title: title);
+        await world.ItemAsync(world.FeedB, "copy", hoursAgo: 3, title: title);
+        await world.ItemAsync(world.FeedB, "second", hoursAgo: 4, title: title);
+
+        using var harness = DigestHarness.Create(Db, [Answer(Json(Pick("1")))]);
+        await harness.RunAsync();
+
+        var also = Assert.Single((await world.PicksAsync((await world.DigestAsync()).Id))[0].AlsoCovered);
+        Assert.Equal(new AlsoCoveredLink("Feed B of reader", title, "https://site-copy.test/copy"), also);
+    }
+
     [Fact]
     public async Task Today_and_the_dates_of_earlier_picks_are_the_readers_local_dates()
     {
