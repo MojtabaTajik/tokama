@@ -169,6 +169,9 @@ public sealed class PushSendingTests(TestDb db) : IClassFixture<TestDb>, IDispos
         // The next try would be more than 23 hours after the digest: there is none.
         _clock.AdjustTime(finished.AddHours(22.5));
         await RunAsync(host);
+        // The token of the first send has run out by now: a new one was made.
+        var claims = FakePushService.Claims(_service.Requests[^1], (await PageAsync(host)).PublicKey);
+        Assert.True(claims.GetProperty("exp").GetInt64() > _clock.GetUtcNow().ToUnixTimeSeconds());
         var device = await DeviceAsync(badId);
         Assert.Null(device.NextAttemptAt);
         Assert.Null(device.EndedAt);
