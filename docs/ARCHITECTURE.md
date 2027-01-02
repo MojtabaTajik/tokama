@@ -122,9 +122,10 @@ Requests:
 The network and stored data:
 
 - Fetch an address that a user or a feed gave only through `SafeHttpClient`. It blocks private addresses, unless the
-  request carries the owner's permission for that one host and port, and it limits redirects, size and time.
-- The sign-in password is stored only as a hash. The AI key and the mail password are stored encrypted, and are never
-  sent back to the browser.
+  request carries the owner's permission for that one host and port, and it limits redirects, size and time. Its one
+  POST, for push notifications, goes only to a public address over https and follows no redirect.
+- The sign-in password is stored only as a hash. The AI key, the mail password and the private push key are stored
+  encrypted, and are never sent to the browser.
 - Don't log keys, passwords or the user's text.
 - Responses are `no-store` unless the content is the same for everyone.
 - The content security policy allows no inline script or style.
