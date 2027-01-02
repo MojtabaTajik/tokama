@@ -43,7 +43,7 @@ Two other places are asked for something, and get nothing about the reader beyon
 
 - **The sound's own site**, for the sound, as when the reader plays it: no cookies, no referrer. Where the site does not
   let the extension read it, Chrome asks the reader first, once for each site.
-- **Hugging Face**, once, for the listening model (see below).
+- **Hugging Face**, for the listening model, once for each group of languages (see below).
 
 A normal opening of the popup sends nothing. It does read the page in the tab, to find the sounds on it.
 
@@ -69,10 +69,11 @@ It computes and nothing else: it cannot reach the network, the page or a file, a
 the clock. A test fails when the file is not the one named here. The policy in `manifest.json` allows WebAssembly from
 the extension's own files (`wasm-unsafe-eval`), and no script from anywhere else.
 
-Its **model** is data, not code: files that TinyASR's authors publish on Hugging Face, fetched on the first episode
-(about 41 MB for English; about 32 MB more for Spanish, Italian and Portuguese, and as much for French and German),
-each checked against the size and SHA-256 in `recognizer/models.js` and kept in the extension's storage. Chrome may delete it when the disk is full; it is then
-fetched again.
+Its **model** is data, not code: files that TinyASR's authors publish on Hugging Face, fetched when an
+episode first needs them: about 6 MB for every language, and one file for each group of languages, about 35 MB for
+English, 32 MB for Spanish, Italian and Portuguese, and 32 MB for French and German. Each is checked against the size
+and SHA-256 in `recognizer/models.js` and kept in the extension's storage. Chrome may delete it when the disk is full; it
+is then fetched again.
 
 ## Files
 
