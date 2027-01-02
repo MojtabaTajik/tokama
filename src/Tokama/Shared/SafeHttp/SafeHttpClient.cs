@@ -7,12 +7,17 @@ using Tokama.Shared.Versioning;
 namespace Tokama.Shared.SafeHttp;
 
 /// <summary>
-/// GET for user-supplied URLs: scheme, host and port rules on every hop, a connect-time address guard, a hop limit,
-/// a total time limit and a body size limit. Failures come back as <see cref="SafeResponse.Error"/>.
+/// GET for user-supplied URLs, and one POST for addresses that a browser hands over. GET has scheme, host and port rules on every hop, a connect-time address
+/// guard, a hop limit, a total time limit and a body size limit. Failures come back as <see cref="SafeResponse.Error"/>.
 /// </summary>
 public sealed class SafeHttpClient
 {
     public const int MaxRedirects = 5;
+
+    /// <summary>The largest body of a POST.</summary>
+    public const int MaxPostBytes = 4 * 1024;
+
+    private static readonly TimeSpan _postTimeout = TimeSpan.FromSeconds(10);
 
     internal const string ClientName = "safe";
     internal const string HomeClientName = "safe-home";
@@ -129,30 +134,88 @@ public sealed class SafeHttpClient
                 return Success(response, current, body, redirects, permanent);
             }
         }
-        catch (Exception e) when (e is OperationCanceledException or HttpRequestException or IOException
-                                      or System.Net.Sockets.SocketException or AuthenticationException
-                                      or SafeHttpBlockedException or SafeHttpTooLargeException or TimeoutException)
+        catch (Exception e) when (IsTransport(e))
         {
             // Caller cancellation (worker shutdown) stays a cancellation.
             ct.ThrowIfCancellationRequested();
-
-            if (Chain(e).Any(x => x is SafeHttpBlockedException))
-            {
-                return Fail(SafeHttpError.Blocked, current, redirects);
-            }
-
-            if (Chain(e).Any(x => x is SafeHttpTooLargeException))
-            {
-                return Fail(SafeHttpError.TooLarge, current, redirects);
-            }
-
-            if (Chain(e).Any(x => x is OperationCanceledException or TimeoutException))
-            {
-                return Fail(SafeHttpError.Timeout, current, redirects);
-            }
-
-            return Fail(SafeHttpError.Network, current, redirects);
+            return Fail(Classify(e), current, redirects);
         }
+    }
+
+    /// <summary>Whether <see cref="PostAsync"/> sends to the address: https, port 443, a public host by name or number.</summary>
+    public static bool MayPostTo(Uri url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        return url.IsAbsoluteUri && url.Scheme == Uri.UriSchemeHttps && url.Port == 443
+            && UrlRules.Check(url, allowLoopback: false) is null;
+    }
+
+    /// <summary>
+    /// One POST to a public https address, with no redirect and never to the own network. Only the status and
+    /// <c>Retry-After</c> come back: the body of the answer is not read. A redirect is an answer like any other.
+    /// </summary>
+    public async Task<SafeResponse> PostAsync(
+        Uri url, byte[] body, IReadOnlyList<(string Name, string Value)> headers, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        ArgumentNullException.ThrowIfNull(body);
+        ArgumentNullException.ThrowIfNull(headers);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(body.Length, MaxPostBytes);
+        if (!MayPostTo(url))
+        {
+            return Fail(SafeHttpError.Blocked, url, 0);
+        }
+
+        using var timeout = new CancellationTokenSource(_postTimeout, _time);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
+        try
+        {
+            using var client = _factory.CreateClient(ClientName);
+            using var request = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Version = HttpVersion.Version11,
+                VersionPolicy = HttpVersionPolicy.RequestVersionOrLower,
+                Content = new ByteArrayContent(body),
+            };
+            request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+            foreach (var (name, value) in headers)
+            {
+                if (!request.Headers.TryAddWithoutValidation(name, value))
+                {
+                    request.Content.Headers.TryAddWithoutValidation(name, value);
+                }
+            }
+
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, linked.Token)
+                .ConfigureAwait(false);
+            return Success(response, url, [], 0, permanent: null);
+        }
+        catch (Exception e) when (IsTransport(e))
+        {
+            ct.ThrowIfCancellationRequested();
+            return Fail(Classify(e), url, 0);
+        }
+    }
+
+    private static bool IsTransport(Exception e) =>
+        e is OperationCanceledException or HttpRequestException or IOException or System.Net.Sockets.SocketException
+            or AuthenticationException or SafeHttpBlockedException or SafeHttpTooLargeException or TimeoutException;
+
+    private static SafeHttpError Classify(Exception e)
+    {
+        if (Chain(e).Any(x => x is SafeHttpBlockedException))
+        {
+            return SafeHttpError.Blocked;
+        }
+
+        if (Chain(e).Any(x => x is SafeHttpTooLargeException))
+        {
+            return SafeHttpError.TooLarge;
+        }
+
+        return Chain(e).Any(x => x is OperationCanceledException or TimeoutException)
+            ? SafeHttpError.Timeout
+            : SafeHttpError.Network;
     }
 
     private static IEnumerable<Exception> Chain(Exception e)

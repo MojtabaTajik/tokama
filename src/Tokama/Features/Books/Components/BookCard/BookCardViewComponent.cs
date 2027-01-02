@@ -133,7 +133,7 @@ public sealed class BookCardModel
     /// <summary>A stored Kindle address while the book is off, so the Kindle part is not shown: the card names it and can remove it.</summary>
     public string? SavedAddress { get; set; }
 
-    /// <summary>Null while the book is off. Without a sender it only leads to the Email page.</summary>
+    /// <summary>Null while the book is off. Without a sender it only leads to the Notifications page.</summary>
     public KindleCard? Kindle { get; set; }
 
     /// <summary>The Kindle part has something the reader asked for or must see.</summary>

@@ -3,7 +3,7 @@ using Tokama.Shared.Email;
 
 namespace Tokama.Features.Notifications;
 
-/// <summary>The fixed sentences of the Email page. A mail server's own words are never shown.</summary>
+/// <summary>The fixed sentences of the email part of the Notifications page. A mail server's own words are never shown.</summary>
 internal static class MailWords
 {
     public const string AddressError = "Enter an email address, such as name@example.com.";

@@ -159,6 +159,14 @@ drawing is deleted when the screen is built.
 Rejected: screenshots, which need one file for each width and theme and whose differences can't be read in a review;
 and checking only some boards, which lets the others fall behind.
 
+## Tokama sends push notifications itself
+
+A notification that a digest is ready goes from Tokama to the push service of the browser's maker, encrypted for that
+one browser. It needs no account and no extra service. The page that turns it on is the one for email.
+
+Its service worker only shows the notification and opens Today. It answers no request and keeps no copy, so no page can
+be old because of it.
+
 ## The interests list decides, everything else is a light hint
 
 The AI may learn more about the reader than the list: what they rated, what they said should have been picked, what

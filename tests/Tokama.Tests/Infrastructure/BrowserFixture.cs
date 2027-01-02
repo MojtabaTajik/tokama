@@ -62,22 +62,26 @@ public sealed class BrowserFixture : IAsyncLifetime
         StartAsync(new TokamaWebFactory(connectionString, signIn: TestSignIn.Cookie, clockStart: TestNames.Now), [], timeZone);
 
     /// <summary>
-    /// A signed-out visitor on plain http under <paramref name="hostName"/>, which this browser resolves to loopback.
+    /// A visitor, signed out unless <paramref name="signedIn"/>, on plain http under <paramref name="hostName"/>, which this browser resolves to loopback.
+    /// The <paramref name="channel"/> "chromium" is the full browser, for what the headless shell lacks: notifications.
     /// </summary>
     public async Task<BrowserSession> OpenPlainHttpAsync(
         string connectionString, string hostName, string timeZone, Action<IServiceCollection>? testServices = null,
-        DateTimeOffset? clockStart = null)
+        DateTimeOffset? clockStart = null, string? channel = null, bool signedIn = false)
     {
         var factory = new TokamaWebFactory(
-            connectionString, signIn: TestSignIn.Cookie, clockStart: clockStart ?? TestNames.Now, testServices: testServices);
+            connectionString, signIn: signedIn ? TestSignIn.Header : TestSignIn.Cookie,
+            clockStart: clockStart ?? TestNames.Now, testServices: testServices);
         factory.UseKestrel(o => o.Listen(IPAddress.Loopback, 0));
         factory.StartServer();
         var port = new Uri(factory.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single()).Port;
-        var browser = await _playwright!.Chromium.LaunchAsync(new() { Args = [$"--host-resolver-rules=MAP {hostName} 127.0.0.1"] });
+        var browser = await _playwright!.Chromium.LaunchAsync(
+            new() { Channel = channel, Args = [$"--host-resolver-rules=MAP {hostName} 127.0.0.1"] });
         var context = await browser.NewContextAsync(new BrowserNewContextOptions
         {
             BaseURL = $"http://{hostName}:{port}",
             TimezoneId = timeZone,
+            ExtraHTTPHeaders = signedIn ? new Dictionary<string, string> { [TestAuthHandler.HeaderName] = "1" } : null,
         });
         return new BrowserSession(factory, null, context, await context.NewPageAsync(), browser);
     }

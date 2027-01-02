@@ -51,6 +51,18 @@ public sealed class WebShellTests(TestDb db) : IClassFixture<TestDb>
     }
 
     [Fact]
+    public async Task The_manifest_for_the_home_screen_is_served_signed_out()
+    {
+        await using var factory = new TokamaWebFactory(db.ConnectionString);
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/_content/Tokama/shared/manifest.webmanifest", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/manifest+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
     public async Task Mascot_paints_no_element_through_use()
     {
         // iPad Safari painted the head black, the default fill, when it was drawn through <use>.

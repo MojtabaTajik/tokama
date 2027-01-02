@@ -14,7 +14,7 @@ public sealed class BookEmailTests(DatabaseFixture databases) : DigestTestBase(d
 {
     private static readonly DateTimeOffset _ready = NotificationHarness.Now.AddMinutes(-5);
 
-    private const string _settingsLine = "Email settings: https://tokama.example/settings/notifications\n";
+    private const string _settingsLine = "Email settings: https://tokama.example/settings/notifications#email\n";
 
     private const string _busy = "451 4.3.0 try again later";
 

@@ -79,7 +79,7 @@ public sealed class ReleasesMigrationTests : IDisposable
     {
         var tables = await RowsAsync(
             file,
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('updates', 'releases', 'pick_quizzes', 'pick_quiz_articles', 'interest_tries', 'interest_suggestions') AND name NOT LIKE '\\_\\_EF%' ESCAPE '\\' ORDER BY name");
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('updates', 'releases', 'pick_quizzes', 'pick_quiz_articles', 'interest_tries', 'interest_suggestions', 'push_key', 'push_devices') AND name NOT LIKE '\\_\\_EF%' ESCAPE '\\' ORDER BY name");
         var all = new List<string>();
         foreach (var table in tables)
         {

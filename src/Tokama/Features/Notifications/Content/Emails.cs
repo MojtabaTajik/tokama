@@ -72,7 +72,7 @@ internal static class Emails
         };
     }
 
-    private static EmailLink SettingsLink(Uri site) => new("Email settings", new Uri(site, "/settings/notifications"));
+    private static EmailLink SettingsLink(Uri site) => new("Email settings", new Uri(site, "/settings/notifications#email"));
 
     public static Email KeyInvalid(ApiKeyInvalidReason? reason, Uri site)
     {

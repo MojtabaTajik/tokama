@@ -16,6 +16,7 @@ using Tokama.Features.Icons;
 using Tokama.Features.Interests.PickQuiz;
 using Tokama.Features.Interests.Suggest;
 using Tokama.Features.Notifications;
+using Tokama.Features.Notifications.Push;
 using Tokama.Features.Pruning;
 using Tokama.Features.Saves.DigestNote;
 using Tokama.Features.Updates;
@@ -37,7 +38,7 @@ public static class TestHosts
     private static readonly Type[] _digesting =
     [
         typeof(BookWorker), typeof(KindleWorker), typeof(DigestWorker),
-        typeof(NotificationWorker), typeof(PruningWorker), typeof(SaveNoteWorker), typeof(SuggestWorker), typeof(TryWorker),
+        typeof(NotificationWorker), typeof(PushWorker), typeof(PruningWorker), typeof(SaveNoteWorker), typeof(SuggestWorker), typeof(TryWorker),
         typeof(UpdateWorker),
     ];
 
@@ -75,7 +76,7 @@ public static class TestHosts
         Build(environment, connectionString, settings, _fetching);
 
     /// <summary>
-    /// The app with the other workers only (books, Kindle, digests, email, pruning, save notes, tries, updates), in Production.
+    /// The app with the other workers only (books, Kindle, digests, email, push, pruning, save notes, tries, updates), in Production.
     /// <paramref name="configure"/> runs before the host is built.
     /// </summary>
     public static IHost BuildDigest(

@@ -122,6 +122,17 @@ the proxy to `http://tokama:8080`. The `ports` lines can then go.
 
 To check: over https, the browser's cookie is named `__Host-tokama`.
 
+## Notifications
+
+Tokama can send a notification to your phone or computer when a digest is ready. It needs https, as above. On each
+device, open Tokama, go to Settings, Notifications and press "Turn on".
+
+On an iPhone or iPad (iOS 16.4 or newer), first open Tokama in the browser, press Share, then "Add to Home Screen". Open
+Tokama from the Home Screen, sign in and turn the notifications on there.
+
+The notification goes through the push service of the browser's maker, such as Apple, Google or Mozilla, so the computer
+that runs Tokama must be able to reach it. The service can't read the text.
+
 ## Your data
 
 Everything is in the Docker volume `tokama_data`. It stays when you stop, update or remove the container.
@@ -273,6 +284,7 @@ A start that fails says why, in one of these sentences. Docker then tries again 
   transcript that a feed names.
 - Texts to the AI provider that you choose, with your key. The [README](../README.md) says what they are.
 - Emails, through your own mail server, when you set one up.
+- Notifications, through the push service of the browser's maker, for each device that you turn on. The text is encrypted.
 - A question to GitHub, once a day and after an update, whether there is a newer version. You can switch it off under Settings, About.
 
 ## Remove Tokama

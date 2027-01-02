@@ -1,0 +1,42 @@
+@using Tokama.Features.Notifications.Push
+@using Tokama.Shared.Versioning
+@model PushPage
+@* One card, one state at a time: push.js finds the state in the browser and shows what data-when names. *@
+<section class="card" data-push data-key="@Model.PublicKey" hidden>
+  @Html.AntiForgeryToken()
+  <div class="u-cluster">
+    <h2 class="card__title">On this device</h2>
+    <span class="chip chip--ok" data-when="on">On</span>
+  </div>
+  <tk-notice kind="ok" data-push-said="turned-on" hidden="hidden">On. A test notification is on its way to this device.</tk-notice>
+  <tk-notice kind="warn" data-push-said="not-sent" hidden="hidden">On. The test could not be sent. Try again later.</tk-notice>
+  <tk-notice kind="ok" data-push-said="tested" hidden="hidden">A test notification is on its way to this device.</tk-notice>
+  <tk-notice kind="danger" data-push-said="failed" hidden="hidden"><span data-push-error></span></tk-notice>
+  <tk-notice kind="warn" data-when="stopped">This device stopped getting notifications. Turn it on again.</tk-notice>
+  <tk-notice kind="warn" data-when="blocked">Your browser blocks notifications from this Tokama. Allow them in the browser’s settings for this site, then press “Turn on”.</tk-notice>
+  <tk-notice kind="info" data-when="home-screen">On an iPhone or iPad, add Tokama to your Home Screen first: press Share, then “Add to Home Screen”. Open Tokama from there, sign in and turn this on.</tk-notice>
+  <tk-notice kind="info" data-when="no-https">Notifications need https, and this Tokama is opened without it. <a href="@SourceRepo.Url/blob/main/docs/install.md#https" rel="noopener noreferrer">How to set up https</a></tk-notice>
+  <p class="u-muted" data-when="unsupported">This browser can’t show notifications from Tokama.</p>
+  <p data-when="on off">A notification when a digest is ready, on the device you’re using now.</p>
+  <div class="u-stack u-stack--sm" data-push-devices hidden>
+    <p class="steps__title">Devices that get it</p>
+    <ul class="rows">
+      @foreach (var device in Model.Devices)
+      {
+        <li class="row" data-push-device="@device.Id" data-hash="@device.EndpointHash" data-stopped="@(device.Stopped ? "true" : null)">
+          <div class="row__main">
+            <span class="row__title">@device.Name</span>
+            <span class="row__meta">@(device.Stopped ? "Stopped. Open Tokama on that device and turn it on again." : "On")</span>
+          </div>
+          <div class="row__end"><button class="button button--quiet button--sm" type="button" data-push-remove aria-label="Remove @device.Name">Remove</button></div>
+        </li>
+      }
+    </ul>
+  </div>
+  <div class="card__foot" data-when="off on stopped blocked">
+    <button class="button button--primary" type="button" data-push-on data-when="off stopped blocked">Turn on</button>
+    <button class="button" type="button" data-push-test data-when="on">Send a test</button>
+    <button class="button" type="button" data-push-off data-when="on">Turn off</button>
+  </div>
+</section>
+<script src="/_content/Tokama/features/notifications/push.js" defer></script>

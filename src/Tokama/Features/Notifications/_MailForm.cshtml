@@ -9,7 +9,7 @@
         && !Model.Errors.ContainsKey("password")
         ? MailWords.KeepPassword : null;
 }
-<form method="post" asp-page-handler="Connect" novalidate class="u-stack">
+<form method="post" asp-page-handler="Connect" asp-fragment="email" novalidate class="u-stack">
   <input type="hidden" name="kind" value="@MailFormReader.Name(form.Kind)">
   @if (form.Kind == MailKind.Other)
   {
@@ -53,7 +53,7 @@
     <button class="button button--primary" type="submit">Save and send a test email</button>
     @if (change)
     {
-      <a class="button button--quiet" href="/settings/notifications">Cancel</a>
+      <a class="button button--quiet" href="/settings/notifications#email">Cancel</a>
     }
   </div>
   <p class="page__note">The test goes to your own address. Tokama stores the password encrypted and never shows it again.</p>
