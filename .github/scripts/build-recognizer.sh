@@ -8,7 +8,7 @@
 # The same commit and toolchain give the same bytes in any work folder. A change of either needs the new hash in
 # extension/README.md and in ExtensionRecognizerTests.
 set -euo pipefail
-commit=82df8aaa266baacd80f54f80459028dd24e55b31
+commit=1aeee83863b9fd795a8b994965d379735dfdab67
 toolchain=1.101.0
 work=$(cd "$1" && pwd)
 out=$(git rev-parse --show-toplevel)/extension/recognizer

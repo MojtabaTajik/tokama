@@ -89,7 +89,7 @@ public sealed partial class BoardTests
             Saving("popup-episode-denied", "Popup: Chrome didn’t allow the site", "text=Ask again", "asked",
                 new { host = "sounds.example.org" }),
             Saving("popup-episode-model", "Popup: fetching the listening model", "text=Getting ready:", "running",
-                new { phase = "model", done = 14_000_000, total = 38_016_698 }),
+                new { phase = "model", done = 14_000_000, total = 41_185_316 }),
             Saving("popup-episode-running", "Popup: transcribing", "text=Transcribing:", "running",
                 new { phase = "text", done = 750, total = 3100 }),
             Saving("popup-episode-saved", "Popup: the episode is saved", "text=Saved", "saved", new { }),
